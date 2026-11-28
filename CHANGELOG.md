@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## v93 — 28/11/2026 · Relevo nos mapas inventados (UI-63, UI-40)
+
+- **Relevo de fantasia** (UI-63): o Trono de Cinzas e a Terra das Runas ganham relevo sombreado, cor de terreno e estradas, como os mapas reais. As cidades e a cor translúcida das facções (UI-40) passam a ficar sobre esse relevo.
+- **Como é feito**: `node maps/relevo.js <mapa> fant <exagero> [semente]` gera a elevação a partir do terreno de cada território. Montanhas viram cordilheiras, colinas ondulam, planícies e pântanos ficam baixos e tudo desce até a costa. A divisa entre terrenos segue um ruído, para não mostrar a reta do polígono. Custa cerca de 190 KB no arquivo do jogo.
+- O mundo gerado (civ) ainda não tem relevo, porque muda a cada partida.
+
 ## v92 — 28/11/2026 · Vitória por fé mais difícil (V-07)
 
 - **Fé** (V-07): além de ser a maioria em todas as facções vivas, a fé precisa seguir 80% dos territórios do mundo (eram 70%). Escolha do Flavio entre três caminhos (IA reagir, regra mais dura ou deixar como estava).
