@@ -5,7 +5,7 @@ const ABIL = {
   recrutador: ['Recrutador', '+2 tropas de reforço por turno.'],
   carisma: ['Carismático', '+3 de estabilidade por turno e metade da chance de revoltas.'],
   almirante: ['Senhor dos Mares', '+1 travessia marítima por turno e ataque pelo mar com 3 dados.'],
-  espiao: ['Mestre Espião', 'Recebe uma carta todo turno, mesmo sem conquistar.'],
+  espiao: ['Mestre Espião', 'Recebe uma carta todo turno, mesmo sem conquistar; agentes começam experientes, chegam 1 turno antes e a rede cresce mais rápido.'],
 };
 // Tecnologia: muralhas nas capitais, aviação (alcance em territórios, acerto e antiaéreo no d6), grupo do filtro.
 const ERA = {

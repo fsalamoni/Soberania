@@ -175,6 +175,30 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v86: agentes com rede, chances antes do clique e contraespionagem
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
+      const o = G.order.find(x => x !== me && real(x) && Fa(x).alive && owned(x).length); if (!o) return 'skip';
+      const bad = [], snap = JSON.stringify({ ags: F.ags || null, oags: Fa(o).ags || null, tech: F.tech, gold: F.gold, r: G.round, civ: F.civ });
+      if (!has(me, 'esc')) F.tech = F.tech.concat('esc');
+      const A = agents(me); if (A.length !== agMax(me) || !A.length) bad.push('número de agentes');
+      const t = owned(o).find(i => i !== Fa(o).capI) ?? owned(o)[0];
+      if (spy(me, t, 'ver') !== 'Envie um agente a este território primeiro.') bad.push('missão sem agente');
+      agSend(me, 0, t); const a = A[0];
+      if (a.at !== t || a.rdy <= G.round && !(pact(me, o, 'com') && t === Fa(o).capI)) bad.push('instalação');
+      if (agNet(me, a) !== 0 && G.round < a.rdy) bad.push('rede antes de instalar');
+      const r0 = G.round; G.round = a.rdy; if (agNet(me, a) < 1) bad.push('rede 1'); G.round = a.rdy + 30; if (agNet(me, a) !== 3) bad.push('rede máxima');
+      G.round = a.rdy; for (const k of Object.keys(SPY)) { const P = spyOdds(me, t, k); if (P.ok + P.caught + P.fail !== 100 || P.ok < 0) bad.push('chances ' + k); }
+      if (SPY.rev.r > agNet(me, a) && !/pede rede/.test(spy(me, t, 'rev'))) bad.push('rede exigida');
+      const c0 = spyOdds(me, t, 'ver').caught; Fa(o).ags = [{ at: t, rdy: 0, em: 0, ok: 0 }]; if (!(spyOdds(me, t, 'ver').caught > c0)) bad.push('contraespionagem');
+      document.querySelector('#modal').hidden = true; G.sel = t; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); const html = document.body.innerHTML;
+      if (!/pego \d+%/.test(html)) bad.push('chance na tela');
+      fsub = 'esp'; figModal(); if (!document.querySelector('#modal [data-a=agr]')) bad.push('aba Espiões'); fsub = 'lid'; document.querySelector('#modal').hidden = true;
+      const S = JSON.parse(snap); F.ags = S.ags || undefined; Fa(o).ags = S.oags || undefined; F.tech = S.tech; F.gold = S.gold; G.round = r0; G.sel = null; render();
+      return bad.length ? bad.join(', ') : true;
+    });
+    ok(r === true || r === 'skip', 'v86: agentes com rede, chances na tela, aba Espiões e contraespionagem' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   { // v85: governos do século XX, políticas novas e blocos ideológicos
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';

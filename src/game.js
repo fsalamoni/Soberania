@@ -441,6 +441,7 @@ function govTurn(f) {
   if (F.pan === 'lar') F.stab = Math.min(100, F.stab + Math.floor(owned(f).length / 4));
   if ((gov(f) === 'dem' && G.round % 20 === 0 || gov(f) === 'ddi' && G.round % 10 === 0) && hap(f) < 0 && F.pol.length) { F.pol = []; log(f, `${fname(f)} perde ${gov(f) === 'ddi' ? 'o plebiscito' : 'a eleição'}: as políticas caem.`); } // G-08, G-111
   if (pol(f, 'per')) F.pre += countB(f, 'tem');
+  agTurn(f); // v86
   for (const i of owned(f)) { const g = govrAt(i), v = govrLv(i) > 1 ? 3 : 2; if (g === 'tes') F.gold += v; else if (g === 'eru' && !anar(f)) F.sci += v; else if (g === 'cmd' && govrLv(i) > 1 && G.round % 4 === 0) G.tr[i]++; } // F-03, F-06
   const fl = G.faiths[f];
   if (fl) { // G-53: difusão pela vizinhança e pelas rotas
@@ -589,7 +590,7 @@ function useFig(f, n) {
   F.gf.splice(n, 1); if (t !== 'gen') log(f, `${fname(f)} usa o ${GF[t].n.toLowerCase()}.`); return '';
 }
 const genBonus = (f, i) => [i, ...G.A[i]].some(j => G.genA[j] === f && G.own[j] === f) ? 1 : 0;
-// F-30 a F-38: espionagem. 1 ação e 3 ouro; o dado precisa passar do risco mais a defesa do alvo
+// F-30 a F-38: espionagem. 3 ouro por missão; desde a v86 só com um agente instalado no território (r = rede exigida)
 const SPY = {
   ver: { n: 'Ver obras e tropas', r: 1, fx: 'mostra a fila e as tropas do alvo' },
   tec: { n: 'Roubar tecnologia', r: 2, fx: 'ganha uma tecnologia que o alvo tem (exige biblioteca ou universidade no território)' },
@@ -599,19 +600,66 @@ const SPY = {
   ppg: { n: 'Propaganda', r: 2, fx: 'o povo do território passa a ter a sua cultura (exige Imprensa)' },
 };
 const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (pol(o, 'sin') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0); }; // F-37
+// v86 (F-40 a F-48): agentes. Cada um vai a um território, monta uma rede de 1 a 3 pontos e faz missões que pedem rede
+const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) : 0; // F-40
+const AGL = ['novato', 'experiente', 'mestre'];
+function agents(f) { const F = Fa(f); F.ags = F.ags || []; while (F.ags.length < agMax(f)) F.ags.push({ at: null, rdy: 0, em: 0, ok: F.ab === 'espiao' ? 2 : 0 }); return F.ags; }
+const agLv = a => a.ok >= 5 ? 2 : a.ok >= 2 ? 1 : 0; // F-41
+const agAt = (f, i) => (Fa(f).ags || []).find(a => a.at === i);
+const agGrow = f => Fa(f).ab === 'espiao' ? 2 : 3; // turnos por ponto de rede
+const agNet = (f, a) => !a || a.at == null || G.own[a.at] === f || G.round < a.rdy ? 0 : Math.min(3, 1 + a.em + Math.floor((G.round - a.rdy) / agGrow(f))); // F-42
+function hops(a, b) { if (a == null || b == null) return 9; const d = { [a]: 0 }, q = [a]; for (let h = 0; h < q.length; h++) { if (q[h] === b) return d[b]; if (d[q[h]] >= 12) break; for (const j of G.A[q[h]]) if (d[j] == null) { d[j] = d[q[h]] + 1; q.push(j); } } return d[b] ?? 12; }
+// F-46: contraespionagem. Agente em casa protege o território e os vizinhos do mesmo dono
+const homeDef = i => { const o = G.own[i]; return real(o) && [i, ...G.A[i]].some(j => G.own[j] === o && agAt(o, j)) ? 2 : 0; };
+function agSend(f, n, i) {
+  const F = Fa(f), a = agents(f)[n], o = G.own[i];
+  if (!a) return 'Agente inexistente.';
+  if (o !== f && !real(o)) return 'Escolha um território seu ou de outra facção.';
+  if (agAt(f, i)) return 'Já há um agente seu aí.';
+  a.at = i; a.em = 0;
+  if (o === f) { a.rdy = G.round; return `Agente protege ${tname(i)} e os vizinhos.`; }
+  const em = pact(f, o, 'com') && i === Fa(o).capI ? 1 : 0, d = hops(F.capI, i); // F-43: acordo comercial vale como embaixada na capital
+  a.em = em; a.rdy = G.round + (em ? 0 : Math.max(1, 1 + (d > 4 ? 1 : 0) + (d > 8 ? 1 : 0) - (F.ab === 'espiao' ? 1 : 0)));
+  return em ? `Agente instalado na capital de ${fname(o)} pela embaixada, com rede 1.` : `Agente a caminho de ${tname(i)}: instala-se em ${a.rdy - G.round} turno(s).`;
+}
+const agBack = (f, n) => { const a = (Fa(f).ags || [])[n]; if (a) { a.at = null; a.em = 0; } return 'Agente de volta à reserva.'; };
+// F-44: chances antes do clique
+function spyOdds(f, i, k) {
+  const a = agAt(f, i), S = SPY[k], o = G.own[i], net = agNet(f, a), lv = a ? agLv(a) : 0, tu = (Fa(o).tu || {})[f] >= G.round;
+  const def = spyDef(i) + homeDef(i) + (tu ? 3 : 0), x = net - S.r;
+  const caught = Math.max(3, Math.min(85, 5 + 8 * def + 6 * S.r - 7 * lv - (pol(f, 'sin') ? 8 : 0) - 5 * x));
+  const fail = Math.max(0, Math.min(60, 25 - 10 * x - 5 * lv));
+  return { ok: 100 - caught - fail, caught, fail, net, def, tu };
+}
+function agTurn(f) { // rede, custo e contraespionagem
+  const F = Fa(f); if (!F.ags) return;
+  for (const a of F.ags) if (a.at != null && (G.own[a.at] !== f && !real(G.own[a.at]))) agBack(f, F.ags.indexOf(a));
+  const out = F.ags.filter(a => a.at != null).length; F.gold = Math.max(0, F.gold - out); // F-45: 1 ouro por agente em campo
+  for (const a of F.ags) { if (a.at == null || G.own[a.at] !== f) continue;
+    for (const j of [a.at, ...G.A[a.at]]) for (const x of G.order) { const b = x !== f && Fa(x).ags && agAt(x, j); if (b && G.own[j] === f && rnd() < .15) { const n = Fa(x).ags.indexOf(b); agBack(x, n); b.ok = Fa(x).ab === 'espiao' ? 2 : 0; remember(f, x, 'rede de espiões desmontada', -10); log(f, `${fname(f)} desmonta uma rede de espiões de ${fname(x)} em ${tname(j)}.`); } } }
+}
 function spy(f, i, k) {
   const F = Fa(f), o = G.own[i], S = SPY[k];
   if (!S || !real(o) || o === f) return 'Escolha um território de outra facção.';
   if (!has(f, 'esc')) return 'Espiões exigem Escrita.';
   if (k === 'ppg' && !has(f, 'imp')) return 'Propaganda exige Imprensa.';
   if (k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni')) return 'Roubar tecnologia exige biblioteca ou universidade no território.';
+  const a = agAt(f, i); if (!a) return 'Envie um agente a este território primeiro.';
+  if (G.round < a.rdy) return `O agente ainda se instala: faltam ${a.rdy - G.round} turno(s).`;
+  if (agNet(f, a) < S.r) return `A missão pede rede ${S.r}; a sua aqui tem ${agNet(f, a)}.`;
   if (F.gold < 3) return 'Ouro insuficiente.';
   if (!spend(f, 'spy' + i)) return 'Já há uma missão de espionagem aqui neste turno.';
   F.gold -= 3;
-  if (d6() <= S.r + spyDef(i) - (pol(f, 'sin') ? 1 : 0)) { // F-38: espião pego; G-116
-    remember(o, f, 'pegamos um espião seu', -20); G.cb.add(o + '>' + f);
-    log(f, `Espião de ${fname(f)} é pego em ${tname(i)}: ${fname(o)} ganha motivo de guerra.`); return 'Seu espião foi pego.';
+  const P = spyOdds(f, i, k), x = rnd() * 100;
+  if (x < P.caught) { // F-38, F-47: agente pego ou virado
+    if (rnd() < .3) { Fa(o).tu = Fa(o).tu || {}; Fa(o).tu[f] = G.round + 5; log(o, `${fname(o)} vira um agente de ${fname(f)} em ${tname(i)}.`); return 'Seu agente foi virado: por 5 turnos o alvo vê as suas missões e pega os seus agentes com mais facilidade.'; }
+    const em = pact(f, o, 'com'); remember(o, f, 'pegamos um espião seu', em ? -40 : -20); G.cb.add(o + '>' + f);
+    if (em) G.pacts = G.pacts.filter(p => !(p.k === 'com' && tk(p.a, p.b) === tk(f, o)));
+    agBack(f, F.ags.indexOf(a)); a.ok = F.ab === 'espiao' ? 2 : 0;
+    log(f, `Espião de ${fname(f)} é pego em ${tname(i)}: ${fname(o)} ganha motivo de guerra${em ? ' e rompe o acordo comercial' : ''}.`); return 'Seu agente foi pego. Outro, novato, assume o posto na reserva.';
   }
+  if (x < P.caught + P.fail) return 'A missão falhou, sem deixar rastro.';
+  a.ok++;
   let r = 'Missão cumprida.';
   if (k === 'ver') r = `${tname(i)}: ${G.tr[i]} tropas · tropas ${armyOf(o).map(a => ARMY[a].n).join(', ') || 'milícia'} · fila ${G.q[i].map(x => sName(x.k)).join(', ') || 'vazia'}.`;
   else if (k === 'tec') { const t = Fa(o).tech.filter(t => !has(f, t)); if (!t.length) r = 'Nada de novo para roubar.'; else { const x = t[Math.floor(rnd() * t.length)]; F.tech.push(x); r = `Roubou ${tName(x)}.`; } }
@@ -620,6 +668,17 @@ function spy(f, i, k) {
   else if (k === 'rev') { Fa(o).stab = Math.max(0, Fa(o).stab - 15); if (Fa(o).stab < 30 && i !== Fa(o).capI && rnd() < .3) { G.own[i] = 'reb'; G.rl[i] = 'Revoltosos'; r = `${tname(i)} se revolta!`; checkRoutes(); } }
   else if (k === 'ppg') { G.cul[i] = f; G.asm[i] = 0; }
   log(f, `Espião de ${fname(f)} em ${tname(i)}: ${S.n.toLowerCase()}.`); return r;
+}
+// v86 (F-44, F-48): bloco de espionagem na aba Fronteiras
+function agHtml(i) {
+  const me = G.player, o = G.own[i], A = agents(me), a = agAt(me, i), n = A.findIndex(x => x.at == null);
+  if (o === me) return a ? `<p class="hint">🕵 Um agente seu protege este território e os vizinhos. <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>` : n >= 0 ? `<p class="hint">🕵 <button class="mini" data-a="ags" data-n="${n}" data-i="${i}">Proteger com agente</button> +2 contra espiões aqui e nos vizinhos (1💰 por turno)</p>` : '';
+  if (!a) return `<p class="hint">🕵 Espionagem: ${n >= 0 ? `<button class="mini pri" data-a="ags" data-n="${n}" data-i="${i}">Enviar agente</button> chega em ${pact(me, o, 'com') && i === Fa(o).capI ? '0 turno (embaixada)' : Math.max(1, 1 + (hops(Fa(me).capI, i) > 4 ? 1 : 0) + (hops(Fa(me).capI, i) > 8 ? 1 : 0) - (Fa(me).ab === 'espiao' ? 1 : 0)) + ' turno(s)'} · 1💰 por turno` : 'todos os seus agentes estão em campo; chame um de volta em Personagens, Espiões.'}</p>`;
+  if (G.round < a.rdy) return `<p class="hint">🕵 Seu agente ${AGL[agLv(a)]} se instala aqui: faltam ${a.rdy - G.round} turno(s). <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>`;
+  const net = agNet(me, a), btn = Object.entries(SPY).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'ppg' && !has(me, 'imp') ? 'exige Imprensa' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
+    return `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`; }).join(' ');
+  const P = spyOdds(me, i, 'ver');
+  return `<p class="hint">🕵 Agente ${AGL[agLv(a)]} · rede ${net}/3${net < 3 ? ' (+1 a cada ' + agGrow(me) + ' turnos)' : ''} · defesa do alvo ${P.def}${P.tu ? ' (o alvo virou um agente seu e vê as suas missões)' : ''} · 3💰 por missão <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p><p class="hint">${btn}</p><p class="hint">A porcentagem é a chance de sucesso; o resto se divide entre falhar sem rastro e o agente ser pego (perdido, e o alvo ganha motivo de guerra) ou virado.</p>`;
 }
 // E-10 a E-13: pontos de era por marcos; a cada quarto da partida, era de ouro, sombria ou heroica
 function era(f, n, why) { const F = Fa(f); if (!F.real) return; F.ep = (F.ep || 0) + n; if (f === G.player && !G.auto) log(f, `Marco: ${why} (+${n} de era).`); }
@@ -738,7 +797,7 @@ function plague() {
 let fsub = 'lid';
 function figModal() {
   const me = G.player, F = Fa(me), my = G.turnF === me;
-  const tabs = [['lid', '👑 Líder'], ['fig', `🌟 Grandes figuras${(F.gf || []).length ? ' •' : ''}`], ['gvr', `🧑‍💼 Governadores ${govrN(me)}/${govrMax(me)}`]];
+  const tabs = [['lid', '👑 Líder'], ['fig', `🌟 Grandes figuras${(F.gf || []).length ? ' •' : ''}`], ['gvr', `🧑‍💼 Governadores ${govrN(me)}/${govrMax(me)}`], ['esp', `🕵 Espiões ${agMax(me) ? agents(me).filter(a => a.at != null).length + '/' + agMax(me) : ''}`]];
   const head = `<div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === fsub}" class="${k === fsub ? 'on' : ''}" data-a="ftab" data-k="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (fsub === 'lid') {
@@ -750,6 +809,11 @@ function figModal() {
     const rows = Object.keys(GF).map(t => { const v = (F.gp || {})[t] || 0, c = gfCost(t), src = GF[t].b.map(sName).join(', ') + (t === 'gen' ? (GF[t].b.length ? ' e ' : '') + 'conquistas' : ''), n = GF[t].b.reduce((s, k) => s + countB(me, k), 0);
       return `<div class="tech"><div><b>${esc(GF[t].n)}</b> <span class="hint">${v}/${c}</span><p>Ao usar: ${esc(GF[t].fx)}.</p><p class="hint">${pbar(v, c)} Pontos vêm de: ${esc(src || 'descobertas do modo Civilização')}.${GF[t].b.length ? ` Você tem ${n} dessas construções.` : ''}</p></div></div>`; }).join('');
     body = `<p class="hint">Cada construção da lista soma 1 ponto por turno para a figura dela. Quem chega primeiro ao custo leva a figura, e o custo sobe para todos. Usar não gasta ação.</p>${wait ? `<h3>À sua espera</h3><div class="techs">${wait}</div>` : ''}<h3>Progresso</h3><div class="techs">${rows}</div>`;
+  } else if (fsub === 'esp') { // v86 (F-48)
+    const A = agMax(me) ? agents(me) : [];
+    const rows = A.map((a, n) => { const at = a.at, foe = at != null && G.own[at] !== me, net = agNet(me, a);
+      return `<div class="tech ${at != null ? 'own' : ''}"><div><b>Agente ${n + 1}</b> <span class="hint">${AGL[agLv(a)]} · ${a.ok} missão(ões) cumprida(s)</span><p class="hint">${at == null ? 'Na reserva. Escolha um território no mapa e use Enviar agente, na aba Fronteiras.' : foe ? `Em ${esc(tname(at))} (${esc(fname(G.own[at]))}) · ${G.round < a.rdy ? 'instala-se em ' + (a.rdy - G.round) + ' turno(s)' : 'rede ' + net + '/3'}` : `Protege ${esc(tname(at))} e os vizinhos: +2 contra espiões e chance de desmontar redes rivais.`}</p></div>${at != null ? `<button class="mini" data-a="agr" data-n="${n}" ${my ? '' : 'disabled'}>Chamar de volta</button>` : ''}</div>`; }).join('');
+    body = A.length ? `<p class="hint">Você tem ${A.length} agente(s): 1 com Escrita e mais 1 a cada 6 cívicas. Cada agente em campo custa 1 ouro por turno. Fora de casa, o agente leva de 1 a 3 turnos para se instalar (mais longe da sua capital, mais tempo; com acordo comercial, na capital do parceiro ele chega na hora). A rede cresce 1 ponto a cada ${agGrow(me)} turnos, até 3, e cada missão pede uma rede mínima. Missões cumpridas fazem o agente subir de novato para experiente (2) e mestre (5), o que baixa o risco.</p><div class="techs">${rows}</div>` : '<p class="hint">Espiões exigem a tecnologia Escrita.</p>';
   } else {
     const left = govrMax(me) - govrN(me), n = (F.civ || []).length;
     const T = owned(me).sort((a, b) => (govrAt(b) ? 1 : 0) - (govrAt(a) ? 1 : 0) || G.lv[b] - G.lv[a]);
@@ -763,9 +827,10 @@ function figModal() {
 function aiChars(f) {
   const F = Fa(f);
   if (govrN(f) < govrMax(f)) { const i = owned(f).filter(i => !govrAt(i)).sort((a, b) => G.lv[b] - G.lv[a])[0]; if (i != null) placeGovr(f, i, i === F.capI ? 'int' : tStab(i, capDist(f)[i]) < 40 ? 'pre' : G.A[i].some(j => hostile(f, j)) ? 'cmd' : capDist(f)[i] >= 4 ? 'mag' : nb(i, 'aca') || nb(i, 'uni') ? 'eru' : 'tes'); }
-  if (has(f, 'esc') && F.pa > 0 && F.gold >= 8 && rnd() < .25) {
-    const t = G.order.filter(o => o !== f && Fa(o).alive && !allied(f, o) && Fa(o).tech.length > F.tech.length).flatMap(owned).find(i => nb(i, 'aca') || nb(i, 'uni'));
-    if (t != null) spy(f, t, 'tec');
+  if (has(f, 'esc')) { // v86: o 1º agente vai ao rival mais adiantado; os outros protegem a capital e a fronteira
+    const A = agents(f), rv = G.order.filter(o => o !== f && Fa(o).alive && real(o) && !allied(f, o) && owned(o).length).sort((p, q) => Fa(q).tech.length - Fa(p).tech.length)[0];
+    A.forEach((a, n) => { if (a.at != null) return; if (n === 0 && rv && F.gold >= 6) { const T = owned(rv), t = T.find(i => nb(i, 'aca') || nb(i, 'uni')) ?? Fa(rv).capI ?? T[0]; if (t != null && G.own[t] === rv) agSend(f, n, t); } else if (n > 0 && F.capI != null && G.own[F.capI] === f && !agAt(f, F.capI)) agSend(f, n, F.capI); });
+    if (F.gold >= 8 && rnd() < .4) for (const a of A) { const i = a.at; if (i == null || G.own[i] === f || !real(G.own[i])) continue; const o = G.own[i], k = Fa(o).tech.some(t => !has(f, t)) && (nb(i, 'aca') || nb(i, 'uni')) ? 'tec' : hostile(f, i) ? 'sab' : 'ver'; if (agNet(f, a) >= SPY[k].r && spyOdds(f, i, k).caught < 35) spy(f, i, k); }
   }
 }
 // ---------- parte 12: eras industrial a informação ----------
@@ -3401,7 +3466,7 @@ function renderSide() {
     // v50 (UI-15): o território se divide em três sub-abas: Fronteiras, Obras e Detalhes
     let fro = bordersHtml(i), obr = regionActs(i), det = '';
     if (my && o === me) obr += `<p class="hint">Governador: ${govrAt(i) ? GOVR[govrAt(i)][0] + (govrLv(i) > 1 ? ' veterano' : '') + ', ' + govrFx(i) : 'nenhum'} (${govrN(me)}/${govrMax(me)}) ${Object.entries(GOVR).map(([k, g]) => `<button class="mini" data-a="gvr" data-i="${i}" data-k="${k}" title="${esc(govrTip(k))}" ${govrAt(i) === k ? 'disabled' : ''}>${g[0]}</button>`).join(' ')}</p>`;
-    if (my && real(o) && o !== me && has(me, 'esc')) fro += `<p class="hint">Espião (3💰, 1 por território a cada turno): ${Object.entries(SPY).map(([k, s]) => `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)} · risco ${s.r}+${spyDef(i)} no dado" ${Fa(me).pa > 0 && Fa(me).gold >= 3 ? '' : 'disabled'}>${s.n}</button>`).join(' ')}</p>`;
+    if (my && has(me, 'esc') && (o === me || real(o))) fro += agHtml(i); // v86
     if (my && real(o) && o !== me && corpMax(me)) fro += `<p class="hint">Filiais ${corpsOf(me).length}/${corpMax(me)} <button class="mini" data-a="corp" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 5 ? '' : 'disabled'}>Abrir filial (5💰)</button></p>`;
     if (my && countB(me, 'sil') && hostile(me, i) && real(o)) fro += `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 ? '' : 'disabled'}>Lançar mísseis (5💰)</button> mata até 2 tropas, alvo a até 3 territórios de um silo</p>`;
     if (G.sc.civ && (G.ruin.has(i) || G.nat.has(i))) fro += `<p class="hint">${G.ruin.has(i) ? '🏚 Ruínas: quem chegar primeiro ganha um prêmio. ' : ''}${G.nat.has(i) ? '🌋 Maravilha natural: +2 ouro e +1 prestígio a quem a tiver.' : ''}</p>`;
@@ -3503,6 +3568,7 @@ function rules() {
   <p><b>Governo, políticas e cívicas.</b> A cultura 🎭 compra cívicas. Cada cívica libera governos e políticas. O governo dá um bônus fixo e define quantas políticas de cada tipo (militar, econômica, civil, religiosa) cabem; trocar de governo traz 2 turnos de anarquia. A tela mostra, para cada governo liberado, quanto mudaria por turno no seu império.</p>
   <p><b>Fé.</b> Com Misticismo e 10 de cultura você escolhe um panteão, que vale a partida toda. Com templo, mosteiro e 30 de cultura você funda uma fé com dois princípios: um de fundador, que vale para você, e um de seguidor, que vale em todo território que seguir a fé. A fé se espalha sozinha pelos vizinhos e pelas rotas.</p>
   <p><b>Governadores.</b> Você tem 1 governador e ganha mais 1 a cada 4 cívicas. São seis tipos: obras, estabilidade, ouro, defesa, corrupção e saber. Depois de ${GOVR_XP} turnos no mesmo posto ele vira veterano e o efeito cresce; trocar o tipo recomeça a contagem.</p>
+  <p><b>Espiões.</b> Com Escrita você ganha 1 agente, e mais 1 a cada 6 cívicas. Envie o agente a um território rival pela aba Fronteiras: ele leva de 1 a 3 turnos para se instalar e monta uma rede que cresce até 3 pontos. Cada missão pede rede mínima e mostra antes a chance de sucesso e a de ser pego. Um agente em casa protege o território e os vizinhos.</p>
   <p><b>Eventos.</b> A partir da 3ª rodada, cada turno tem uma chance pequena de evento. Vários pedem uma escolha entre duas saídas, com o efeito escrito. Os desastres dizem qual obra os teria evitado: hospital ou saneamento contra epidemia, aqueduto contra incêndio, represa contra enchente, celeiro ou poço contra seca, banco contra crise bancária.</p>
   <p><b>Rivais com agenda.</b> Cada líder rival valoriza uma coisa (paz, ciência, comércio, fé, palavra cumprida) ou teme outra (exércitos grandes, impérios em expansão). A agenda aparece com 🎯 na lista de facções e entra na opinião dele sobre você.</p>
   <p><b>Estabilidade.</b> Perder territórios, romper tréguas e cobrar impostos derrubam a estabilidade. Abaixo de 35, províncias podem se rebelar; abaixo de 15, os reforços caem pela metade.</p>`, [['Entendi']]);
@@ -3779,6 +3845,7 @@ document.addEventListener('click', e => {
   else if (a === 'figm') figModal();
   else if (a === 'fig') { const e = useFig(G.player, +el.dataset.n); if (e) toast(e); render(); figModal(); }
   else if (a === 'gvr') { const e = placeGovr(G.player, +el.dataset.i, el.dataset.k); toast(e || 'Governador nomeado.'); render(); if (el.closest('#modal')) figModal(); }
+  else if (a === 'ags' || a === 'agr') { if (G.turnF !== G.player) return; const n = +el.dataset.n; toast(a === 'ags' ? agSend(G.player, n, +el.dataset.i) : agBack(G.player, n)); if (!$('#modal').hidden && a === 'agr') figModal(); render(); }
   else if (a === 'spy') { if (G.turnF !== G.player) return; const e = spy(G.player, +el.dataset.i, el.dataset.k); toast(e); render(); }
   else if (a === 'gv') { if (G.turnF !== G.player) return; const e = govAct(G.player, el.dataset.o, el.dataset.k, el.dataset.y); if (e) toast(e); render(); govModal(); }
   else if (a === 'occupy') occupy(); else if (a === 'move') doMove();

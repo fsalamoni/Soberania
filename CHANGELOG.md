@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v86 — 28/11/2026 · Espiões viram agentes com rede (F-40 a F-48)
+
+- **Agentes** (F-40): 1 com Escrita e mais 1 a cada 6 cívicas. Cada agente em campo custa 1 ouro por turno.
+- **Rede no alvo** (F-42, F-43): enviado pela aba Fronteiras, o agente leva de 1 a 3 turnos para se instalar (mais longe da capital, mais tempo). A rede começa em 1 e cresce 1 ponto a cada 3 turnos, até 3. Com acordo comercial, na capital do parceiro ele chega na hora, já com rede 2. Missões só com agente instalado; a força da missão virou a rede mínima que ela pede.
+- **Chances antes do clique** (F-44): cada missão mostra a chance de sucesso e a de o agente ser pego. Quatro resultados: sucesso, falha sem rastro, agente pego (perdido e motivo de guerra para o alvo; com acordo comercial, o acordo cai e a opinião cai o dobro) e agente virado (por 5 turnos o alvo pega os seus agentes com mais facilidade).
+- **Níveis** (F-41): novato, experiente (2 missões cumpridas) e mestre (5). O nível baixa o risco.
+- **Contraespionagem** (F-46): agente em casa protege o território e os vizinhos (+2 contra espiões) e a cada turno pode desmontar uma rede rival ali (15%).
+- **Custo** (F-45): 3 ouro por missão, como antes, mais 1 ouro por turno por agente em campo.
+- **Tela** (F-48): aba Espiões em Personagens, com o nível, o lugar e a rede de cada agente e o botão Chamar de volta. O bloco de espionagem do território mostra a rede, a defesa do alvo e o motivo de cada missão apagada.
+- **Mestre Espião**: agentes começam experientes, chegam 1 turno antes e a rede cresce a cada 2 turnos.
+- A IA manda o 1º agente ao rival mais adiantado e usa os outros para proteger a capital; só arrisca missões com menos de 35% de chance de ser pega.
+- Regras ganham um parágrafo sobre espiões. Teste novo confere agentes, rede, chances, a aba Espiões e a contraespionagem.
+
 ## v85 — 28/11/2026 · Governos do século XX e blocos ideológicos (G-106 a G-118)
 
 - **Cívica nova:** Movimento operário (G-106), depois do Nacionalismo.

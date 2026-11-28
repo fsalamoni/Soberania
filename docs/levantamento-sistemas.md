@@ -899,6 +899,15 @@ Cada tipo acumula pontos com as construções da zona certa. Quem chega primeiro
 | F-36 | Propaganda | Rádio | Transfere lealdade (S-14) do território para você | Médio |
 | F-37 | Contraespionagem | Polícia (C-95) | Espião seu protege um território próprio; +2 na defesa contra espiões | — |
 | F-38 | Ser pego | — | Espião capturado: −20 de relação, motivo de guerra para o alvo | — |
+| F-40 | Agentes (v86) | Escrita | 1 agente, mais 1 a cada 6 cívicas (`agMax`, `agents`) | 1 ouro por turno em campo |
+| F-41 | Níveis do agente (v86) | — | Novato, experiente (2 missões) e mestre (5); baixa o risco (`agLv`) | — |
+| F-42 | Rede no alvo (v86) | — | Instala em 1 a 3 turnos; rede 1 a 3, +1 a cada 3 turnos (`agNet`); missão pede rede mínima (`SPY[k].r`) | — |
+| F-43 | Embaixada (v86) | Acordo comercial | Agente na capital do parceiro chega na hora com rede 2; ser pego rompe o acordo e dobra a perda de opinião | — |
+| F-44 | Chances visíveis (v86) | — | `spyOdds`: sucesso, falha sem rastro e ser pego, em %, no botão da missão | — |
+| F-45 | Custo do agente (v86) | — | 1 ouro por turno por agente fora da reserva (`agTurn`) | — |
+| F-46 | Contraespionagem com agente (v86) | — | Agente em casa: +2 no território e nos vizinhos (`homeDef`); 15% por turno de desmontar rede rival | — |
+| F-47 | Agente virado (v86) | — | 30% dos casos de ser pego: por 5 turnos o alvo tem +3 de defesa contra você | — |
+| F-48 | Aba Espiões (v86) | — | Personagens > Espiões; bloco de espionagem na aba Fronteiras (`agHtml`) | — |
 
 Os agitadores do v4 viram a missão F-35, e a ação atual de influenciar neutros vira o enviado diplomático (DP-31).
 
