@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## v92 — 28/11/2026 · Vitória por fé mais difícil (V-07)
+
+- **Fé** (V-07): além de ser a maioria em todas as facções vivas, a fé precisa seguir 80% dos territórios do mundo (eram 70%). Escolha do Flavio entre três caminhos (IA reagir, regra mais dura ou deixar como estava).
+- **Efeito medido**: vitórias por fé de 40 para 35 em 109 partidas na semente 65, e de 39 para 37 na semente 66. Nas Guerras Púnicas, Cartago caiu de 4 para 2 vitórias na semente 65 e ficou em 3 na 66. O efeito é moderado porque a outra metade da regra (maioria em todas as facções) costuma ser a que segura a vitória.
+
 ## v91 — 28/11/2026 · Mísseis por alcance e obras militares do mar e do ar (A-66, A-67, C-153 a C-156)
 
 - **Mísseis por alcance** (A-66): o silo alcança 4 passos, ou 8 com Satélites, pelo mesmo caminho do ar (territórios e mares). Mata 2 tropas, 1 na metade final do alcance; continua 1 lançamento por turno por 5 ouro, e o Congresso ainda pode proibir. Passar sobre quem está em paz sem acordo custa motivo de guerra e 30 de opinião, com aviso no botão. Antes o alcance era 3 territórios por terra em qualquer era.
