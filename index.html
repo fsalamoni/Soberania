@@ -521,7 +521,8 @@ const STRUCT = {
   ser: { pc: 4, need: 'flo', y: { prod: 2 }, ic: '🪚', fx: 'Serraria (C-20): +2 produção.', n: 'Serraria' },
   cvo: { pc: 4, need: 'ser', y: { prod: 1, gold: 1 }, ic: '🔥', fx: 'Carvoaria (C-21): +1 produção e +1 ouro.', n: 'Carvoaria' },
   pdr: { pc: 4, need: 'min', dep: ['ped'], y: { prod: 2 }, ic: '🧱', fx: 'Pedreira (C-24): +2 produção. Exige pedra no território.', n: 'Pedreira' },
-  mna: { pc: 6, need: 'min', dep: ['fer', 'cob', 'est', 'our', 'pra', 'car', 'sli', 'pet', 'gem'], y: { prod: 2, gold: 1 }, ic: '⚒', fx: 'Mina (C-25): +2 produção e +1 ouro. Exige jazida mineral.', n: 'Mina' },
+  ola: { pc: 5, need: 'min', dep: ['arg'], y: { prod: 1, gold: 1 }, ic: '🏺', fx: 'Olaria (C-150): +1 produção e +1 ouro. Exige argila no território.', n: 'Olaria' },
+  mna: { pc: 6, need: 'min', dep: ['fer', 'cob', 'est', 'our', 'pra', 'car', 'sli', 'pet', 'gem', 'gas', 'ura', 'bau', 'trr'], y: { prod: 2, gold: 1 }, ic: '⚒', fx: 'Mina (C-25): +2 produção e +1 ouro. Exige jazida mineral.', n: 'Mina' },
   gar: { pc: 4, need: 'min', dep: ['our', 'gem', 'est'], rioReq: 1, y: { gold: 3, stab: -1 }, ic: '🪙', fx: 'Garimpo (C-26): +3 ouro e −1 estabilidade. Exige ouro, gemas ou estanho e rio.', n: 'Garimpo' },
   fun: { pc: 8, need: 'min', good: ['cob+est', 'fer'], y: { prod: 2 }, ic: '🫕', fx: 'Fundição (C-41): +2 produção. Exige bronze (cobre e estanho) ou ferro explorados.', n: { ant: 'Fundição de Bronze', med: 'Fundição', pol: 'Fundição', mod: 'Siderúrgica', fan: 'Fundição Anã' } },
   frr: { pc: 8, good: ['fer+mad'], y: { prod: 2 }, ic: '🔨', fx: 'Ferraria (C-42): +2 produção. Exige ferro e madeira explorados.', n: { ant: 'Ferraria', med: 'Ferraria', pol: 'Metalúrgica', mod: 'Metalúrgica', fan: 'Ferraria Rúnica' } },
@@ -657,7 +658,7 @@ const UNLOCK = {
 for (const [t, ks] of Object.entries(UNLOCK)) ks.forEach(k => { if (STRUCT[k]) STRUCT[k].tech = t; });
 STRUCT.obi.tech = 'cie';
 // jazidas que só aparecem com a tecnologia (K-02, K-04, K-15)
-const REVEAL = { cav: 'dom', cob: 'mnr', est: 'mnr', fer: 'ferr' };
+const REVEAL = { cav: 'dom', cob: 'mnr', est: 'mnr', fer: 'ferr', gas: 'ref', ura: 'fis', bau: 'voo', trr: 'semi' }; // v84
 // tropas por era (A-01 a A-07): a melhor tropa disponível da facção dá o bônus; exige tecnologia e bem na rede
 const ARMY = {
   lan: { n: 'Lanceiros', tech: 'bro', good: ['cob+est', 'fer'], fx: 'defesa vence empates contra cavalaria' },
@@ -736,128 +737,128 @@ const FAITH_N = ['Caminho das Sete Luzes', 'Fé do Sol Velado', 'Ordem da Chama 
 // v73 (MC-05): r = território cortado por rio de grande porte real (Natural Earth, escala até 2 no mapa-múndi, 3 nas Américas, 4 nos mapas regionais).
 const GEO = {
   mundo: {
-    'Alasca': 't pel,our,pei', 'Canadá Oeste': 'fr mad,pel', 'Canadá Leste': 'fr mad,pel,fer', 'Groenlândia': 't pei',
-    'EUA Oeste': 'hr our,cob,pet', 'EUA Leste': 'pr tri,car,alg', 'México': 'd pra,mil,pet', 'América Central': 's acu,caf',
-    'Cuba': 'p acu,tab', 'Antilhas': 's acu,esp', 'Norte Andino': 'm our,caf,gem', 'Peru e Bolívia': 'mr pra,est,cob',
-    'Brasil Norte': 'sr mad,esp', 'Brasil Sul': 'pr caf,gad,fer', 'Prata': 'cr gad,tri,cav', 'Chile': 'm cob,sli,pei',
-    'Ilhas Britânicas': 'c car,fer,pei', 'França': 'pr tri,vin', 'Ibéria': 'h vin,pra,cob', 'Benelux': 'w pei,car',
-    'Alemanha': 'pr car,fer', 'Itália': 'h vin,ped', 'Escandinávia': 'f mad,fer,pei', 'Europa Central': 'pr tri,sal',
+    'Alasca': 't pel,our,pei', 'Canadá Oeste': 'fr mad,pel,gas,ura', 'Canadá Leste': 'fr mad,pel,fer', 'Groenlândia': 't pei,trr',
+    'EUA Oeste': 'hr our,cob,pet,ura,trr', 'EUA Leste': 'pr tri,car,alg', 'México': 'd pra,mil,pet,arg', 'América Central': 's acu,caf',
+    'Cuba': 'p acu,tab', 'Antilhas': 's acu,esp,bau', 'Norte Andino': 'm our,caf,gem', 'Peru e Bolívia': 'mr pra,est,cob,arg,gas',
+    'Brasil Norte': 'sr mad,esp,bau', 'Brasil Sul': 'pr caf,gad,fer,trr', 'Prata': 'cr gad,tri,cav', 'Chile': 'm cob,sli,pei',
+    'Ilhas Britânicas': 'c car,fer,pei,arg', 'França': 'pr tri,vin,bau', 'Ibéria': 'h vin,pra,cob', 'Benelux': 'w pei,car,gas',
+    'Alemanha': 'pr car,fer,arg', 'Itália': 'h vin,ped,arg', 'Escandinávia': 'f mad,fer,pei,gas,trr', 'Europa Central': 'pr tri,sal,ura',
     'Polônia': 'pr tri,sal', 'Finlândia': 'f mad', 'Bálticos': 'f mad,pei', 'Bálcãs': 'mr ped,cob',
-    'Grécia': 'h vin,ped', 'Romênia e Bulgária': 'pr tri,pet', 'Ucrânia': 'pr tri,car,fer', 'Rússia': 'fr mad,pel',
-    'Urais': 'm fer,cob,gem', 'Sibéria': 'tr mad,pel,our', 'Extremo Oriente': 'tr mad,pel,pei', 'Ásia Central': 'er cav,alg',
-    'Mongólia': 'er cav,gad', 'Cáucaso': 'm pet', 'Turquia': 'h ped,cob', 'Levante': 'd inc,vin',
-    'Iraque': 'dr tri,pet', 'Irã': 'h pet,sed', 'Arábia': 'd inc,pet', 'Afeganistão': 'm gem',
-    'Egito': 'dr tri,alg', 'Líbia': 'd pet', 'Magrebe': 'h tri,fer', 'Sahel': 'e gad,our',
-    'África Ocidental': 's our,esp', 'Sudão': 'er alg,gad', 'Chifre da África': 'd inc,caf', 'Congo': 'sr gem,mad',
-    'África Oriental': 'cr gad,caf', 'Angola': 's gem,pet', 'Moçambique': 's acu,esp', 'África Austral': 'h our,gem,car',
-    'Madagascar': 's esp', 'Índia': 'pr alg,esp,arr', 'Paquistão': 'dr tri,alg', 'China Norte': 'pr tri,car,fer',
-    'Manchúria': 'f fer,car,tri', 'China Sul': 'pr arr,sed,caf', 'Taiwan': 'h acu,arr', 'Coreia do Norte': 'm car,fer',
-    'Coreia do Sul': 'h arr,pei', 'Japão': 'h arr,pei,pra', 'Indochina': 'sr arr,mad', 'Sião e Birmânia': 'sr arr,gem,mad',
-    'Malásia': 's est,esp', 'Filipinas': 's acu,per', 'Índias Orientais': 's esp,pet', 'Nova Guiné': 's our,mad',
-    'Austrália Oeste': 'd our,fer', 'Austrália Leste': 'c gad,car,our', 'Nova Zelândia': 'h gad,pei',
+    'Grécia': 'h vin,ped,arg,bau', 'Romênia e Bulgária': 'pr tri,pet', 'Ucrânia': 'pr tri,car,fer', 'Rússia': 'fr mad,pel',
+    'Urais': 'm fer,cob,gem,bau', 'Sibéria': 'tr mad,pel,our,gas', 'Extremo Oriente': 'tr mad,pel,pei', 'Ásia Central': 'er cav,alg,gas,ura',
+    'Mongólia': 'er cav,gad', 'Cáucaso': 'm pet', 'Turquia': 'h ped,cob,arg', 'Levante': 'd inc,vin',
+    'Iraque': 'dr tri,pet,arg', 'Irã': 'h pet,sed,gas', 'Arábia': 'd inc,pet,gas', 'Afeganistão': 'm gem',
+    'Egito': 'dr tri,alg,arg', 'Líbia': 'd pet', 'Magrebe': 'h tri,fer,gas', 'Sahel': 'e gad,our,ura',
+    'África Ocidental': 's our,esp,arg,bau', 'Sudão': 'er alg,gad', 'Chifre da África': 'd inc,caf', 'Congo': 'sr gem,mad,ura',
+    'África Oriental': 'cr gad,caf', 'Angola': 's gem,pet', 'Moçambique': 's acu,esp', 'África Austral': 'h our,gem,car,ura',
+    'Madagascar': 's esp', 'Índia': 'pr alg,esp,arr,arg,bau', 'Paquistão': 'dr tri,alg,gas', 'China Norte': 'pr tri,car,fer,trr',
+    'Manchúria': 'f fer,car,tri', 'China Sul': 'pr arr,sed,caf,arg,bau', 'Taiwan': 'h acu,arr', 'Coreia do Norte': 'm car,fer',
+    'Coreia do Sul': 'h arr,pei,arg', 'Japão': 'h arr,pei,pra,arg', 'Indochina': 'sr arr,mad,bau', 'Sião e Birmânia': 'sr arr,gem,mad,trr',
+    'Malásia': 's est,esp,trr', 'Filipinas': 's acu,per', 'Índias Orientais': 's esp,pet,gas', 'Nova Guiné': 's our,mad',
+    'Austrália Oeste': 'd our,fer,gas,ura,trr', 'Austrália Leste': 'c gad,car,our,bau', 'Nova Zelândia': 'h gad,pei',
   },
   europa1805: {
-    'França': 'pr tri,vin,fer', 'Países Baixos': 'wr pei,tri', 'Espanha': 'h pra,vin,cav', 'Portugal': 'h vin,pei',
-    'Grã-Bretanha': 'c car,fer,pei', 'Irlanda': 'c gad', 'Suíça': 'mr ped', 'Renânia': 'hr car,vin',
-    'Baviera e Saxônia': 'fr pra,mad', 'Prússia': 'p tri,cav', 'Áustria': 'mr ped,sal', 'Boêmia': 'h car,pra',
-    'Hungria': 'pr tri,cav,vin', 'Itália do Norte': 'pr tri,sed', 'Nápoles': 'h vin,sal', 'Polônia': 'pr tri,sal',
+    'França': 'pr tri,vin,fer,arg', 'Países Baixos': 'wr pei,tri,arg', 'Espanha': 'h pra,vin,cav,arg', 'Portugal': 'h vin,pei',
+    'Grã-Bretanha': 'c car,fer,pei,arg', 'Irlanda': 'c gad', 'Suíça': 'mr ped', 'Renânia': 'hr car,vin',
+    'Baviera e Saxônia': 'fr pra,mad,arg', 'Prússia': 'p tri,cav', 'Áustria': 'mr ped,sal', 'Boêmia': 'h car,pra,arg',
+    'Hungria': 'pr tri,cav,vin', 'Itália do Norte': 'pr tri,sed,arg', 'Nápoles': 'h vin,sal', 'Polônia': 'pr tri,sal',
     'Prússia Oriental': 'f mad,per', 'Bálticos': 'f mad,pei', 'Bielorrússia': 'wr mad', 'Ucrânia': 'pr tri,cav',
     'São Petersburgo': 'fr mad,pei', 'Moscou': 'fr mad,pel', 'Rússia Meridional': 'er cav,tri', 'Dinamarca': 'p pei,gad',
     'Noruega': 'm mad,pei', 'Suécia': 'f fer,cob,mad', 'Finlândia': 'f mad,pel', 'Croácia': 'hr mad,pei',
     'Bósnia e Sérvia': 'mr fer,gad', 'Grécia e Albânia': 'h vin,ped', 'Bulgária': 'hr tri,gad', 'Valáquia': 'pr tri,sal',
-    'Constantinopla': 'h sed,pei', 'Anatólia': 'hr cav,cob', 'Marrocos': 'h tri,sal', 'Argel e Túnis': 'd tri,vin',
+    'Constantinopla': 'h sed,pei', 'Anatólia': 'hr cav,cob,arg', 'Marrocos': 'h tri,sal', 'Argel e Túnis': 'd tri,vin',
   },
   europa1914: {
-    'França Norte': 'pr tri,car,fer', 'França Sul': 'h vin,tri', 'Bélgica': 'p car,fer', 'Holanda': 'wr pei,tri',
-    'Reino Unido': 'c car,fer,pei', 'Irlanda': 'c gad', 'Renânia': 'hr car,fer', 'Berlim': 'p tri,sal',
-    'Saxônia e Baviera': 'hr car,mad', 'Prússia Oriental': 'f mad,tri', 'Polônia': 'pr tri,car', 'Bálticos': 'f mad,pei',
-    'Bielorrússia': 'wr mad', 'Escandinávia': 'f fer,mad,pei', 'Finlândia': 'f mad', 'Ucrânia': 'pr tri,car,fer',
-    'Petrogrado': 'fr mad,pei', 'Moscou': 'fr mad,tri', 'Rússia Meridional': 'er cav,tri', 'Cáucaso': 'm pet,cob',
-    'Suíça': 'mr ped', 'Espanha': 'h fer,pra,vin', 'Portugal': 'h vin,pei', 'Áustria': 'mr sal,ped',
-    'Boêmia': 'h car,fer', 'Hungria': 'pr tri,cav', 'Galícia': 'p pet,sal', 'Croácia e Bósnia': 'm fer,mad',
-    'Sérvia': 'hr gad,cob', 'Albânia': 'm ped', 'Grécia': 'h vin,pei', 'Bulgária': 'hr tri,tab',
-    'Romênia': 'pr pet,tri', 'Itália Norte': 'pr tri,sed', 'Itália Sul': 'h vin,sli', 'Constantinopla': 'h sed,pei',
-    'Anatólia': 'hr cav,cob', 'Síria': 'dr tri,alg', 'Palestina': 'd vin,sal', 'Mesopotâmia': 'dr pet,tri',
-    'Arábia': 'd inc,pet', 'Pérsia': 'h pet,sed', 'Egito': 'dr alg,tri', 'Líbia': 'd sal',
-    'Argélia e Tunísia': 'h tri,fer,vin', 'Marrocos': 'h fer,sal',
+    'França Norte': 'pr tri,car,fer,arg', 'França Sul': 'h vin,tri,ura,bau', 'Bélgica': 'p car,fer', 'Holanda': 'wr pei,tri,arg,gas',
+    'Reino Unido': 'c car,fer,pei,arg', 'Irlanda': 'c gad', 'Renânia': 'hr car,fer', 'Berlim': 'p tri,sal',
+    'Saxônia e Baviera': 'hr car,mad,arg,ura', 'Prússia Oriental': 'f mad,tri', 'Polônia': 'pr tri,car', 'Bálticos': 'f mad,pei',
+    'Bielorrússia': 'wr mad', 'Escandinávia': 'f fer,mad,pei,trr', 'Finlândia': 'f mad', 'Ucrânia': 'pr tri,car,fer,ura',
+    'Petrogrado': 'fr mad,pei', 'Moscou': 'fr mad,tri', 'Rússia Meridional': 'er cav,tri', 'Cáucaso': 'm pet,cob,gas',
+    'Suíça': 'mr ped', 'Espanha': 'h fer,pra,vin,arg', 'Portugal': 'h vin,pei,ura', 'Áustria': 'mr sal,ped',
+    'Boêmia': 'h car,fer,ura', 'Hungria': 'pr tri,cav,bau', 'Galícia': 'p pet,sal,gas', 'Croácia e Bósnia': 'm fer,mad,bau',
+    'Sérvia': 'hr gad,cob', 'Albânia': 'm ped', 'Grécia': 'h vin,pei,arg,bau', 'Bulgária': 'hr tri,tab',
+    'Romênia': 'pr pet,tri,gas', 'Itália Norte': 'pr tri,sed,arg,gas', 'Itália Sul': 'h vin,sli', 'Constantinopla': 'h sed,pei',
+    'Anatólia': 'hr cav,cob,arg,trr', 'Síria': 'dr tri,alg', 'Palestina': 'd vin,sal', 'Mesopotâmia': 'dr pet,tri,arg',
+    'Arábia': 'd inc,pet,gas', 'Pérsia': 'h pet,sed,gas', 'Egito': 'dr alg,tri,arg', 'Líbia': 'd sal',
+    'Argélia e Tunísia': 'h tri,fer,vin,gas', 'Marrocos': 'h fer,sal',
   },
   eua1861: {
     'Nova Inglaterra': 'f mad,pei', 'Nova York': 'pr tri,fer', 'Pensilvânia': 'hr car,fer,pet', 'Maryland': 'p tab,pei',
-    'Virgínia Ocidental': 'mr car,sal', 'Kentucky': 'hr tab,cav,car', 'Missouri': 'pr tri,fer', 'Ohio': 'pr tri,car',
+    'Virgínia Ocidental': 'mr car,sal', 'Kentucky': 'hr tab,cav,car', 'Missouri': 'pr tri,fer,arg', 'Ohio': 'pr tri,car,arg',
     'Indiana': 'pr tri,mil', 'Illinois': 'pr mil,tri,car', 'Michigan': 'f mad,cob,fer', 'Wisconsin': 'f mad,gad',
     'Minnesota': 'f fer,mad', 'Iowa': 'pr mil,gad', 'Virgínia': 'h tab,sli', 'Carolina do Norte': 'h tab,mad',
-    'Carolina do Sul': 'w alg,arr', 'Geórgia': 'p alg,mad', 'Flórida': 'w acu,pei', 'Tennessee': 'hr fer,cav',
+    'Carolina do Sul': 'w alg,arr,arg', 'Geórgia': 'p alg,mad,arg', 'Flórida': 'w acu,pei', 'Tennessee': 'hr fer,cav',
     'Alabama': 'p alg,fer', 'Mississippi': 'pr alg', 'Luisiana': 'wr acu,alg,sal', 'Arkansas': 'fr alg,mad',
     'Texas': 'cr gad,alg,pet', 'Kansas': 'cr tri,gad', 'Território Indígena': 'cr gad,cav', 'Nebraska': 'cr gad,tri',
     'Dakota': 'er our,gad', 'Colorado': 'mr our,pra', 'Novo México': 'dr pra,cob', 'Território de Washington': 'fr mad,pei',
     'Oregon': 'fr mad,pei', 'Califórnia': 'h our,vin,tri', 'Nevada e Utah': 'd pra,sal',
   },
   brasil1835: {
-    'Alto Amazonas': 'sr mad,esp', 'Grão-Pará': 'sr esp,mad,pei', 'Maranhão': 'w alg,arr', 'Piauí': 'e gad',
-    'Ceará': 'e gad,sal', 'Rio Grande do Norte': 'e sal,alg', 'Paraíba': 'h acu,alg', 'Pernambuco': 'pr acu,alg',
+    'Alto Amazonas': 'sr mad,esp', 'Grão-Pará': 'sr esp,mad,pei,arg', 'Maranhão': 'w alg,arr', 'Piauí': 'e gad',
+    'Ceará': 'e gad,sal', 'Rio Grande do Norte': 'e sal,alg', 'Paraíba': 'h acu,alg', 'Pernambuco': 'pr acu,alg,arg',
     'Alagoas': 'p acu', 'Sergipe': 'pr acu', 'Bahia': 'hr acu,tab,gem', 'Goiás': 'cr our,gad',
     'Mato Grosso': 'wr our,gad', 'Minas Gerais': 'mr our,fer,gem', 'Espírito Santo': 'h caf,mad', 'Corte (Rio de Janeiro)': 'h caf,acu',
-    'São Paulo': 'h caf,acu', 'Curitiba': 'fr mad,caf', 'Santa Catarina': 'h pei,mad', 'Rio Grande do Sul': 'c gad,cav,sal',
+    'São Paulo': 'h caf,acu,arg', 'Curitiba': 'fr mad,caf', 'Santa Catarina': 'h pei,mad,arg', 'Rio Grande do Sul': 'c gad,cav,sal',
   },
   cinzas: {
-    'Vale Rubro': 'pr tri,vin', 'Lago Prata': 'p pei,pra', 'Bosque Sombrio': 'f mad,pel', 'Matagal': 'c gad,cav',
-    'Garganta': 'm fer,ped', 'Moinhos': 'pr tri', 'Rochedo': 'm fer,pei', 'Ilha Tormenta': 'h pei',
+    'Vale Rubro': 'pr tri,vin,arg', 'Lago Prata': 'p pei,pra', 'Bosque Sombrio': 'f mad,pel', 'Matagal': 'c gad,cav',
+    'Garganta': 'm fer,ped', 'Moinhos': 'pr tri,arg', 'Rochedo': 'm fer,pei', 'Ilha Tormenta': 'h pei',
     'Recife Sangrento': 'h per', 'Farol Quebrado': 'h pei', 'Baía das Velas': 'c pei,mad', 'Dunas de Âmbar': 'd gem',
     'Oásis Partido': 'd inc,tri', 'Salinas Negras': 'd sal', 'Cabo Serpente': 's esp,pei', 'Vinhedo Real': 'h vin',
-    'Campos de Ouro': 'p tri,our', 'Palmeiral': 's acu,esp', 'Trono de Cinzas': 'hr ped,tri', 'Porto Régio': 'p pei,sed',
-    'Colina dos Reis': 'h vin,cav', 'Sete Sinos': 'p tri', 'Ponte Velha': 'pr tri,gad', 'Muralha Real': 'h ped',
+    'Campos de Ouro': 'p tri,our', 'Palmeiral': 's acu,esp', 'Trono de Cinzas': 'hr ped,tri', 'Porto Régio': 'p pei,sed,arg',
+    'Colina dos Reis': 'h vin,cav', 'Sete Sinos': 'p tri', 'Ponte Velha': 'pr tri,gad,arg', 'Muralha Real': 'h ped',
     'Passo do Falcão': 'm fer', 'Fortenorte': 't fer,mad', 'Gelo-Fundo': 't pel', 'Torre do Lobo': 'f pel,mad',
     'Bruma Alta': 'm pra', 'Vau dos Corvos': 'fr mad', 'Pedra-Alva': 'm ped,pra', 'Escarpa Branca': 't pel,pei',
   },
   runas: {
     'Sylvaren': 'f mad,vin', 'Folha-Lua': 'f mad,esp', 'Bosque Eterno': 'f mad,pel', 'Clareira Prata': 'c pra,cav',
-    'Lago dos Espelhos': 'pr pei,gem', 'Vale dos Ecos': 'pr tri', 'Garra Rubra': 'e fer,cav', 'Ermo Cinzento': 'e gad',
-    'Fosso dos Ossos': 'd sal', 'Planície Uivante': 'e cav,gad', 'Charneca': 'w pel', 'Fenda Escura': 'm fer,car',
+    'Lago dos Espelhos': 'pr pei,gem,arg', 'Vale dos Ecos': 'pr tri,arg', 'Garra Rubra': 'e fer,cav', 'Ermo Cinzento': 'e gad',
+    'Fosso dos Ossos': 'd sal', 'Planície Uivante': 'e cav,gad', 'Charneca': 'w pel,arg', 'Fenda Escura': 'm fer,car',
     'Pedrafunda': 'm fer,ped', 'Martelo Alto': 'm cob,est', 'Forja Rubra': 'm fer,car', 'Minas Fundas': 'm our,gem',
     'Passo dos Gigantes': 'm ped', 'Pico do Dragão': 'm our,gem', 'Ilha Âmbar': 'h acu,gem', 'Coroa do Mar': 'p pei,per',
     'Recife Prateado': 'h per,pei', 'Dunas Sussurrantes': 'd inc', 'Torre Velada': 'h gem', 'Cidadela das Runas': 'h ped',
-    'Ilha das Névoas': 'f mad,pei', 'Círculo de Pedra': 'c ped,gad', 'Altamar': 'p pei,tri', 'Porto Claro': 'pr pei,sed',
-    'Campos de Trigo': 'p tri,gad', 'Muralha Branca': 'h ped,fer', 'Templo Solar': 'p vin,inc', 'Brejo das Almas': 'w pel',
+    'Ilha das Névoas': 'f mad,pei', 'Círculo de Pedra': 'c ped,gad', 'Altamar': 'p pei,tri', 'Porto Claro': 'pr pei,sed,arg',
+    'Campos de Trigo': 'p tri,gad,arg', 'Muralha Branca': 'h ped,fer', 'Templo Solar': 'p vin,inc', 'Brejo das Almas': 'w pel',
   },
   mediterraneo: {
-    'Lusitânia': 'h vin,pei', 'Gallaecia': 'm est,our', 'Tarraconense': 'h vin,pra', 'Bética': 'pr pra,cob,vin',
-    'Aquitânia': 'pr vin,tri', 'Lugdunense': 'pr tri,gad', 'Narbonense': 'h vin,sal', 'Bélgica': 'fr mad,gad',
+    'Lusitânia': 'h vin,pei', 'Gallaecia': 'm est,our', 'Tarraconense': 'h vin,pra', 'Bética': 'pr pra,cob,vin,arg',
+    'Aquitânia': 'pr vin,tri', 'Lugdunense': 'pr tri,gad', 'Narbonense': 'h vin,sal,arg', 'Bélgica': 'fr mad,gad',
     'Britânia': 'c est,fer,gad', 'Caledônia': 'm gad,pel', 'Hibérnia': 'c gad', 'Germânia Ocidental': 'fr mad,fer',
     'Germânia Norte': 'f mad,per', 'Récia e Nórica': 'mr fer,sal', 'Marcomânia': 'fr mad,pel', 'Vístula': 'fr per,pel',
-    'Gália Cisalpina': 'pr tri,cav', 'Itália Central': 'h vin,ped', 'Magna Grécia': 'h tri,vin', 'Sicília': 'h tri,sli',
+    'Gália Cisalpina': 'pr tri,cav', 'Itália Central': 'h vin,ped,arg', 'Magna Grécia': 'h tri,vin', 'Sicília': 'h tri,sli',
     'Sardenha e Córsega': 'h pra,pei', 'Dalmácia': 'hr fer,pei', 'Panônia': 'pr tri,cav', 'Dácia': 'mr our,sal',
-    'Mésia': 'hr tri,gad', 'Trácia': 'p tri,cav', 'Macedônia': 'm pra,our', 'Acaia': 'h vin,ped',
-    'Ásia': 'h vin,sed', 'Galácia e Capadócia': 'e cav,cob', 'Armênia': 'mr cob,fer', 'Síria': 'dr sed,vin',
-    'Judeia': 'd vin,sal', 'Mesopotâmia': 'pr tri,alg', 'Arábia': 'd inc,esp', 'Pérsia': 'h sed,pra',
+    'Mésia': 'hr tri,gad', 'Trácia': 'p tri,cav', 'Macedônia': 'm pra,our', 'Acaia': 'h vin,ped,arg',
+    'Ásia': 'h vin,sed,arg', 'Galácia e Capadócia': 'e cav,cob', 'Armênia': 'mr cob,fer', 'Síria': 'dr sed,vin',
+    'Judeia': 'd vin,sal', 'Mesopotâmia': 'pr tri,alg,arg', 'Arábia': 'd inc,esp', 'Pérsia': 'h sed,pra',
     'Pártia': 'e cav,tri', 'Cítia': 'er cav,our', 'Sarmácia': 'er cav,gad', 'Cáucaso': 'm our,fer',
-    'Mauritânia': 'h cav,tri', 'Numídia': 'h cav,tri', 'África': 'p tri,vin', 'Tripolitânia': 'd tri,sal',
-    'Cirenaica': 'd tri,inc', 'Egito': 'dr tri,alg,ped',
+    'Mauritânia': 'h cav,tri', 'Numídia': 'h cav,tri', 'África': 'p tri,vin,arg', 'Tripolitânia': 'd tri,sal',
+    'Cirenaica': 'd tri,inc', 'Egito': 'dr tri,alg,ped,arg',
   },
   nordico: {
     'Islândia': 't pei,pel', 'Órcadas e Shetland': 'c pei,gad', 'Vestlandet': 'm pei,mad', 'Viken': 'f mad,fer',
     'Hålogaland': 't pel,pei', 'Götaland': 'f fer,mad', 'Svealand': 'f fer,cob', 'Norrland': 't pel,mad',
-    'Dinamarca': 'p pei,gad,per', 'Wessex': 'p tri,gad', 'Gales': 'm est,cob', 'Mércia': 'p tri,fer',
-    'Ânglia Oriental': 'w pei,sal', 'Nortúmbria': 'c gad,car', 'Escócia': 'm gad,pel', 'Ulster': 'c gad',
+    'Dinamarca': 'p pei,gad,per', 'Wessex': 'p tri,gad', 'Gales': 'm est,cob', 'Mércia': 'p tri,fer,arg',
+    'Ânglia Oriental': 'w pei,sal,arg', 'Nortúmbria': 'c gad,car', 'Escócia': 'm gad,pel', 'Ulster': 'c gad',
     'Dublin e Munster': 'c gad,our', 'Frísia': 'wr pei,gad', 'Nêustria': 'pr tri,vin', 'Aquitânia': 'h vin,sal',
-    'Francia Média': 'hr vin,fer', 'Saxônia': 'fr mad,pra', 'Francia Oriental': 'fr mad,sal', 'Wendland': 'wr pei,per',
+    'Francia Média': 'hr vin,fer,arg', 'Saxônia': 'fr mad,pra', 'Francia Oriental': 'fr mad,sal', 'Wendland': 'wr pei,per',
     'Polânia': 'pr tri,sal', 'Curlândia': 'f per,pel', 'Finlândia': 'f pel,mad', 'Novgorod': 'fr pel,mad',
-    'Biarmia': 'tr pel', 'Rostov': 'fr pel,tri', 'Kiev': 'pr tri,mad', 'Estepe Cazar': 'er cav,sed',
+    'Biarmia': 'tr pel', 'Rostov': 'fr pel,tri', 'Kiev': 'pr tri,mad,arg', 'Estepe Cazar': 'er cav,sed',
   },
   americas: {
-    'Aridoamérica': 'd pra,gad', 'Michoacán': 'h cob,mil', 'Vale do México': 'h mil,pra', 'Golfo': 's caf,mil',
-    'Oaxaca': 'm our,mil', 'Chiapas': 's caf,mad', 'Yucatán': 'f sal,mil', 'Petén': 's mad,caf',
+    'Aridoamérica': 'd pra,gad', 'Michoacán': 'h cob,mil', 'Vale do México': 'h mil,pra,arg', 'Golfo': 's caf,mil',
+    'Oaxaca': 'm our,mil,arg', 'Chiapas': 's caf,mad', 'Yucatán': 'f sal,mil', 'Petén': 's mad,caf,arg',
     'Istmo': 's caf,our', 'Cuba': 'p tab,mil', 'Hispaniola': 'h our,mil', 'Muiscas': 'mr gem,our,sal',
-    'Caribes': 'sr mad,pei', 'Guianas': 's mad,esp', 'Quito': 'm our,mil', 'Chimor': 'dr pei,alg,mil',
+    'Caribes': 'sr mad,pei', 'Guianas': 's mad,esp', 'Quito': 'm our,mil', 'Chimor': 'dr pei,alg,mil,arg',
     'Chincha': 'd pei,alg', 'Cuzco': 'mr pra,mil', 'Collasuyo': 'mr pra,est,cob', 'Atacama': 'd cob,sli,sal',
     'Mapuche': 'f mad,pei', 'Diaguitas': 'm cob,mil', 'Pampas': 'cr gad', 'Guaranis': 'fr caf,mil',
-    'Amazônia': 'sr mad,esp', 'Jês do Cerrado': 'er mil', 'Tupinambás': 's mad,pei,mil',
+    'Amazônia': 'sr mad,esp,arg', 'Jês do Cerrado': 'er mil', 'Tupinambás': 's mad,pei,mil',
   },
   japao: {
-    'Satsuma': 'h tab,our', 'Hyuga': 'm mad', 'Higo': 'pr arr,cav', 'Hizen': 'h pei,arr',
+    'Satsuma': 'h tab,our', 'Hyuga': 'm mad', 'Higo': 'pr arr,cav', 'Hizen': 'h pei,arr,arg',
     'Chikuzen': 'p arr,car', 'Bungo': 'h cob,pei', 'Tosa': 'm mad,pei', 'Iyo e Sanuki': 'h sal,arr',
-    'Nagato e Suo': 'h cob,pei', 'Aki': 'h pei,arr', 'Izumo e Iwami': 'm pra,fer', 'Bizen e Mimasaka': 'h fer,arr',
-    'Harima': 'p arr,sal', 'Yamashiro e Ōmi': 'pr arr,sed', 'Settsu e Kii': 'h mad,pei', 'Owari e Ise': 'pr arr,pei',
-    'Mino': 'h arr,mad', 'Mikawa e Tōtōmi': 'p arr,cav', 'Suruga': 'h caf,pei', 'Kai': 'm our,cav',
+    'Nagato e Suo': 'h cob,pei,arg', 'Aki': 'h pei,arr', 'Izumo e Iwami': 'm pra,fer', 'Bizen e Mimasaka': 'h fer,arr,arg',
+    'Harima': 'p arr,sal', 'Yamashiro e Ōmi': 'pr arr,sed', 'Settsu e Kii': 'h mad,pei', 'Owari e Ise': 'pr arr,pei,arg',
+    'Mino': 'h arr,mad,arg', 'Mikawa e Tōtōmi': 'p arr,cav', 'Suruga': 'h caf,pei', 'Kai': 'm our,cav',
     'Shinano': 'm cav,mad', 'Echizen': 'h arr,pei', 'Kaga e Etchu': 'pr arr,our', 'Echigo': 'pr arr,pet',
     'Sagami e Musashi': 'pr arr,cav', 'Kazusa e Awa': 'p pei,arr', 'Hitachi e Shimotsuke': 'p arr,cav', 'Aizu e Dewa': 'm mad,pra',
     'Mutsu Sul': 'f cav,our', 'Oshu Norte': 'f cav,pel', 'Ezo': 't pel,pei',
@@ -892,6 +893,12 @@ const DEP = {
   vin: { n: 'Vinho', ic: '🍷', z: 'agr', y: { gold: 1 }, lux: 1 }, inc: { n: 'Incenso', ic: '🕯', z: 'agr', y: { gold: 1 }, lux: 1 },
   acu: { n: 'Açúcar', ic: '🍬', z: 'agr', y: { gold: 1 }, lux: 1 }, caf: { n: 'Café, chá e cacau', ic: '☕', z: 'agr', y: { gold: 1 }, lux: 1 },
   tab: { n: 'Tabaco', ic: '🍂', z: 'agr', y: { gold: 1 }, lux: 1 }, alg: { n: 'Algodão', ic: '☁', z: 'agr', y: { gold: 1 }, lux: 1 },
+  // v84 (R-63 a R-67): fx = o que a jazida explorada barateia ou libera; hid = só aparece para quem tem a tecnologia de REVEAL
+  arg: { n: 'Argila', ic: '🏺', z: 'min', y: { prod: 1 }, fx: 'Olaria no território; oficina, celeiro e aqueduto 25% mais baratos no império.' },
+  gas: { n: 'Gás natural', ic: '💨', z: 'min', y: { gold: 1 }, era: 3, hid: 1, fx: 'Abastece a termelétrica a gás sem precisar de refinaria.' },
+  ura: { n: 'Urânio', ic: '☢', z: 'min', y: { gold: 1 }, era: 3, hid: 1, fx: 'Usina nuclear 25% mais barata.' },
+  bau: { n: 'Bauxita (alumínio)', ic: '🔩', z: 'min', y: { prod: 1 }, era: 3, hid: 1, fx: 'Base aérea 25% mais barata.' },
+  trr: { n: 'Terras raras', ic: '🧲', z: 'min', y: { sci: 1 }, era: 3, hid: 1, fx: 'Fábrica de chips e parque solar e eólico 25% mais baratos.' },
   pel: { n: 'Peles', ic: '🦊', z: 'flo', y: { gold: 1 }, lux: 1 }, per: { n: 'Pérolas e âmbar', ic: '🦪', z: 'pes', y: { gold: 1 }, lux: 1 },
 };
 const ERA_LV = { ant: 0, pre: 0, med: 1, jap: 1, fan: 1, pol: 2, w1: 3, w2: 3, gf: 3 };
@@ -994,7 +1001,7 @@ Object.assign(STRUCT, {
   // energia (exigem zona energética no território)
   tcv: { pc: 10, need: 'zen', tech: 'ele', good: ['car'], mk: 'ene', plu: 2, ic: '🏭', fx: 'Termelétrica a carvão (C-110): energia, +2 de poluição.', n: 'Termelétrica a Carvão' },
   hid: { pc: 14, need: 'zen', needA: 'rep', tech: 'ele', rioReq: 1, mk: 'ene', y: { prod: 1 }, ic: '💧', fx: 'Hidrelétrica (C-111): energia limpa e +1 produção. Exige rio e uma Represa no território.', n: 'Hidrelétrica' },
-  tgs: { pc: 10, need: 'zen', tech: 'ref', good: ['cmb'], mk: 'ene', plu: 1, ic: '🔥', fx: 'Termelétrica a gás (C-112): energia, +1 de poluição.', n: 'Termelétrica a Gás' },
+  tgs: { pc: 10, need: 'zen', tech: 'ref', good: ['cmb', 'gas'], mk: 'ene', plu: 1, ic: '🔥', fx: 'Termelétrica a gás (C-112): energia, +1 de poluição. Exige combustível ou gás natural explorado.', n: 'Termelétrica a Gás' },
   nuc: { pc: 20, need: 'zen', tech: 'fis', mk: 'ene', y: { prod: 2 }, ic: '☢', fx: 'Usina nuclear (C-113): energia e +2 produção; pequeno risco de acidente.', n: 'Usina Nuclear' },
   sol: { pc: 10, need: 'zen', tech: 'ren', mk: 'ene', y: { gold: 1 }, plu: -1, ic: '☀', fx: 'Parque solar e eólico (C-114): energia limpa, +1 ouro e −1 de poluição.', n: 'Parque Solar e Eólico' },
   // transporte
@@ -3304,7 +3311,9 @@ const paOf = f => 99 || ECON.pa + agePA(f) + (has(f, 'adm') ? 1 : 0) + ({ rep: 1
 const troopCost = f => Math.max(1, Math.round(((has(f, 'con') ? 1 : ECON.troop) - (gov(f) === 'feu' ? 1 : 0)) * (pol(f, 'csc') ? .75 : 1) * (pol(f, 'smp') ? 1.25 : 1))); // G-05, G-20
 // ---------- obras em turnos (parte 2: P-01 a P-04, P-08, P-11) ----------
 // pedra barateia muralhas, templos e maravilhas; madeira, portos, oficinas e quartéis (R-25, R-26)
-const CHEAP = { ped: ['for', 'tem', 'mar', 'cas', 'cat', 'aqu'], mad: ['por', 'ofi', 'qua', 'pal', 'ser'] };
+const CHEAP = { ped: ['for', 'tem', 'mar', 'cas', 'cat', 'aqu'], mad: ['por', 'ofi', 'qua', 'pal', 'ser'], arg: ['ofi', 'cel', 'aqu'], ura: ['nuc'], bau: ['bae'], trr: ['elc', 'sol'] }; // v84: argila, urânio, bauxita e terras raras
+// jazidas que o jogador vê: as de era avançada (hid) só depois da tecnologia que as revela
+const depSeen = i => G.dep[i].filter(d => !DEP[d].hid || G.auto || has(G.player, REVEAL[d]));
 const STONE = ['for', 'tem', 'mon', 'pdr', 'cas', 'cat']; // Grandes Pirâmides (C-200)
 const pCost = (f, k, i) => {
   const g = real(f) ? goods(f) : new Set(), c = Object.entries(CHEAP).some(([d, ks]) => ks.includes(k) && g.has(d)), p = STONE.includes(k) && hasW(f, 'pir');
@@ -4637,7 +4646,7 @@ const tree = (x, y, c1, c2) => `<path d="M${x} ${y}v-1.2" stroke="#5a3d22" strok
 const rt = (x, y, c1, c2) => `<ellipse cx="${x + .4}" cy="${y + .3}" rx="1" ry=".5" fill="#000" fill-opacity=".2" stroke="none"/><circle cx="${x}" cy="${y - .6}" r="1" fill="${c1}" stroke="none"/><circle cx="${x - .28}" cy="${y - .9}" r=".6" fill="${c2}" stroke="none"/>`;
 const SV = {
   farm: SHD + '<g stroke="#5f5a26" stroke-opacity=".35" stroke-width=".12">' + pg(-8, 4.6, 4.6, 2.6, '#c9b64c') + pg(-3.2, 4.6, 3.6, 2.6, '#86ad4e') + pg(.6, 4.6, 4.2, 2.6, '#b7c35a') + pg(-5.2, 2.9, 3.8, 2.4, '#9cc05a') + pg(-1.2, 2.9, 3.2, 2.4, '#d6c463') + pg(2.2, 2.9, 3.8, 2.4, '#7fa648') + pg(-2.4, 1.4, 4.4, 2.2, '#c2b550') + pg(2.2, 1.4, 3, 2.2, '#94b855') + '</g><path d="M-7 4l2.6 -1.56M-6 4l2.6 -1.56M-5 4l2.6 -1.56M1.6 4l2.6 -1.56M2.8 4l2.6 -1.56M-.4 2.3l2.4 -1.44M.6 2.3l2.4 -1.44" stroke="#6f6a22" stroke-width=".22" stroke-opacity=".6" fill="none"/>' + hs(4.4, -.7, 1.9, 1, 1.1, .9, '#e6d8b6', '#b9a680', '#a8563a', '#7a3a26') + rt(6.6, -.2, '#3d7d42', '#57a05a'),
-  past: SHD + pg(-6, 4.2, 9, 4.6, '#86b55a') + '<path d="M-6 4.2l4.6 -2.76h9l-4.6 2.76z" fill="none" stroke="#6b4a2a" stroke-width=".55"/><path d="M-6 4.2v-1.2M-1.4 1.44v-1.2M3 4.2v-1.2M7.6 1.44v-1.2" stroke="#6b4a2a" stroke-width=".5"/>' + '<ellipse cx="-1" cy="2.6" rx="1.1" ry=".7" fill="#f2ead8"/><ellipse cx="2.2" cy="2" rx="1.1" ry=".7" fill="#8a5a3a"/><ellipse cx="3.6" cy="3.2" rx="1" ry=".65" fill="#f2ead8"/>',
+  past: SHD + '<path d="M-7.4 2.9q.3 -2.5 3.5 -3q2.3 -1.8 5.7 -1q3.9 -.5 5.1 1.8q1 2.3 -1.9 3.5q-3.1 1.4 -6.6 .9q-4.6 .4 -5.8 -2.2z" fill="#86b257" stroke="#4f6f2c" stroke-opacity=".35" stroke-width=".12"/>' + '<path d="M-5 1.6q2.4 -1.6 5.2 -1.2q2.2 .4 2.6 1.6q-1.6 1.5 -4.4 1.4q-2.6 .1 -3.4 -1.8z" fill="#9cc566" stroke="none"/><path d="M1.6 3.6q2.2 -.2 3.6 -1.3" stroke="#a9cf73" stroke-width=".5" stroke-opacity=".7" fill="none"/>' + '<path d="M-6.9 4q3 1.5 6.9 1.2q3.5 .1 6 -1.5" fill="none" stroke="#6b4a2a" stroke-width=".28"/><path d="M-6.9 4v-.9M-4.6 4.9v-.9M-2.2 5.2v-.9M.2 5.2v-.9M2.6 4.9v-.9M4.8 4.2v-.9" stroke="#6b4a2a" stroke-width=".36" fill="none"/>' + '<ellipse cx="-3.4" cy="1.9" rx=".95" ry=".58" fill="#f2ead8"/><circle cx="-2.45" cy="1.52" r=".36" fill="#f2ead8"/><path d="M-3.9 2.4v.5M-2.9 2.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="-0.6" cy="2.9" rx=".95" ry=".58" fill="#8a5a3a"/><circle cx="-1.5499999999999998" cy="2.52" r=".36" fill="#8a5a3a"/><path d="M-1.1 3.4v.5M-0.09999999999999998 3.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="1.6" cy="1.5" rx=".95" ry=".58" fill="#f2ead8"/><circle cx="2.55" cy="1.12" r=".36" fill="#f2ead8"/><path d="M1.1 2v.5M2.1 2v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="3.4" cy="2.9" rx=".95" ry=".58" fill="#5a4334"/><circle cx="2.45" cy="2.52" r=".36" fill="#5a4334"/><path d="M2.9 3.4v.5M3.9 3.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="-1.2" cy="0.7" rx=".95" ry=".58" fill="#c9a077"/><circle cx="-0.25" cy="0.31999999999999995" r=".36" fill="#c9a077"/><path d="M-1.7 1.2v.5M-0.7 1.2v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/>' + '<path d="M-5.6 3.1h1.5v.4h-1.5z" fill="#7a5a36"/>' + hs(4.6, -.4, 1.9, 1, 1.1, .9, '#d8c8a4', '#a8966e', '#8a5a3a', '#5e3a22') + rt(-6.2, .4, '#3d7d42', '#57a05a'),
   fish: SHD + pg(-6, 4.2, 9, 4.4, '#3f86b0') + '<path d="M-4 2.8q1 -.6 2 0t2 0M0 4q1 -.6 2 0t2 0" stroke="#9fd0ee" stroke-width=".3" fill="none"/>' + bx(-5.6, 3.4, 3.4, .5, 2.6, '#8a5f33', '#b88a55', '#6b4726') + '<path d="M0 2.4h5l-1 1.5h-3z" fill="#7a4a26"/><path d="M2.4 2.4v-5" stroke="#4a3018" stroke-width=".4"/><path d="M2.6 -2.4l2.8 4.2h-2.8z" fill="#f4efe2"/>',
   wood: SHD + [[-5.2, 1.2], [-2.6, -.2], [.4, -1], [3.2, -.4], [5.6, .8], [-4, 3.2], [-1.2, 2], [1.8, 1.4], [4.4, 2.8], [-2.2, 4.4], [.8, 3.8], [3, 4.8]].map(([x, y], k) => rt(x, y, k % 3 ? '#2c6e3f' : '#25613a', k % 2 ? '#3f9156' : '#4a9d5e')).join('') + '<circle cx="6.2" cy="4.2" r=".55" fill="#b98a55"/><circle cx="7.2" cy="4.2" r=".55" fill="#a87a48"/><circle cx="6.7" cy="3.5" r=".55" fill="#c49a66"/>',
   mine: SHD + '<ellipse cx="0" cy="1.6" rx="6.2" ry="3.2" fill="#a39a8c" stroke-opacity=".4"/><ellipse cx=".3" cy="1.9" rx="4.7" ry="2.35" fill="#8a8175" stroke-opacity=".4"/><ellipse cx=".6" cy="2.2" rx="3.2" ry="1.5" fill="#6f675d" stroke-opacity=".4"/><ellipse cx=".9" cy="2.5" rx="1.7" ry=".75" fill="#4f4841" stroke="none"/><path d="M-5.6 .8q2.6 -2 5.6 -2.2M-3.9 1.4q2 -1.4 4.2 -1.5" stroke="#d9d2c4" stroke-width=".3" stroke-opacity=".7" fill="none"/><path d="M6 2.4q-2.4 .4 -4.4 .2" stroke="#cdb78a" stroke-width=".6" fill="none"/>' + hs(-6.6, -.6, 2, 1, 1.1, .9, '#d8ccb4', '#a89c84', '#7a6a58', '#54483c') + bx(5, 4.6, 1.5, .8, .7, '#6b5a48', '#c9a23a', '#4d4034'),
@@ -4654,7 +4663,7 @@ const SV = {
   won: SHD + bx(-5.6, 4.2, 8.4, 1.8, 3, '#d9ae42', '#f6da78', '#a8842a') + bx(-4, 2.6, 5.8, 1.8, 2.4, '#e0b84a', '#f8e08a', '#b08a2a') + bx(-2.4, 1, 3.2, 1.8, 1.8, '#e6c052', '#fbe79a', '#b8922e') + bx(-.9, -.6, 1, 3.6, .8, '#f0cf6a', '#fff2b8', '#c09a34') + '<path d="M-.1 -6.2l.5 1.2l1.3 .1l-1 .8l.3 1.3l-1.1 -.7l-1.1 .7l.3 -1.3l-1 -.8l1.3 -.1z" fill="#fff6c8" stroke="#b08a2a" stroke-width=".25"/>',
 };
 const SVN = { farm: 'Agricultura', past: 'Pecuária', fish: 'Pesca', wood: 'Floresta', mine: 'Mineração', ind: 'Indústria e ofícios', mkt: 'Comércio', port: 'Porto', tmpl: 'Fé e cultura', civ: 'Obras públicas', sci: 'Saber', mil: 'Exército', fort: 'Defesa', cult: 'Espetáculos', air: 'Aviação', won: 'Maravilha' };
-const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt rdg efv', mkt: 'mer car ban bol arm', port: 'por stl cia frl acn cfl pct', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm pco acq rsa rep ete pnt tun', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil dps fmu hml mem aaa', fort: 'for pal cas fab bkr btc tvg rdr', cult: 'anf tea etd', air: 'aer apt' };
+const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt rdg efv ola', mkt: 'mer car ban bol arm', port: 'por stl cia frl acn cfl pct', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm pco acq rsa rep ete pnt tun', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil dps fmu hml mem aaa', fort: 'for pal cas fab bkr btc tvg rdr', cult: 'anf tea etd', air: 'aer apt' };
 const SVZ = { agr: 'farm', pec: 'past', pes: 'fish', flo: 'wood', min: 'mine', com: 'mkt', por: 'port', rel: 'tmpl', mil: 'mil', sci: 'sci' };
 const SVY = { food: 'farm', prod: 'ind', gold: 'mkt', sci: 'sci', pre: 'tmpl', stab: 'civ' };
 const svOf = k => { const S = STRUCT[k]; if (!S || S.road) return null; if (S.wonder) return 'won'; for (const c in SVK) if (SVK[c].split(' ').includes(k)) return c; return S.def ? 'fort' : S.air ? 'air' : S.rf || S.atk ? 'mil' : S.nav ? 'port' : SVZ[S.z] || SVY[Object.keys(S.y || {})[0]] || 'ind'; };
@@ -4744,7 +4753,8 @@ const SVC = {
   fish: '<path d="M-1 4.6q1 -.6 2 0t2 0" stroke="#cfe6f5" stroke-width=".3" stroke-opacity=".7" fill="none"/><path d="M0 2.2h4.6l-.9 1.5h-2.8z" fill="#7a4a26"/><path d="M2.2 2.2v-4.6" stroke="#4a3018" stroke-width=".4"/><path d="M2.4 -2.2l2.6 4h-2.6z" fill="#f4efe2"/><circle cx="-3.4" cy="3" r="1.7" fill="none" stroke="#efe8d4" stroke-width=".25" stroke-dasharray=".5 .4"/><circle cx="-5.1" cy="3" r=".32" fill="#d9483a"/><circle cx="-1.7" cy="3" r=".32" fill="#d9483a"/><circle cx="-3.4" cy="1.3" r=".32" fill="#d9483a"/>',
 };
 // põe cada obra de costa no seu ponto do mapa, qualquer que seja o zoom
-const cstPlace = (g, t, s) => (g._cst || []).forEach(e => e.setAttribute('transform', `translate(${((e.dataset.x - t.x) / s).toFixed(1)},${((e.dataset.y - t.y) / s).toFixed(1)})`));
+const cstPlace = (g, t, s) => (g._cst || []).forEach(e => { const x = (e.dataset.x - t.x) / s, y = (e.dataset.y - t.y) / s; if (e.dataset.gy == null) return e.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  const gy = +e.dataset.gy, d = Math.hypot(x, y - gy) || 1, k = Math.max(0, 1 - 5 / d), ex = x * k, ey = gy + (y - gy) * k; e.setAttribute('d', `M0 ${gy}Q${(ex * .2).toFixed(1)} ${(gy + (ey - gy) * .75).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`); }); // v83 (UI-62): o caminho para pouco antes do cais
 function svHtml(i) {
   const c = new Map(), o = G.own[i], lv = G.lv[i] || 0, has = lv && (G.tr[i] || real(o)); let wall = false;
   for (const k of G.bld[i]) { const v = svOf(k); if (v === 'fort') wall = true; if (v) c.set(v, (c.get(v) || 0) + 1); }
@@ -4756,7 +4766,8 @@ function svHtml(i) {
   const cp = coastPt(i), sea = cp ? [...c].filter(([v]) => SVC[v]) : []; sea.forEach(([v]) => c.delete(v));
   const gy = has ? cy + (RY + .6) * 1.6 : 0, rural = [...c].slice(0, SVP.length);
   const docks = sea.map(([v, n], s) => `<g class="cst" data-x="${cp[0]}" data-y="${cp[1]}"><g transform="translate(${s * -15},${s * 4}) scale(1.45)" stroke="#2b2219" stroke-width=".15" stroke-linejoin="round" stroke-linecap="round"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title>${SVC[v]}${n > 1 ? `<text x="5" y="6.5" class="svn">${n}</text>` : ''}</g></g>`).join('');
-  const ways = has ? `<path class="svr" d="M0 ${gy}V-11${rural.map((_, k) => { const [x, y] = svp(i, k); return `M0 ${gy}Q${x * .25} ${y + 4} ${x} ${y + 4}`; }).join('')}"/>` : '';
+  const quay = has && sea.length ? `<path class="svr cst" data-x="${cp[0]}" data-y="${cp[1]}" data-gy="${gy.toFixed(1)}" d=""/>` : ''; // v83: estrada do portão ao cais
+  const ways = quay + (has ? `<path class="svr" d="M0 ${gy}V-11${rural.map((_, k) => { const [x, y] = svp(i, k); return `M0 ${gy}Q${x * .25} ${y + 4} ${x} ${y + 4}`; }).join('')}"/>` : '');
   return ways + docks + city + rural.map(([v, n], s) => { const [x, y] = svp(i, s), z = v === 'won' ? 1.5 : 1.45; return `<g transform="translate(${x},${y}) scale(${z})"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title><use href="#sv-${v}" x="-7" y="-7" width="14" height="14"/>${n > 1 ? `<text x="5" y="6.5" class="svn">${n}</text>` : ''}</g>`; }).join('');
 }
 const terrDefs = () => Object.entries(TERR).map(([k, T]) => `<pattern id="tr-${k}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${T.c}"/>${TMARK[k] || ''}</pattern>`).join('');
@@ -4891,7 +4902,7 @@ function renderMap() {
   for (let i = 0; i < G.N; i++) {
     const o = G.own[i], F = Fa(o);
     const L = o === 'off' ? 'own' : G.lens || 'own', z = zonesAt(i)[0];
-    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (G.dep[i].some(d => DEP[d].lux) ? '#6d4f86' : G.dep[i].length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
+    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
     const fog = !!G.seen && !G.seen.has(i); if (fog) P[i].setAttribute('fill', '#161b22'); // MC-11
     const tint = hasRL && L === 'own' && o !== 'off' && !fog; P[i].setAttribute('fill-opacity', tint ? (o === 'neu' ? .16 : o === 'reb' ? .5 : .36) : 1); P[i].classList.toggle('tint', tint);
     P[i].setAttribute('stroke', (L === 'rel' || tint) && !fog ? (hasRL ? '#0000' : TERR[G.ter[i]].c) : P[i].getAttribute('fill')); // fecha as frestas entre partes do mesmo território
@@ -4902,7 +4913,7 @@ function renderMap() {
     const lv = G.tr[i] || real(o) ? G.lv[i] || 0 : 0; g.classList.toggle('chg', !!G.chg && G.turnF === G.player && G.chg.includes(i)); const pl = g.querySelector('.pl'); pl.lastChild.textContent = lv ? pName(i) + (subOf(i) ? ' ▲' : '') : ''; pl.classList.toggle('big', lv >= 2);
     P[i].firstChild.textContent = `${G.m.terr[i].n} · ${lv ? pName(i) : 'ermo'} · ${G.tr[i]} tropas`;
     const drawn = !['res', 'zon', 'ter'].includes(L), sv = drawn ? svHtml(i) : '', sg = g.querySelector('.sv'); if (sg.dataset.k !== sv) { sg.innerHTML = sv; sg.dataset.k = sv; g._cst = [...sg.querySelectorAll('.cst')]; if (g._cst.length) cstNew = true; } // v29
-    const ics = L === 'res' ? G.dep[i].map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
+    const ics = L === 'res' ? depSeen(i).map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
     if (L === 'ter') ics.unshift(TERR[G.ter[i]].ic + (G.riv[i] ? '〰' : ''), LEVEL[G.lv[i]].ic);
     g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
     g.classList.toggle('lightbg', light(F.c));
@@ -5434,7 +5445,7 @@ function renderSide() {
     if (o !== 'off') {
       const T = TERR[G.ter[i]], isl = G.A[i].length && G.A[i].every(j => isSea(i, j)), wk = worked(i);
       det += `<p class="hint">${T.ic} ${T.n}${G.riv[i] ? ' · rio' : ''}${coastal(i) ? ' · litoral' : ''}${isl ? ' · ilha' : ''} · <b>${pName(i)}</b>${real(o) ? ` · zonas ${zonesAt(i).length}/${G.lv[i]}` : ''}${o === me ? (n => n.core.has(i) ? ' · na rede' : n.linked.has(i) ? ' · ligado por trilha' : ' · fora da rede de bens')(netOf(me)) : ''}${road(i) ? ' · ' + sName(road(i) > 1 ? 'pav' : 'est').toLowerCase() : ''}</p>
-        <p class="hint">Jazidas: ${G.dep[i].length ? G.dep[i].map(d => DEP[d].ic + ' ' + esc(DEP[d].n) + (wk.includes(d) ? ' ✓' : '')).join(', ') : 'nenhuma conhecida'}${G.dep[i].length > wk.length && real(o) ? ' (✓ = explorada; as outras pedem a zona certa)' : ''}</p>`;
+        <p class="hint">Jazidas: ${depSeen(i).length ? depSeen(i).map(d => DEP[d].ic + ' ' + esc(DEP[d].n) + (wk.includes(d) ? ' ✓' : '')).join(', ') : 'nenhuma conhecida'}${depSeen(i).length > wk.length && real(o) ? ' (✓ = explorada; as outras pedem a zona certa)' : ''}</p>${depSeen(i).filter(d => DEP[d].fx).map(d => `<p class="hint">${DEP[d].ic} ${esc(DEP[d].n)}: ${esc(DEP[d].fx)}</p>`).join('')}`;
       if (real(o)) { const cd = capDist(o)[i], ts = tStab(i, cd), hs = health(i); det += `<p class="hint">Saúde ${hs}${hs < 0 ? ' (risco de epidemia)' : ''} · estabilidade local ${ts}${ts < 10 ? ' (pode se separar)' : ts < 30 ? ' (rende metade)' : ''} · corrupção ${Math.round(100 * corrupt(i, cd))}% · cultura ${G.cul[i] === o ? 'própria' : esc(fname(G.cul[i]) || 'local') + ` (assimila ${G.asm[i]}/8)`}</p>`; }
       
       if (real(o)) det += ledgerHtml(i);

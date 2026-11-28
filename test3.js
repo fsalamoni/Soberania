@@ -121,6 +121,37 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI; return !!document.querySelector(`g.b[data-i="${c}"] .sv .city`) && Object.keys(STRUCT).every(k => STRUCT[k].road || SV[svOf(k)]); }), 'construções desenhadas em volta da capital, todas com desenho');
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI, t = document.querySelectorAll('path.t')[c], ct = document.querySelector(`g.b[data-i="${c}"] .sv .city`); const r = [document.querySelector('#relc').style.display !== 'none', +t.getAttribute('fill-opacity') < .5, document.querySelector('#rib').style.display !== 'none', !ct.querySelector(':scope > ellipse[fill^="url"]'), ct.querySelectorAll('path').length > 20]; if (r.includes(false)) console.error('v75 ' + r.join()); return !r.includes(false); }), 'v75: cor da facção translúcida sobre o relevo e cidade assentada no terreno, sem prato');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, i = owned(me).find(j => coastPt(j)); if (i == null) return 'skip'; const b0 = G.bld[i]; G.bld[i] = [...b0, 'por', 'agr', 'min'].filter((k, n, a) => a.indexOf(k) === n); renderMap(); const c = document.querySelector(`g.b[data-i="${i}"] .cst`), pt = svg.createSVGPoint(); pt.x = +c.dataset.x; pt.y = +c.dataset.y; const sea = !P[i].isPointInFill(pt) && /translate/.test(c.getAttribute('transform') || ''); const t = G.m.terr[i], sc = Math.min(nnD()[i] / 100, Math.max(inR()[i] / 14, nnD()[i] / 210)); const land = [0, 1].map(s => { const [x, y] = svp(i, s); pt.x = t.x + x * sc; pt.y = t.y + y * sc; return P[i].isPointInFill(pt) || Math.hypot(x, y) < 14; }); G.bld[i] = b0; renderMap(); if (!sea || land.includes(false)) console.error('v77 ' + sea + ' ' + land.join()); return sea && !land.includes(false); }), 'v77: porto ancorado no mar junto à costa e obras rurais dentro do território');
+  { // v84: jazidas novas com posição real
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, bad = [];
+      for (const d of ['arg', 'gas', 'ura', 'bau', 'trr']) { if (!DEP[d] || !DEP[d].fx) bad.push('sem ' + d); else if (d !== 'arg' && !(DEP[d].hid && REVEAL[d] && TECH.some(t => t.k === REVEAL[d]))) bad.push('revelação de ' + d); }
+      for (const [d, ks] of Object.entries(CHEAP)) for (const k of ks) if (!STRUCT[k]) bad.push('desconto sem obra ' + k);
+      if (!STRUCT.ola || !STRUCT.tgs.good.includes('gas') || svOf('ola') !== 'ind') bad.push('olaria ou termelétrica');
+      const cnt = (m, d) => Object.values(GEO[m]).filter(s => (s.split(' ')[1] || '').split(',').includes(d)).length;
+      if (cnt('mundo', 'ura') !== 8 || cnt('europa1914', 'gas') !== 8 || cnt('japao', 'arg') !== 5) bad.push('contagem no mapa');
+      for (const m in GEO) { if (!cnt(m, 'arg')) bad.push('mapa sem argila: ' + m); for (const s of Object.values(GEO[m])) for (const d of (s.split(' ')[1] || '').split(',')) if (d && !DEP[d]) bad.push('jazida desconhecida ' + d); }
+      const i = 0, d0 = G.dep[i], a0 = G.auto, t0 = G.F[me].tech; G.auto = false; G.dep[i] = ['ura', 'arg'];
+      G.F[me].tech = t0 instanceof Set ? new Set([...t0].filter(k => k !== 'fis')) : t0.filter(k => k !== 'fis'); if (depSeen(i).join() !== 'arg') bad.push('urânio visível sem Fissão');
+      G.F[me].tech = t0 instanceof Set ? new Set([...t0, 'fis']) : t0.concat('fis'); if (depSeen(i).join() !== 'ura,arg') bad.push('urânio escondido com Fissão');
+      G.F[me].tech = t0; G.dep[i] = d0; G.auto = a0;
+      return bad.join('; ') || true;
+    });
+    ok(r === true, 'v84: cinco jazidas novas, em todos os mapas, com desconto, olaria e revelação por tecnologia' + (r === true ? '' : ' [' + r + ']'));
+  }
+  { // v83: caminho do portão ao cais e pasto sem placa retangular
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player; if (G.turnF !== me || G.busy || G.over) return 'skip';
+      const i = owned(me).find(i => coastal(i) && coastPt(i) && G.lv[i]); if (i == null) return 'skip';
+      const b0 = G.bld[i].slice(), bad = []; if (!G.bld[i].includes('por')) G.bld[i].push('por');
+      const L0 = G.lens; G.lens = 'own'; render();
+      const e = document.querySelector(`g.b[data-i="${i}"] path.svr.cst`);
+      if (!e) bad.push('sem caminho ao cais'); else if (!/^M0 [-\d.]+Q[-\d. ]+$/.test(e.getAttribute('d') || '')) bad.push('caminho sem traço: ' + e.getAttribute('d'));
+      if (SV.past.includes(pg(-6, 4.2, 9, 4.6, '#86b55a'))) bad.push('pasto ainda em placa');
+      G.bld[i] = b0; G.lens = L0; render();
+      return bad.join('; ') || true;
+    });
+    ok(r === true || r === 'skip', 'v83: cidade com porto tem caminho de terra até o cais; pasto desenhado no terreno' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   { // v81: seis governadores com experiência e agenda para todo líder da IA
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player; if (G.turnF !== me || G.busy || G.over) return 'skip';

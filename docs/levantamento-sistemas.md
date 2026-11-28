@@ -169,6 +169,11 @@ Os recursos se dividem em dois grupos com regras diferentes. **Rendimentos** sã
 | R-60 | Pedras preciosas | Luxo | Antiguidade | Montanha, selva | Mina | Felicidade, ouro alto |
 | R-61 | Corantes | Luxo e insumo | Antiguidade | Selva, litoral | Plantação | Felicidade, tecidos finos |
 | R-62 | Cavalos | Estratégico | Antiguidade | Pradaria, estepe | Haras | Cavalaria e carros de guerra; correio rápido |
+| R-63 | Argila (v84) | Em todos os mapas; libera a Olaria (C-150) e barateia oficina, celeiro e aqueduto. | Feito |
+| R-64 | Gás natural (v84) | Mundo e Europa 1914; revelado por Refino; abastece a termelétrica a gás. | Feito |
+| R-65 | Urânio (v84) | Revelado por Fissão; usina nuclear 25% mais barata. | Feito |
+| R-66 | Bauxita (alumínio) (v84) | Revelada por Voo motorizado; base aérea 25% mais barata. | Feito |
+| R-67 | Terras raras (v84) | Reveladas por Semicondutores; fábrica de chips e parque solar 25% mais baratos. | Feito |
 
 ### Bens manufaturados (cadeias de produção)
 
@@ -1088,6 +1093,7 @@ Com muito mais sistemas, o risco é o jogador se perder. A interface tem que res
 | IA-23 | Agenda de todo líder da IA (v81) | `AGENDA` com 8 entradas; `agendaOf(nome)` dá sempre a mesma agenda à mesma pessoa; `ldSetup` atribui fora do modo Civilização; `relOf` soma o motivo; a lista de facções mostra a agenda (`.agd`). | Feito |
 | UI-60 | Regras e tutorial cobrindo as partes 5 e 6 (v82) | Cinco parágrafos em `rules()` (governo, fé, governadores, eventos, agenda) e dois passos do tutorial atualizados. | Feito |
 | UI-61 | Agenda dos rivais legível (v82) | `.fn .agd` usa `--text` (estava `--ink`, a cor do fundo). `test3.js` confere a cor. | Feito |
+| UI-62 | Pasto no terreno e estrada até o cais (v83) | `SV.past` redesenhado; `svHtml` põe um `path.svr.cst` do portão ao cais, refeito em `cstPlace`. | Feito |
 | UI-38 | Mapa incorporado ao relevo (v67 a v71) | Rios desenhados por `drawRivers()` sob o sombreado do relevo, com traçado calculado da elevação real (v71), visíveis nas lentes Relevo e Terreno. O chão da cidade usa um degradê radial (`cg_<estilo>`) que se desfaz no terreno, sem disco nem sombra de peça |
 | IA-20 | Coalizão contra a potência dominante (v59) | `hegemon()`: após `openR()`, com 3+ facções vivas, quem tem ≥ 18% do mapa e ≥ 1,35× os territórios do segundo. `hegCheck()` grava `G.heg`, registra na crônica e avisa. `hegB()` soma 4 ao valor do alvo em `bestAttack` e na escolha do ponto de concentração; `aiDiplo` procura trégua entre não dominantes (60% em vez de 25%) e `accept` soma 0,25; `aiBreakTruces` rompe trégua de 5+ rodadas com a dominante (15% por turno). Aviso fixo em `reportHtml()`. | Feito |
 | IA-21 | Guarda da capital (v59) | Em `aiTurn`, se a capital é fronteira e a ameaça vizinha supera a guarnição, ela recebe 60% dos reforços. | Feito |

@@ -110,7 +110,8 @@ const STRUCT = {
   ser: { pc: 4, need: 'flo', y: { prod: 2 }, ic: '🪚', fx: 'Serraria (C-20): +2 produção.', n: 'Serraria' },
   cvo: { pc: 4, need: 'ser', y: { prod: 1, gold: 1 }, ic: '🔥', fx: 'Carvoaria (C-21): +1 produção e +1 ouro.', n: 'Carvoaria' },
   pdr: { pc: 4, need: 'min', dep: ['ped'], y: { prod: 2 }, ic: '🧱', fx: 'Pedreira (C-24): +2 produção. Exige pedra no território.', n: 'Pedreira' },
-  mna: { pc: 6, need: 'min', dep: ['fer', 'cob', 'est', 'our', 'pra', 'car', 'sli', 'pet', 'gem'], y: { prod: 2, gold: 1 }, ic: '⚒', fx: 'Mina (C-25): +2 produção e +1 ouro. Exige jazida mineral.', n: 'Mina' },
+  ola: { pc: 5, need: 'min', dep: ['arg'], y: { prod: 1, gold: 1 }, ic: '🏺', fx: 'Olaria (C-150): +1 produção e +1 ouro. Exige argila no território.', n: 'Olaria' },
+  mna: { pc: 6, need: 'min', dep: ['fer', 'cob', 'est', 'our', 'pra', 'car', 'sli', 'pet', 'gem', 'gas', 'ura', 'bau', 'trr'], y: { prod: 2, gold: 1 }, ic: '⚒', fx: 'Mina (C-25): +2 produção e +1 ouro. Exige jazida mineral.', n: 'Mina' },
   gar: { pc: 4, need: 'min', dep: ['our', 'gem', 'est'], rioReq: 1, y: { gold: 3, stab: -1 }, ic: '🪙', fx: 'Garimpo (C-26): +3 ouro e −1 estabilidade. Exige ouro, gemas ou estanho e rio.', n: 'Garimpo' },
   fun: { pc: 8, need: 'min', good: ['cob+est', 'fer'], y: { prod: 2 }, ic: '🫕', fx: 'Fundição (C-41): +2 produção. Exige bronze (cobre e estanho) ou ferro explorados.', n: { ant: 'Fundição de Bronze', med: 'Fundição', pol: 'Fundição', mod: 'Siderúrgica', fan: 'Fundição Anã' } },
   frr: { pc: 8, good: ['fer+mad'], y: { prod: 2 }, ic: '🔨', fx: 'Ferraria (C-42): +2 produção. Exige ferro e madeira explorados.', n: { ant: 'Ferraria', med: 'Ferraria', pol: 'Metalúrgica', mod: 'Metalúrgica', fan: 'Ferraria Rúnica' } },
@@ -246,7 +247,7 @@ const UNLOCK = {
 for (const [t, ks] of Object.entries(UNLOCK)) ks.forEach(k => { if (STRUCT[k]) STRUCT[k].tech = t; });
 STRUCT.obi.tech = 'cie';
 // jazidas que só aparecem com a tecnologia (K-02, K-04, K-15)
-const REVEAL = { cav: 'dom', cob: 'mnr', est: 'mnr', fer: 'ferr' };
+const REVEAL = { cav: 'dom', cob: 'mnr', est: 'mnr', fer: 'ferr', gas: 'ref', ura: 'fis', bau: 'voo', trr: 'semi' }; // v84
 // tropas por era (A-01 a A-07): a melhor tropa disponível da facção dá o bônus; exige tecnologia e bem na rede
 const ARMY = {
   lan: { n: 'Lanceiros', tech: 'bro', good: ['cob+est', 'fer'], fx: 'defesa vence empates contra cavalaria' },

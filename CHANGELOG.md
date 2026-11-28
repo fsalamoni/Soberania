@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## v84 — 28/11/2026 · Cinco jazidas novas com posição real (R-63 a R-67, C-150)
+
+- **Argila** (🏺) em todos os 11 mapas, de todas as eras: 71 territórios onde a cerâmica e o tijolo têm base histórica (Mesopotâmia, Egito, vale do Pó, Jingdezhen no sul da China, Staffordshire nas Ilhas Britânicas, Arita em Hizen, olarias do Grão-Pará e de Pernambuco). Explorada, dá +1 produção, libera a **Olaria** (C-150: +1 produção e +1 ouro) e deixa oficina, celeiro e aqueduto 25% mais baratos no império.
+- **Gás natural** (💨, 20 territórios), **urânio** (☢, 13), **bauxita** (🔩, 14) e **terras raras** (🧲, 10) nos mapas do século XX (Mundo e Europa 1914), em jazidas reais: Sibéria, golfo Pérsico, Groningen na Holanda, Ploiești na Romênia; Athabasca no Canadá, Cazaquistão, Níger, Congo, Boêmia; Jamaica, Guiné, Austrália, Provença (a bauxita tem o nome da cidade de Les Baux); Bayan Obo no norte da China, Mountain Pass nos EUA.
+- As quatro modernas só aparecem para quem tem a tecnologia que as revela: Refino (gás), Fissão (urânio), Voo motorizado (bauxita) e Semicondutores (terras raras). Antes disso o território não mostra a jazida na lente Recursos nem na ficha.
+- Efeitos: o gás abastece a termelétrica a gás sem refinaria; urânio barateia a usina nuclear; bauxita, a base aérea; terras raras, a fábrica de chips e o parque solar e eólico (25% cada). Todas entram na Mina. A ficha do território diz o que cada jazida faz.
+- Teste novo confere as cinco jazidas, os descontos, a olaria, a argila em todos os mapas e a revelação por tecnologia.
+
+## v83 — 28/11/2026 · Pasto no terreno e estrada até o cais (UI-62)
+
+- **Pecuária** redesenhada como as outras obras rurais da v76: um campo de contorno irregular com tons de capim, cerca só na frente, cinco animais de pelagens diferentes, cocho, curral e árvore. Sai a placa retangular.
+- **Estrada até o cais:** a cidade com porto ou pesca ganha um caminho de terra do portão até o ancoradouro na costa (v77). O traço é refeito a cada zoom, junto com a posição do cais, e para pouco antes do barco.
+- A lista de facções no celular já rolava até o fim, por baixo da barra de comandos: conferido de novo, sem mudança.
+- Teste novo confere o caminho até o cais e o pasto sem a placa antiga.
+
 ## v82 — 28/11/2026 · Passada de primeira partida e regras em dia (UI-60, UI-61)
 
 Parte 7 do plano da análise, a última.
