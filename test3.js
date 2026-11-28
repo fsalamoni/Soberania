@@ -46,6 +46,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   }
   // interface: Regências, jogador = Farrapos
   const clickT = async n => p.evaluate(n => { const G = window.__sob.G, i = G.ix[n]; const el = document.querySelector(`g.b[data-i="${i}"] .bc`); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, n).then(([x, y]) => p.mouse.click(x, y)).then(() => p.evaluate(() => { window.__sob.G.tab = "imp"; window.__sob.render(); }));
+  await p.addInitScript(() => { window.__noEv = true; }); await p.evaluate(() => { window.__noEv = true; }); // v80: eventos com escolha não abrem quadro no meio dos cliques do teste
   await p.evaluate(() => window.__sob.startScenario('reg', 'fa', 1));
   await p.screenshot({ path: shot('intro') });
   await p.click('#modal [data-m="0"]');
@@ -120,6 +121,35 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI; return !!document.querySelector(`g.b[data-i="${c}"] .sv .city`) && Object.keys(STRUCT).every(k => STRUCT[k].road || SV[svOf(k)]); }), 'construções desenhadas em volta da capital, todas com desenho');
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI, t = document.querySelectorAll('path.t')[c], ct = document.querySelector(`g.b[data-i="${c}"] .sv .city`); const r = [document.querySelector('#relc').style.display !== 'none', +t.getAttribute('fill-opacity') < .5, document.querySelector('#rib').style.display !== 'none', !ct.querySelector(':scope > ellipse[fill^="url"]'), ct.querySelectorAll('path').length > 20]; if (r.includes(false)) console.error('v75 ' + r.join()); return !r.includes(false); }), 'v75: cor da facção translúcida sobre o relevo e cidade assentada no terreno, sem prato');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, i = owned(me).find(j => coastPt(j)); if (i == null) return 'skip'; const b0 = G.bld[i]; G.bld[i] = [...b0, 'por', 'agr', 'min'].filter((k, n, a) => a.indexOf(k) === n); renderMap(); const c = document.querySelector(`g.b[data-i="${i}"] .cst`), pt = svg.createSVGPoint(); pt.x = +c.dataset.x; pt.y = +c.dataset.y; const sea = !P[i].isPointInFill(pt) && /translate/.test(c.getAttribute('transform') || ''); const t = G.m.terr[i], sc = Math.min(nnD()[i] / 100, Math.max(inR()[i] / 14, nnD()[i] / 210)); const land = [0, 1].map(s => { const [x, y] = svp(i, s); pt.x = t.x + x * sc; pt.y = t.y + y * sc; return P[i].isPointInFill(pt) || Math.hypot(x, y) < 14; }); G.bld[i] = b0; renderMap(); if (!sea || land.includes(false)) console.error('v77 ' + sea + ' ' + land.join()); return sea && !land.includes(false); }), 'v77: porto ancorado no mar junto à costa e obras rurais dentro do território');
+  { // v80: políticas, governos, cívicas, fé e eventos com escolha
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
+      const bad = [], t = owned(me)[0];
+      for (const s of Object.keys(SLOTN)) if (Object.values(POL).filter(p => p.t === s).length < 3) bad.push('vaga ' + s + ' com menos de 3');
+      for (const [k, p] of Object.entries(POL)) { if (!CK[p.c]) bad.push('cívica de ' + k); if (!POL_AI[p.t].includes(k)) bad.push('IA sem ' + k); }
+      for (const [k, g] of Object.entries(GOV)) { if (!CK[g.c]) bad.push('cívica do governo ' + k); if (!GOV_RANK.includes(k)) bad.push('ordem sem ' + k); }
+      for (const c of CIVIC) for (const q of c.req) if (!CK[q]) bad.push('requisito de ' + c.k);
+      if (Object.keys(PANT).length !== 8 || Object.keys(PRIN).length !== 12 || Object.keys(GOV).length !== 14 || CIVIC.length !== 19) bad.push('contagem');
+      const snap = JSON.stringify({ bld: G.bld, lv: G.lv, food: G.food, fai: G.fai, mem: G.mem, sub: G.sub || null, F: G.F });
+      const g0 = F.gov, p0 = F.pol; F.pol = [];
+      F.gov = 'mon'; let a = corrupt(t, 4); F.gov = 'imp'; if (!(corrupt(t, 4) < a)) bad.push('império');
+      F.gov = 'mon'; F.pol = ['cen']; if (!(corrupt(t, 4) < a)) bad.push('censo'); F.pol = [];
+      a = pCost(me, 'ofi', t); F.pol = ['obr']; if (!(pCost(me, 'ofi', t) < a)) bad.push('obras públicas'); F.pol = [];
+      a = navOf(me); F.pol = ['cor']; if (navOf(me) !== a + 1) bad.push('corso'); F.pol = [];
+      a = troopCost(me); F.pol = ['smp']; if (troopCost(me) < a) bad.push('serviço profissional'); F.pol = [];
+      a = income(me).gold; F.gov = 'mcn'; if (income(me).gold < a) bad.push('monarquia constitucional');
+      F.gov = g0; F.pol = p0;
+      const i0 = JSON.stringify(income(me)); gsub = 'gov'; govModal(); const txt = document.querySelector('#modal').innerText; document.querySelector('#modal').hidden = true;
+      if (JSON.stringify(income(me)) !== i0 || F.gov !== g0) bad.push('comparação de governo mexeu no jogo');
+      if (!/Governo atual/.test(txt)) bad.push('aba de governo não abriu');
+      for (const k in CHOICE) { const C = CHOICE[k]; if (typeof (typeof C.d === 'function' ? C.d(me) : C.d) !== 'string') bad.push('texto ' + k); for (const o of C.o) { try { F.gold = 50; o[2](me); F.gold = 0; o[2](me); } catch (e) { bad.push('evento ' + k + ': ' + e.message); } } }
+      if (Object.keys(CHOICE).length < 12) bad.push('menos de 12 eventos com escolha');
+      const s = JSON.parse(snap); for (const k of ['bld', 'lv', 'food', 'fai', 'mem']) G[k] = s[k]; if (s.sub) G.sub = s.sub; else delete G.sub;
+      for (const f in s.F) { const X = G.F[f]; for (const k of ['gold', 'cu', 'sci', 'stab', 'pre', 'pol', 'gov', 'finT', 'taxT', 'noTax', 'refT', 'cards']) X[k] = s.F[f][k]; }
+      checkRoutes(); render(); return bad.join('; ') || true;
+    });
+    ok(r === true || r === 'skip', 'v80: toda vaga com 3 políticas, governos e políticas novas com efeito, IA conhece tudo, 13 eventos com escolha rodam' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   { // v79: cartas de gestão (CT-20 a CT-31), ajuste das duas cartas fortes e compra em paz
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';

@@ -138,6 +138,7 @@ function reinfOf(f) {
   if (F.ab === 'recrutador') { r += 2; parts.push(['Recrutador', 2]); }
   const lr = ldv(f, 'RF'); if (lr) { r += lr; parts.push([F.L, lr]); } // v40: LD-RF
   if (gov(f) === 'tri') { r += 1; parts.push([GOV.tri.n, 1]); }
+  if (F.pan === 'grr') { r += 1; parts.push([PANT.grr.n, 1]); } // G-99
   if (gov(f) === 'rme') { const m = -Math.floor(r / 4); r += m; parts.push([GOV.rme.n, m]); }
   const cm = csBonus(f, 'mil'); if (cm) { r += cm; parts.push(['cidades-estado militares', cm]); } // DP-30
   if (f !== G.player && !G.auto) { const b = G.diff === 2 ? 2 : G.diff === 0 ? -1 : 0; if (b) { r = Math.max(2, r + b); parts.push(['dificuldade', b]); } }
@@ -145,7 +146,7 @@ function reinfOf(f) {
   return { r, parts };
 }
 const planesOf = f => (G.air ? (G.air.per ?? 1) * capsHeld(f) + countB(f, 'aer') + countB(f, 'bae') + (armyOf(f).includes('pta') ? 1 : 0) : 0) + Fa(f).airX; // C-107, A-28
-const navOf = f => { const F = Fa(f); return F.nav + (F.ab === 'almirante' ? 1 : 0) + countB(f, 'por') + (has(f, 'nav') ? 1 : 0) + (real(f) && has(f, 'oce') ? 1 : 0) + (real(f) && has(f, 'vap') ? 1 : 0) + sumB(f, 'nav') + ldv(f, 'NV'); }; // K-60
+const navOf = f => { const F = Fa(f); return F.nav + (F.ab === 'almirante' ? 1 : 0) + countB(f, 'por') + (has(f, 'nav') ? 1 : 0) + (real(f) && has(f, 'oce') ? 1 : 0) + (real(f) && has(f, 'vap') ? 1 : 0) + sumB(f, 'nav') + ldv(f, 'NV') + (pol(f, 'cor') ? 1 : 0); }; // K-60
 function objDone(f) {
   const F = Fa(f), o = F.obj;
   if (G.own[F.capI] !== f) return false;
@@ -231,6 +232,8 @@ function yieldOf(i, L) {
     if (k === 'ofi' && real(f) && has(f, 'gui')) A('prod', 1, n + ' · ' + tName('gui')); // K-39
     if (k === 'ofi' && pol(f, 'pro')) A('prod', 1, n + ' · ' + POL.pro.n); // G-24
     if (k === 'aca' && pol(f, 'esc')) A('sci', 1, n + ' · ' + POL.esc.n); // G-26
+    if (['faz', 'agr', 'arz'].includes(k) && pol(f, 'agr')) A('food', 1, n + ' · ' + POL.agr.n);
+    if (k === 'tem' && real(f)) { if (prin(i, 'tdv')) A('prod', 1, n + ' · ' + PRIN.tdv.n); if (prin(i, 'esg')) A('sci', 1, n + ' · ' + PRIN.esg.n); if (prin(i, 'prt')) A('food', 1, n + ' · ' + PRIN.prt.n); }
     if (k === 'tem' && gov(f) === 'teo') A('sci', 1, n + ' · ' + GOV.teo.n); // G-04
     if (k === 'uni' && real(f) && has(f, 'imp')) A('sci', 1, n + ' · ' + tName('imp')); // K-50
     if (k === 'agr' && G.riv[i]) A('food', 1, n + ' · rio');
@@ -239,6 +242,7 @@ function yieldOf(i, L) {
   for (const d of worked(i)) for (const [r, v] of Object.entries(DEP[d].y)) A(r, v, 'Jazida: ' + DEP[d].n);
   const pn = real(f) && Fa(f).pan, pt = pn && 'Crença: ' + PANT[pn].n;
   if (pn === 'col' && G.riv[i]) A('food', 1, pt); if (pn === 'frj' && G.bld[i].includes('min')) A('prod', 1, pt); if (pn === 'mar' && coastal(i)) A('gold', 1, pt); // G-50
+  if (pn === 'mtn' && 'mh'.includes(G.ter[i])) A('prod', 1, pt); if (pn === 'rio' && G.riv[i]) A('prod', 1, pt);
   A('prod', G.routes.filter(r => r.k === 'int' && r.b === i && rLive(r)).length, 'Rotas internas'); // T-01
   if (G.nat && G.nat.has(i)) { A('gold', 2, 'Maravilha natural'); A('pre', 1, 'Maravilha natural'); } // MC-07
   if (real(f)) for (const x of Fa(f).fx || []) { const w = '⚜ ' + Fa(f).L; if (x[0] === 'ED') A(x[2], x[3] * G.bld[i].filter(k => k === x[1] && nb(i, k)).length, w); else if (x[0] === 'TR' && x[1].includes(G.ter[i])) A(x[2], x[3], w); else if (x[0] === 'CP' && cap) A(x[1], x[2], w); } // v40: LD-ED, LD-TR, LD-CP
@@ -318,7 +322,7 @@ function income(f) {
     const v = yieldOf(i), c = 1 - corrupt(i, cd[i]), lo = tStab(i, cd[i]) < 30 ? .5 : 1; // S-20, S-13
     s.gold += v.gold * c * lo; s.sci += v.sci * c * lo; s.pre += v.pre; s.stab += v.stab; return s;
   }, { gold: 0, sci: 0, pre: 0, stab: 0 });
-  const gv = gov(f), gm = (gv === 'dem' ? 1.25 : 1) * (pol(f, 'amb') ? .9 : 1), sm = (gv === 'dem' ? 1.25 : 1) * (gv === 'teo' ? .9 : 1); // parte 10
+  const gv = gov(f), gm = (gv === 'dem' ? 1.25 : gv === 'mcn' ? 1.15 : 1) * (pol(f, 'amb') ? .9 : 1) * (pol(f, 'our') ? 1.1 : 1) * (pol(f, 'ver') ? .95 : 1), sm = (gv === 'dem' ? 1.25 : 1) * (gv === 'teo' ? .9 : 1) * (pol(f, 'inq') ? .9 : 1); // parte 10
   y.gold = Math.round(y.gold * hm * gm * (Fa(f).finT >= G.round ? .5 : 1) * (hasW(f, 'rmd') ? 1.1 : 1) * (G.crise && G.crise.k === 'pet' && G.crise.u >= G.round && !goods(f).has('pet') && !goods(f).has('cmb') ? .85 : 1) * (G.polLim >= G.round && polOf(f) * G.order.filter(o => Fa(o).alive).length > worldPol() ? .9 : 1)) + (gv === 'rep' ? countB(f, 'mer') : 0) - (pol(f, 'pao') ? owned(f).filter(i => G.lv[i] >= 3).length : 0); y.sci = Math.round(y.sci * hm * sm * (hasW(f, 'rmd') ? 1.1 : 1) * (has(f, 'ia') ? 1.2 : 1) * (gv === 'ppu' ? .85 : 1)); // E-32, C-215, G-09
   return {
     gold: Math.max(1, y.gold + diff + routeGold(f) + ldv(f, 'RT') * myRoutes(f).filter(r => rLive(r) && r.f !== r.o).length + ldv(f, 'OU', 'reg') * Math.floor(T.length / 2)), // v40: LD-RT, LD-OU
@@ -334,18 +338,18 @@ function capDist(f) {
   for (let h = 0; h < q.length; h++) for (const j of G.A[q[h]]) if (d[j] > d[q[h]] + 1) { d[j] = d[q[h]] + 1; q.push(j); }
   return d;
 }
-const corrupt = (i, d) => Math.min(.4, .05 * d * (gov(G.own[i]) === 'feu' ? 1.5 : 1)) * (nb(i, 'tri') || road(i) ? .5 : 1); // S-20
+const corrupt = (i, d) => Math.min(.4, .05 * d * (gov(G.own[i]) === 'feu' ? 1.5 : gov(G.own[i]) === 'imp' ? .5 : 1)) * (pol(G.own[i], 'cen') ? .75 : 1) * (nb(i, 'tri') || road(i) ? .5 : 1); // S-20
 // S-11: felicidade do império. Luxos, templos, arenas e festas sobem; cidades, cansaço de guerra e impostos descem
 function hap(f) {
   const F = Fa(f); if (!F.real) return 0;
   return 2 * luxOf(f) + countB(f, 'tem') + countB(f, 'anf') + countB(f, 'tea') + 2 * countB(f, 'col') + (F.festT >= G.round ? 4 : 0) + (has(f, 'mis') ? 1 : 0)
-    - owned(f).filter(i => G.lv[i] >= 3).length - Math.floor(F.ww * (1 - ldv(f, 'ES', 'ww') / 100) / (pol(f, 'ppg') ? 8 : 4)) - (F.taxT >= G.round ? 3 : 0) - (gov(f) === 'abs' ? 2 : 0) - (pol(f, 'csc') ? 1 : 0) + (pol(f, 'pao') ? 2 : 0) - (F.refT >= G.round ? 2 : 0)
+    - owned(f).filter(i => G.lv[i] >= 3).length - Math.floor(F.ww * (1 - ldv(f, 'ES', 'ww') / 100) / (pol(f, 'ppg') ? 8 : 4)) - (F.taxT >= G.round ? 3 : 0) - (gov(f) === 'abs' ? 2 : 0) - (pol(f, 'csc') ? 1 : 0) + (pol(f, 'pao') ? 2 : 0) - (pol(f, 'our') ? 1 : 0) + (pol(f, 'tol') ? 1 : 0) - (F.refT >= G.round ? 2 : 0)
     + sumB(f, 'hp') + 2 * monoOf(f).length + (F.gamesT >= G.round ? 3 : 0) - (gov(f) === 'tcn' && !goods(f).has('bcs') ? 3 : 0) + classHap(f); // parte 12, S-23
 }
 // S-12: saúde do território. Abaixo de 0, chance de epidemia
 const health = i => 2 + (G.riv[i] ? 1 : 0) + (coastal(i) ? 1 : 0) + 2 * ['aqu', 'san', 'hos'].filter(k => nb(i, k)).length - G.lv[i] - (G.bld[i].includes('min') ? 1 : 0) + (pol(G.own[i], 'amb') ? 1 : 0) + (prin(i, 'hos') ? 2 : 0) + hX(i);
 // S-13: estabilidade local = do império, menos cultura estrangeira e distância; mais tribunal e guarnição
-const tStab = (i, d) => { const f = G.own[i], F = Fa(f); return F.real ? F.stab - (G.cul[i] !== f ? 15 : 0) - 3 * Math.max(0, d - 3) + (nb(i, 'tri') ? 15 : 0) + (G.tr[i] >= 3 ? 5 : 0) + (prin(i, 'dev') ? 5 : 0) + (govrAt(i) === 'pre' ? 15 : 0) + (nb(i, 'plc') ? 5 : 0) + (F.age === 'ouro' || F.age === 'heroica' ? 5 : 0) : 50; };
+const tStab = (i, d) => { const f = G.own[i], F = Fa(f); return F.real ? F.stab - (G.cul[i] !== f ? (pol(f, 'tol') ? 5 : 15) : 0) - 3 * Math.max(0, d - 3) + (nb(i, 'tri') ? 15 : 0) + (G.tr[i] >= 3 ? 5 : 0) + (prin(i, 'dev') ? 5 : 0) + (govrAt(i) === 'pre' ? 15 : 0) + (nb(i, 'plc') ? 5 : 0) + (F.age === 'ouro' || F.age === 'heroica' ? 5 : 0) : 50; };
 function society(f) {
   const F = Fa(f), d = capDist(f), h = hap(f);
   if (h < -10) F.stab = Math.max(0, F.stab - 3); // S-11
@@ -421,6 +425,13 @@ function govTurn(f) {
   F.cu += cultureInc(f); F.cuT = (F.cuT || 0) + cultureInc(f); // V-04
   if (gov(f) === 'mon') F.stab = Math.min(100, F.stab + 2);
   if (gov(f) === 'tri') F.gold = Math.max(0, F.gold - 1);
+  if (gov(f) === 'mcn') F.stab = Math.min(100, F.stab + 2);
+  if (gov(f) === 'oli') F.stab = Math.max(0, F.stab - 1);
+  if (gov(f) === 'imp') F.gold = Math.max(0, F.gold - Math.floor(owned(f).length / 5));
+  if (pol(f, 'obr')) F.gold = Math.max(0, F.gold - 2);
+  if (pol(f, 'inq')) F.stab = Math.min(100, F.stab + 1);
+  if (pol(f, 'agr')) F.pre = Math.max(0, F.pre - 1);
+  if (F.pan === 'cmr') F.gold += myRoutes(f).filter(r => rLive(r)).length;
   if (F.pan === 'lar') F.stab = Math.min(100, F.stab + Math.floor(owned(f).length / 4));
   if (gov(f) === 'dem' && G.round % 20 === 0 && hap(f) < 0 && F.pol.length) { F.pol = []; log(f, `${fname(f)} perde a eleição: as políticas caem.`); } // G-08
   if (pol(f, 'per')) F.pre += countB(f, 'tem');
@@ -430,9 +441,13 @@ function govTurn(f) {
     const fol = G.fai.filter(x => x === f).length;
     if (fl.a === 'diz') F.gold += Math.floor(fol / 3);
     if (fl.a === 'se') F.pre += 2;
+    if (fl.a === 'esm') F.stab = Math.min(100, F.stab + Math.min(3, Math.floor(fol / 4)));
+    if (fl.a === 'scr') F.sci += Math.floor(fol / 3);
+    if (fl.a === 'rlq') F.cu += Math.floor(fol / 3);
+    const shut = j => pol(G.own[j], 'inq') && G.fai[j] != null; // Inquisição: a fé de quem a usa não é trocada
     const ch = .08 * (fl.a === 'mis' ? 2 : 1);
-    G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
-    for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && rnd() < ch) G.fai[r.b] = f;
+    G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && !shut(j) && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
+    for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
   const ci = cultureInc(f);
@@ -443,19 +458,19 @@ function govTurn(f) {
     return;
   }
 }
-const POL_AI = { mil: ['csc', 'dis', 'pol'], eco: ['liv', 'est', 'pro'], civ: ['esc', 'pao', 'mec', 'ppg', 'amb'], rel: ['per'] };
+const POL_AI = { mil: ['csc', 'dis', 'pol', 'smp', 'cor'], eco: ['liv', 'est', 'pro', 'our', 'obr', 'ver', 'tar'], civ: ['esc', 'pao', 'mec', 'ppg', 'amb', 'cen', 'agr'], rel: ['per', 'tol', 'inq'] };
 function aiGov(f) {
   const F = Fa(f);
   const wantFe = F.pan && !G.faiths[f] && countB(f, 'tem') && countB(f, 'mos'); // junta cultura para fundar a fé
   const c = !wantFe && CIVIC.filter(c => civOk(f, c) && F.cu >= civCost(c)).sort((a, b) => a.cost - b.cost)[0]; if (c) govAct(f, 'civ', c.k);
-  const best = Object.keys(GOV).filter(k => civ(f, GOV[k].c) && !(k === 'dem' && hap(f) < 0)).pop();
-  if (best && best !== gov(f) && !anar(f) && F.pa > 1 && Object.keys(GOV).indexOf(best) > Object.keys(GOV).indexOf(gov(f)) + 1) govAct(f, 'gov', best);
+  const best = GOV_RANK.filter(k => civ(f, GOV[k].c) && !(k === 'dem' && hap(f) < 0)).pop();
+  if (best && best !== gov(f) && !anar(f) && F.pa > 1 && GOV_RANK.indexOf(best) > GOV_RANK.indexOf(gov(f)) + 1) govAct(f, 'gov', best);
   if (F.pfree === G.round || !F.pol.length) for (const t in slots(f)) for (const k of POL_AI[t]) if (!pol(f, k) && civ(f, POL[k].c) && freeSlot(f, t) > 0) { if (F.pfree !== G.round) F.pfree = G.round; govAct(f, 'pol', k); }
-  if (!F.pan && has(f, 'mis') && F.cu >= 10) govAct(f, 'pan', owned(f).some(i => G.riv[i]) ? 'col' : 'lar');
-  if (F.pan && !G.faiths[f] && F.cu >= 30) govAct(f, 'fe', 'diz', 'dev');
+  if (!F.pan && has(f, 'mis') && F.cu >= 10) { const T = owned(f), n = g => T.filter(g).length; govAct(f, 'pan', n(i => G.riv[i]) * 2 >= T.length ? 'col' : n(i => 'mh'.includes(G.ter[i])) * 3 >= T.length ? 'mtn' : n(coastal) * 2 >= T.length ? 'mar' : ['lar', 'grr', 'cmr', 'frj', 'rio'][Math.floor(rnd() * 5)]); }
+  if (F.pan && !G.faiths[f] && F.cu >= 30) { const pk = t => { const L = Object.keys(PRIN).filter(k => PRIN[k].t === t); return L[Math.floor(rnd() * L.length)]; }; govAct(f, 'fe', pk('f'), pk('s')); }
 }
 // v51 (UI-21): governo, políticas, cívicas e crenças em quatro abas. Cada opção diz o que faz, o que pede e por que está bloqueada
-let gsub = 'gov';
+let gsub = 'gov', feA = '', feB = '';
 function govModal() {
   const me = G.player, F = Fa(me), my = G.turnF === me, ci = cultureInc(me);
   const tabs = [['gov', '🏛 Governo'], ['pol', '📜 Políticas'], ['civ', '🎭 Cívicas'], ['fe', '🙏 Crenças']];
@@ -465,9 +480,11 @@ function govModal() {
   const sec = (t, rows, empty) => `<h3>${t}</h3><div class="techs">${rows.join('') || `<p class="hint">${empty}</p>`}</div>`;
   let body = '';
   if (gsub === 'gov') {
+    const num = () => { const a = income(me); return [a.gold, a.sci, cultureInc(me), hap(me)]; }, now = num();
+    const cmp = k => { const g0 = F.gov; F.gov = k; const b = num(); F.gov = g0; return ['💰', '🔬', '🎭', '🙂'].map((ic, n) => b[n] - now[n] ? ic + ' ' + (b[n] > now[n] ? '+' : '') + (b[n] - now[n]) : '').filter(Boolean).join(' · '); };
     const cur = GOV[gov(me)], row = ([k, g]) => { const ok = civ(me, g.c), dis = !my ? 'Espere o seu turno.' : !ok ? `Exige a cívica ${CK[g.c].n}.` : F.pa < 1 ? 'Sem ações neste turno.' : '';
       const d = Object.keys({ ...cur.s, ...g.s }).map(t => [(g.s[t] || 0) - (cur.s[t] || 0), SLOTN[t]]).filter(x => x[0]).map(([n, t]) => (n > 0 ? '+' : '') + n + ' vaga ' + t).join(', ');
-      return `<div class="tech ${ok ? '' : 'lock'}"><div><b>${esc(g.n)}</b> <span class="hint">vagas: ${slotTxt(g.s)}</span><p>${esc(g.fx)}</p><p class="hint">Em relação ao atual: ${d || 'mesmas vagas'}.${ok ? '' : ` 🔒 Exige a cívica ${esc(CK[g.c].n)} (${civCost(CK[g.c])} 🎭).`}</p></div><button class="mini ${dis ? '' : 'pri'}" data-a="gv" data-o="gov" data-k="${k}" title="${esc(dis || 'Trocar de governo traz 2 turnos de anarquia, sem saber nem cultura.')}" ${dis ? 'disabled' : ''}>Adotar</button></div>`; };
+      return `<div class="tech ${ok ? '' : 'lock'}"><div><b>${esc(g.n)}</b> <span class="hint">vagas: ${slotTxt(g.s)}</span><p>${esc(g.fx)}</p><p class="hint">Em relação ao atual: ${d || 'mesmas vagas'}.${ok && cmp(k) ? ` Com o seu império de hoje, por turno: <b>${cmp(k)}</b>.` : ''}${ok ? '' : ` 🔒 Exige a cívica ${esc(CK[g.c].n)} (${civCost(CK[g.c])} 🎭).`}</p></div><button class="mini ${dis ? '' : 'pri'}" data-a="gv" data-o="gov" data-k="${k}" title="${esc(dis || 'Trocar de governo traz 2 turnos de anarquia, sem saber nem cultura.')}" ${dis ? 'disabled' : ''}>Adotar</button></div>`; };
     const all = Object.entries(GOV).filter(([k]) => k !== gov(me));
     body = `<div class="fic"><div class="fh2"><b>Governo atual: ${esc(cur.n)}</b><span class="hint">vagas de política: ${slotTxt(cur.s)}</span></div><p>${esc(cur.fx)}</p></div>
       <p class="hint">O governo define quantas políticas de cada tipo você pode usar e dá um bônus fixo. Trocar traz 2 turnos de anarquia (sem saber nem cultura), e as políticas que não couberem nas novas vagas saem.</p>` + sec('Você pode adotar', all.filter(([, g]) => civ(me, g.c)).map(row), 'Nenhum outro governo liberado ainda. Adote cívicas para liberar.') + sec('Ainda bloqueados', all.filter(([, g]) => !civ(me, g.c)).map(row), 'Todos os governos estão liberados.');
@@ -477,7 +494,7 @@ function govModal() {
       const L = Object.entries(POL).filter(([, p]) => p.t === t), tot = slots(me)[t] || 0, fr = freeSlot(me, t);
       const rows = L.map(([k, p]) => { const on = pol(me, k), ok = civ(me, p.c), dis = !my ? 'Espere o seu turno.' : on ? '' : !ok ? `Exige a cívica ${CK[p.c].n}.` : fr < 1 ? `Sem vaga ${SLOTN[t]} livre: retire outra ou troque de governo.` : !free && F.pa < 1 ? 'Sem ações neste turno.' : '';
         return `<div class="tech ${on ? 'own' : ok ? '' : 'lock'}"><div><b>${esc(p.n)}</b><p>${esc(p.fx)}</p>${ok ? '' : `<p class="hint">🔒 Exige a cívica ${esc(CK[p.c].n)}.</p>`}</div><button class="mini ${on || dis ? '' : 'pri'}" data-a="gv" data-o="pol" data-k="${k}" title="${esc(dis)}" ${dis ? 'disabled' : ''}>${on ? 'Retirar' : 'Usar'}</button></div>`; });
-      return `<h3>Vagas ${SLOTN[t]}s <span class="hint">${tot - fr} de ${tot} em uso</span></h3><div class="techs">${rows.join('')}</div>`;
+      return `<h3>Vagas ${{ mil: 'militares', eco: 'econômicas', civ: 'civis', rel: 'religiosas' }[t]} <span class="hint">${tot - fr} de ${tot} em uso</span></h3><div class="techs">${rows.join('')}</div>`;
     }).join('');
   } else if (gsub === 'civ') {
     const row = c => { const own = civ(me, c.k), ok = civOk(me, c), cost = civCost(c), lib = [...Object.values(GOV).filter(g => g.c === c.k).map(g => 'governo ' + g.n), ...Object.values(POL).filter(p => p.c === c.k).map(p => 'política ' + p.n)], nx = CIVIC.filter(x => x.req.includes(c.k)).map(x => x.n);
@@ -491,8 +508,8 @@ function govModal() {
     const pr = t => Object.entries(PRIN).filter(([, p]) => p.t === t);
     const fs = fe ? `<div class="fic"><div class="fh2"><b>Sua fé: ${esc(fe.n)}</b><span class="hint">${G.fai.filter(x => x === me).length} territórios seguem</span></div><p>${esc(PRIN[fe.a].n)}: ${esc(PRIN[fe.a].fx)}</p><p>${esc(PRIN[fe.b].n)}: ${esc(PRIN[fe.b].fx)}</p></div>`
       : F.pan ? `<h3>Fundar uma fé</h3><p class="hint">Exige ${esc(sName('tem'))} ${countB(me, 'tem') ? '✓' : '✗'}, ${esc(sName('mos'))} ${countB(me, 'mos') ? '✓' : '✗'} e 30 🎭 (${F.cu >= 30 ? '✓' : eta(30)}). Escolha um princípio de fundador (vale para você) e um de seguidor (vale em todo território que seguir a fé).</p>
-        <p class="hint"><b>Fundador:</b> ${pr('f').map(([, p]) => `${esc(p.n)} (${esc(p.fx)})`).join(' · ')}</p><p class="hint"><b>Seguidor:</b> ${pr('s').map(([, p]) => `${esc(p.n)} (${esc(p.fx)})`).join(' · ')}</p>
-        <div class="row">${pr('f').map(([a, p]) => pr('s').map(([b, q]) => `<button class="mini" data-a="gv" data-o="fe" data-k="${a}" data-y="${b}" title="${esc(p.fx + ' ' + q.fx)}" ${canF ? '' : 'disabled'}>${esc(p.n)} + ${esc(q.n)}</button>`).join('')).join('')}</div>` : '';
+        ${[['f', 'Princípio de fundador (vale para você)', feA, 'a'], ['s', 'Princípio de seguidor (vale em todo território que seguir a fé)', feB, 'b']].map(([t, h, sel, w]) => `<h3>${h}</h3><div class="techs">${pr(t).map(([k, p]) => `<div class="tech ${sel === k ? 'own' : ''}"><div><b>${esc(p.n)}</b><p>${esc(p.fx)}</p></div><button class="mini ${sel === k ? '' : 'pri'}" data-a="fesel" data-t="${w}" data-k="${k}" aria-pressed="${sel === k}">${sel === k ? '✓ Escolhido' : 'Escolher'}</button></div>`).join('')}</div>`).join('')}
+        <div class="row end"><button class="mini pri" data-a="gv" data-o="fe" data-k="${feA}" data-y="${feB}" title="${canF ? feA && feB ? '' : 'Escolha um princípio de cada tipo.' : 'Falta templo, mosteiro ou cultura.'}" ${canF && feA && feB ? '' : 'disabled'}>Fundar a fé</button></div>` : '';
     const others = Object.entries(G.faiths).filter(([f]) => f !== me).map(([f, v]) => `${esc(v.n)} (${esc(fname(f))}, ${G.fai.filter(x => x === f).length} terr.)`).join(' · ');
     body = pan + fs + (others ? `<p class="hint">Outras fés no mundo: ${others}</p>` : '');
   }
@@ -606,11 +623,18 @@ const agePA = f => ({ ouro: 1, heroica: 2 }[Fa(f).age] || 0);
 // E-20 a E-34: eventos com chance por turno; os com escolha vão para o jogador num quadro
 const nomadOk = () => eraLv() <= 2;
 function events(f) {
-  const F = Fa(f), T = owned(f); if (!T.length || rnd() > .12) return;
+  const F = Fa(f), T = owned(f); if (!T.length || G.round < 3 || rnd() > .16) return; // v80: as duas primeiras rodadas ficam sem evento, para a partida começar calma
   const pick = a => a[Math.floor(rnd() * a.length)];
   const ev = [];
   const riv = T.filter(i => G.riv[i]), mt = T.filter(i => 'mh'.includes(G.ter[i]) && G.bld[i].some(k => !STRUCT[k].wonder && !STRUCT[k].z)), gar = T.filter(i => nb(i, 'gar'));
-  ev.push('seca');
+  ev.push('seca', 'saf', 'jaz', 'com');
+  if (epiT(f) != null) ev.push('epi');
+  if (incT(f) != null) ev.push('inc');
+  if (herT(f).length >= 2) ev.push('her');
+  if (eraLv() >= 4 && T.some(i => G.lv[i] >= 3)) ev.push('gre');
+  if (embO(f)) ev.push('emb');
+  if (T.some(coastal) && navOf(f) < 2) ev.push('pir');
+  if (eraLv() >= 4 && hap(f) < 0 && countB(f, 'uni')) ev.push('fug');
   if (riv.length) ev.push('inun');
   if (mt.length) ev.push('terr');
   if (gar.length) ev.push('ouro');
@@ -629,23 +653,65 @@ function events(f) {
   else if (e === 'ouro') { const i = pick(gar); if (G.lv[i] < 4) G.lv[i]++; F.gold += 5; F.stab = Math.max(0, F.stab - 5); log(f, `Corrida do ouro em ${tname(i)}: gente e ouro chegam, e a ordem sofre.`); }
   else if (e === 'inv') { if (F.res) { F.sci += Math.ceil(techCost(TK[F.res], f) / 2); log(f, `Invenção inesperada em ${fname(f)} adianta a pesquisa.`); } }
   else if (e === 'mec') { F.gp = F.gp || {}; F.gp.art = (F.gp.art || 0) + 10; log(f, `Um mecenas apoia os artistas de ${fname(f)}.`); }
-  else if (e === 'fin') { F.finT = G.round + 5; log(f, `Crise financeira em ${fname(f)}: −50% de ouro por 5 turnos.`); }
   else if (e === 'nom') { const j = pick(st); G.own[j] = 'reb'; G.tr[j] = 6 + Math.floor(rnd() * 5); G.rl[j] = 'Horda nômade'; log(f, `Uma horda nômade surge em ${tname(j)}, na fronteira de ${fname(f)}!`); }
   else if (e === 'cis') { const out = G.fai.map((x, i) => i).filter(i => G.fai[i] === f && G.own[i] !== f); out.forEach(i => { if (rnd() < .5) G.fai[i] = null; }); fl.b = pick(Object.keys(PRIN).filter(k => PRIN[k].t === 's')); log(f, `Cisma na fé ${fl.n}: parte dos fiéis de fora se afasta, e a reforma adota ${PRIN[fl.b].n}.`); }
-  else if (e === 'camp' || e === 'mig') choice(f, e);
+  else if (CHOICE[e]) choice(f, e);
 }
 const CHOICE = {
   camp: { n: 'Revolta camponesa', d: 'O povo infeliz pega em armas.', o: [['Ceder', 'sem impostos por 5 turnos e +10 de estabilidade', f => { Fa(f).taxT = -1; Fa(f).noTax = G.round + 5; Fa(f).stab = Math.min(100, Fa(f).stab + 10); }], ['Reprimir', '−10 de estabilidade e um território pode virar rebelde', f => { const F = Fa(f); F.stab = Math.max(0, F.stab - 10); const T = owned(f).filter(i => i !== F.capI); if (T.length && rnd() < .5) { const i = T[Math.floor(rnd() * T.length)]; G.own[i] = 'reb'; G.tr[i] = Math.max(2, G.tr[i]); G.rl[i] = 'Camponeses'; checkRoutes(); } }]] },
   mig: { n: 'Migração em massa', d: 'Refugiados de uma guerra vizinha pedem abrigo.', o: [['Acolher', '+1 nível num território de fronteira e −2 de felicidade por 5 turnos', f => { const i = owned(f).filter(i => G.lv[i] < 4)[0]; if (i != null) G.lv[i]++; Fa(f).refT = G.round + 5; }], ['Fechar a fronteira', '−10 de relação com os vizinhos em guerra', f => G.order.forEach(o => { if (o !== f && Fa(o).ww >= 5) remember(o, f, 'fechou a fronteira aos nossos', -10); })]] },
 };
+// v80 (E-50 a E-60): eventos com escolha. A IA fica com a primeira opção; opção paga sem ouro cai na segunda.
+const payG = (f, n) => { const F = Fa(f); if (F.gold < n) return false; F.gold -= n; return true; };
+const epiT = f => owned(f).filter(i => G.lv[i] >= 2 && !nb(i, 'hos') && !nb(i, 'san')).sort((a, b) => G.lv[b] - G.lv[a])[0];
+const incKs = i => G.bld[i].filter(k => !STRUCT[k].wonder && !STRUCT[k].z);
+const incT = f => owned(f).filter(i => G.lv[i] >= 2 && !nb(i, 'aqu') && incKs(i).length).sort((a, b) => G.lv[b] - G.lv[a])[0];
+const embO = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o)).sort((a, b) => power(b) - power(a))[0];
+const herT = f => { const x = facFaith(f); return x == null ? [] : owned(f).filter(i => G.fai[i] === x && i !== Fa(f).capI); };
+const stabAdd = (f, n) => { const F = Fa(f); F.stab = Math.max(0, Math.min(100, F.stab + n)); };
+Object.assign(CHOICE, {
+  epi: { n: 'Epidemia', d: f => 'A doença se espalha em ' + (epiT(f) != null ? tname(epiT(f)) : 'uma cidade') + ', que não tem hospital nem saneamento. Uma dessas obras teria evitado.', o: [
+    ['Quarentena', '−6 de ouro e a cidade se salva (sem ouro, vale a outra opção)', f => { if (!payG(f, 6)) CHOICE.epi.o[1][2](f); }],
+    ['Deixar correr', 'a cidade perde um porte e o império perde 3 de estabilidade', f => { const i = epiT(f); if (i != null && porte(i) > 1) { if (subOf(i)) setSub(i, 0); else { G.lv[i]--; setSub(i, 1); } } stabAdd(f, -3); }]] },
+  inc: { n: 'Grande incêndio', d: f => 'O fogo toma um bairro de ' + (incT(f) != null ? tname(incT(f)) : 'uma cidade') + ', que não tem aqueduto. Um aqueduto teria evitado.', o: [
+    ['Reconstruir', '−8 de ouro e nada se perde (sem ouro, vale a outra opção)', f => { if (!payG(f, 8)) CHOICE.inc.o[1][2](f); }],
+    ['Deixar queimar', 'uma construção da cidade é destruída', f => { const i = incT(f); if (i == null) return; const ks = incKs(i), k = ks[Math.floor(rnd() * ks.length)]; G.bld[i].splice(G.bld[i].indexOf(k), 1); log(f, 'O incêndio em ' + tname(i) + ' destrói ' + sName(k) + '.'); }]] },
+  saf: { n: 'Safra recorde', d: 'Os celeiros não dão conta da colheita deste ano.', o: [
+    ['Estocar', '+5 de comida em cada território', f => settled(f).forEach(i => { G.food[i] += 5; })],
+    ['Vender', '+2 de ouro por território (até 20)', f => { Fa(f).gold += Math.min(20, 2 * settled(f).length); }]] },
+  jaz: { n: 'Descoberta de jazida', d: 'Mineiros acham um veio raro nas suas terras.', o: [
+    ['Explorar', '+10 de ouro', f => { Fa(f).gold += 10; }],
+    ['Estudar', '+8 de saber', f => { Fa(f).sci += 8; }]] },
+  her: { n: 'Heresia', d: 'Um pregador contesta a fé do império e junta seguidores.', o: [
+    ['Tolerar', '+8 de cultura e −5 de estabilidade', f => { Fa(f).cu = (Fa(f).cu || 0) + 8; stabAdd(f, -5); }],
+    ['Reprimir', '+3 de estabilidade; um território seu deixa a fé', f => { stabAdd(f, 3); const i = herT(f)[0]; if (i != null) G.fai[i] = null; }]] },
+  gre: { n: 'Greve', d: 'Os trabalhadores das cidades cruzam os braços.', o: [
+    ['Negociar', '−8 de ouro e +5 de estabilidade (sem ouro, vale a outra opção)', f => { if (payG(f, 8)) stabAdd(f, 5); else CHOICE.gre.o[1][2](f); }],
+    ['Reprimir', '−8 de estabilidade', f => stabAdd(f, -8)]] },
+  com: { n: 'Cometa', d: 'Uma estrela de cauda cruza o céu por várias noites.', o: [
+    ['Festejar o presságio', '+5 de estabilidade', f => stabAdd(f, 5)],
+    ['Estudar o céu', '+8 de saber e −3 de estabilidade', f => { Fa(f).sci += 8; stabAdd(f, -3); }]] },
+  emb: { n: 'Embaixada estrangeira', d: f => 'Enviados de ' + (embO(f) ? fname(embO(f)) : 'uma potência vizinha') + ' pedem audiência.', o: [
+    ['Receber com honras', '−5 de ouro e +15 de relação com ela (sem ouro, vale a outra opção)', f => { const o = embO(f); if (!payG(f, 5)) return CHOICE.emb.o[1][2](f); if (o) remember(o, f, 'recebeu bem nossos enviados', 15); }],
+    ['Recusar', '+2 de prestígio e −10 de relação com ela', f => { const o = embO(f); Fa(f).pre += 2; if (o) remember(o, f, 'recusou nossos enviados', -10); }]] },
+  pir: { n: 'Pirataria', d: 'Piratas rondam o seu litoral. Com 2 ou mais travessias marítimas por turno (porto, estaleiro), eles não aparecem.', o: [
+    ['Pagar o resgate', '−8 de ouro (sem ouro, vale a outra opção)', f => { if (!payG(f, 8)) CHOICE.pir.o[1][2](f); }],
+    ['Caçar os piratas', 'metade de chance de +8 de ouro e +2 de prestígio; senão, −6 de estabilidade', f => { if (rnd() < .5) { Fa(f).gold += 8; Fa(f).pre += 2; log(f, 'A frota de ' + fname(f) + ' toma o butim dos piratas.'); } else { stabAdd(f, -6); log(f, 'Os piratas escapam e saqueiam o litoral de ' + fname(f) + '.'); } }]] },
+  fug: { n: 'Fuga de cérebros', d: 'Com o povo infeliz, os mestres das universidades recebem convites de fora.', o: [
+    ['Aumentar salários', '−10 de ouro (sem ouro, vale a outra opção)', f => { if (!payG(f, 10)) CHOICE.fug.o[1][2](f); }],
+    ['Deixar partir', '−10 de saber', f => { Fa(f).sci = Math.max(0, Fa(f).sci - 10); }]] },
+  fin: { n: 'Crise bancária', d: 'Sem um banco no império, uma corrida aos cofres ameaça o tesouro. Um banco teria evitado.', o: [
+    ['Socorrer os credores', '−15 de ouro e a crise passa (sem ouro, vale a outra opção)', f => { if (!payG(f, 15)) CHOICE.fin.o[1][2](f); }],
+    ['Deixar quebrar', '−50% de ouro por 5 turnos', f => { Fa(f).finT = G.round + 5; }]] },
+});
 function choice(f, k) {
   const C = CHOICE[k];
-  if (f !== G.player || G.auto) { C.o[0][2](f); log(f, `${C.n} em ${fname(f)}: ${C.o[0][0].toLowerCase()}.`); return; }
+  if (f !== G.player || G.auto || window.__noEv) { /* __noEv: a bateria de testes resolve o evento sem abrir o quadro */ C.o[0][2](f); log(f, `${C.n} em ${fname(f)}: ${C.o[0][0].toLowerCase()}.`); return; }
   G.evq.push(k);
 }
 function showChoice() {
   const k = G.evq.shift(); if (!k) return; const C = CHOICE[k], me = G.player;
-  modal(`<p class="kick">Evento</p><h2>${esc(C.n)}</h2><p>${esc(C.d)}</p><ul>${C.o.map(o => `<li><b>${esc(o[0])}</b>: ${esc(o[1])}</li>`).join('')}</ul>`, C.o.map(o => [o[0], () => { o[2](me); log(me, `${C.n}: você escolhe ${o[0].toLowerCase()}.`); render(); showChoice(); }]));
+  modal(`<p class="kick">Evento</p><h2>${esc(C.n)}</h2><p>${esc(typeof C.d === 'function' ? C.d(me) : C.d)}</p><ul>${C.o.map(o => `<li><b>${esc(o[0])}</b>: ${esc(o[1])}</li>`).join('')}</ul>`, C.o.map(o => [o[0], () => { o[2](me); log(me, `${C.n}: você escolhe ${o[0].toLowerCase()}.`); render(); showChoice(); }]));
 }
 // E-21: peste continental na Idade Média com muitas rotas
 function plague() {
@@ -690,7 +756,7 @@ function aiChars(f) {
 // ---------- parte 12: eras industrial a informação ----------
 // S-15: poluição por território e do mundo; política ambiental corta pela metade
 const pluAt = i => Math.max(0, G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].plu || 0), 0));
-const polOf = f => Math.max(0, Math.round(owned(f).reduce((s, i) => s + G.bld[i].reduce((t, k) => t + (nb(i, k) && STRUCT[k].plu || 0), 0), 0) * (pol(f, 'amb') ? .5 : 1)));
+const polOf = f => Math.max(0, Math.round(owned(f).reduce((s, i) => s + G.bld[i].reduce((t, k) => t + (nb(i, k) && STRUCT[k].plu || 0), 0), 0) * (pol(f, 'amb') ? .5 : 1) * (pol(f, 'ver') ? .5 : 1)));
 const worldPol = () => turnMemo('wp', '_', () => G.order.reduce((s, f) => s + (Fa(f).alive ? polOf(f) : 0), 0));
 // saúde extra da parte 12: hospitais da medicina, antibióticos, farmacêutica, reservas, saneamento moderno; menos poluição local
 const hX = i => { const f = G.own[i]; if (!real(f)) return 0; return (has(f, 'mdc') ? 1 : 0) + (has(f, 'atb') ? 2 : 0) + 2 * Math.min(1, countB(f, 'frm')) + G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].hl || 0), 0) + (has(f, 'snt') && nb(i, 'san') ? 1 : 0) - pluAt(i); };
@@ -1184,7 +1250,7 @@ function guideHtml() {
 const mktHtml = me => { const g = goods(me), L = Object.keys(DEP).filter(d => !g.has(d) && G.order.some(o => o !== me && Fa(o).alive && real(o) && goodsAll(o).has(d))); return `<h4>Mercado mundial</h4><p class="hint">Compre o acesso a um bem por 5 turnos. O preço sobe quando poucos produzem.</p><p>${L.map(d => `<button class="mini" data-a="buy" data-d="${d}" ${Fa(me).gold >= mktPrice(d) ? '' : 'disabled'}>${DEP[d].ic} ${esc(DEP[d].n)} ${mktPrice(d)}💰</button>`).join(' ') || 'Nada à venda agora.'}</p>${bought(me).length ? `<p class="hint">Comprado: ${bought(me).map(d => DEP[d].n).join(', ')}</p>` : ''}`; };
 const coloPair = f =>{ for (const i of owned(f).filter(i => G.lv[i] >= 3).sort((a, b) => G.lv[b] - G.lv[a])) { const j = G.A[i].find(j => G.own[j] === f && G.lv[j] === 1 && !occupied(j)); if (j != null) return [i, j]; } return null; };
 const paOf = f => 99 || ECON.pa + agePA(f) + (has(f, 'adm') ? 1 : 0) + ({ rep: 1, abs: 1, dem: 2 }[gov(f)] || 0) + Math.min(2, Math.floor(owned(f).filter(i => G.lv[i] >= 3).length / 3)); // S-04
-const troopCost = f => Math.max(1, Math.round(((has(f, 'con') ? 1 : ECON.troop) - (gov(f) === 'feu' ? 1 : 0)) * (pol(f, 'csc') ? .75 : 1))); // G-05, G-20
+const troopCost = f => Math.max(1, Math.round(((has(f, 'con') ? 1 : ECON.troop) - (gov(f) === 'feu' ? 1 : 0)) * (pol(f, 'csc') ? .75 : 1) * (pol(f, 'smp') ? 1.25 : 1))); // G-05, G-20
 // ---------- obras em turnos (parte 2: P-01 a P-04, P-08, P-11) ----------
 // pedra barateia muralhas, templos e maravilhas; madeira, portos, oficinas e quartéis (R-25, R-26)
 const CHEAP = { ped: ['for', 'tem', 'mar', 'cas', 'cat', 'aqu'], mad: ['por', 'ofi', 'qua', 'pal', 'ser'] };
@@ -1192,7 +1258,7 @@ const STONE = ['for', 'tem', 'mon', 'pdr', 'cas', 'cat']; // Grandes Pirâmides 
 const pCost = (f, k, i) => {
   const g = real(f) ? goods(f) : new Set(), c = Object.entries(CHEAP).some(([d, ks]) => ks.includes(k) && g.has(d)), p = STONE.includes(k) && hasW(f, 'pir');
   const t = i == null || nb(i, 'tun') ? 1 : STRUCT[k].road ? ({ m: 2, w: 2, d: 1.5 }[G.ter[i]] || 1) : ({ m: 1.25, w: 1.25 }[G.ter[i]] || 1); // L-11; v26: relevo encarece obras
-  const gv = (STRUCT[k].road && pol(f, 'est') ? .5 : 1) * (k === 'cas' && gov(f) === 'feu' ? .75 : 1) * (STRUCT[k].wonder && gov(f) === 'abs' ? .75 : 1) * (gov(f) === 'pce' && ['zin', 'zen'].includes(STRUCT[k].need) ? .75 : 1) * (STRUCT[k].wonder ? 1 - ldv(f, 'MV') / 100 : 1); // v40: LD-MV // G-10 // G-22, G-05, G-07
+  const gv = (!STRUCT[k].wonder && pol(f, 'obr') ? .85 : 1) * (STRUCT[k].road && pol(f, 'est') ? .5 : 1) * (k === 'cas' && gov(f) === 'feu' ? .75 : 1) * (STRUCT[k].wonder && gov(f) === 'abs' ? .75 : 1) * (gov(f) === 'pce' && ['zin', 'zen'].includes(STRUCT[k].need) ? .75 : 1) * (STRUCT[k].wonder ? 1 - ldv(f, 'MV') / 100 : 1); // v40: LD-MV // G-10 // G-22, G-05, G-07
   return Math.round(STRUCT[k].pc * G.len.k * (has(f, 'eng') ? .75 : 1) * (c ? .75 : 1) * (p ? .75 : 1) * t * gv);
 };
 const qMax = f => has(f, 'adm') ? 5 : 3;
@@ -1295,7 +1361,7 @@ function produce(f) {
 // manutenção (P-11 e A-44): tropas primeiro; sem ouro, desertam. Depois as obras, a mais cara desativa primeiro.
 function upkeepOf(f) {
   let b = 0, ex = 0;
-  for (const i of owned(f)) { for (const k of G.bld[i]) b += STRUCT[k].up || 0; ex += Math.max(0, G.tr[i] - ECON.freeT); }
+  for (const i of owned(f)) { for (const k of G.bld[i]) b += STRUCT[k].up || 0; ex += Math.max(0, G.tr[i] - ECON.freeT - (pol(f, 'smp') ? 2 : 0)); }
   return { b, t: Math.floor(ex / ECON.perT) };
 }
 function payUpkeep(f) {
@@ -1538,7 +1604,7 @@ function checkRoutes() {
     return ok;
   });
 }
-const routeGold = f => { const m = (pol(f, 'tar') ? 1 : 0) + (gov(f) === 'tcn' ? 1 : 0) + (monoOf(f).length ? 1 : 0); return Math.round(G.routes.reduce((s, r) => s + (rLive(r) && (r.f === f || r.o === f) && r.f !== r.o ? RT[r.k].g + (pact(r.f, r.o, 'com') ? 1 : 0) + (pol(f, 'liv') ? 1 : 0) + m : 0), 0) * (gov(f) === 'pce' ? .5 : 1)); }; // DP-05, T-19, T-20, G-10, G-11
+const routeGold = f => { const m = (pol(f, 'tar') ? 1 : 0) + (gov(f) === 'tcn' ? 1 : 0) + (gov(f) === 'oli' ? 1 : 0) + (monoOf(f).length ? 1 : 0); return Math.round(G.routes.reduce((s, r) => s + (rLive(r) && (r.f === f || r.o === f) && r.f !== r.o ? RT[r.k].g + (pact(r.f, r.o, 'com') ? 1 : 0) + (pol(f, 'liv') ? 1 : 0) + m : 0), 0) * (gov(f) === 'pce' ? .5 : 1)); }; // DP-05, T-19, T-20, G-10, G-11
 const routeSci = f => turnMemo('rs', f, () => G.routes.filter(r => rLive(r) && (r.f === f || r.o === f) && r.f !== r.o && r.k === 'car' && Fa(r.f === f ? r.o : r.f).tech.some(t => !has(f, t))).length + 2 * G.routes.filter(r => rLive(r) && r.k === 'dig' && (r.f === f || r.o === f)).length); // T-07; cache por turno: rota nova só rende no turno seguinte
 const routeGoods = f => G.routes.filter(r => r.f === f && rLive(r)).flatMap(r => r.k === 'int' ? worked(r.b) : r.gd); // T-13
 // T-14: rota com quem já tem a tecnologia barateia 20%
@@ -3664,6 +3730,7 @@ document.addEventListener('click', e => {
   else if (a === 'advgo') { sideOpen(); G.tab = 'imp'; G.isub = 'acoes'; render(); const e = $('.advr'); if (e) e.scrollIntoView({ block: 'nearest' }); }
   else if (a === 'adv') { const k = el.dataset.k; if (k === 'sel') { G.sel = +el.dataset.i; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); } else if (k === 'works') { G.tab = 'obr'; G.osub = 'fil'; cmdOpen = null; sideOpen(); render(); } else if (['civ', 'pol', 'fe'].includes(k)) { gsub = k; govModal(); } else if (k === 'gvr' || k === 'fig') { fsub = k; figModal(); } else if (k === 'techs') techModal(); else if (k === 'dipl') diploModal(); else if (k === 'routes') routesModal(); }
   else if (a === 'gtab') { gsub = el.dataset.k; govModal(); }
+  else if (a === 'fesel') { if (el.dataset.t === 'a') feA = el.dataset.k; else feB = el.dataset.k; govModal(); }
   else if (a === 'ftab') { fsub = el.dataset.k; figModal(); }
   else if (a === 'rush' || a === 'unq') { const F = Fa(G.player); let e = F.bldOn ? '' : act(G.player, 'obras'); if (!e) e = act(G.player, a, +el.dataset.i, +el.dataset.n); if (e) toast(e); render(); }
   else if (a === 'save') saveModal();

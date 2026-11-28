@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## v80 — 28/11/2026 · Mais escolha no governo, na fé e nos eventos (G-80 a G-105, E-50 a E-60)
+
+Parte 5 do plano da análise. A base de governo era boa, mas curta: a vaga religiosa tinha uma política só, toda fé acabava igual e só 2 eventos pediam decisão.
+
+- **9 políticas novas (22 no total).** Obras públicas, Padrão ouro, Economia verde, Serviço militar profissional, Cartas de corso, Tolerância religiosa, Inquisição, Reforma agrária e Censo. Toda vaga tem agora 3 opções ou mais.
+- **3 governos novos (14 no total).** Oligarquia (ouro das rotas, menos estabilidade), Império (metade da corrupção por distância, custo por tamanho) e Monarquia constitucional (estabilidade e ouro). Império e Monarquia constitucional trazem vaga religiosa, que antes só a Teocracia tinha.
+- **4 cívicas de ramo (19 no total):** Cidadania, Direito marítimo, Sufrágio e Ambientalismo. Nenhuma outra cívica depende delas, então são escolha de verdade.
+- **Fé com mais caminhos.** 4 panteões novos (8) e 6 princípios novos (12). A tela de fundar a fé troca os 9 botões combinados por duas listas, uma de fundador e uma de seguidor, com o efeito escrito em cada opção.
+- **11 eventos novos com escolha (13 no total):** epidemia, grande incêndio, safra recorde, descoberta de jazida, heresia, greve, cometa, embaixada estrangeira, pirataria, fuga de cérebros e crise bancária. Os desastres dizem qual obra os teria evitado (hospital ou saneamento, aqueduto, porto, banco). A chance de evento por turno passou de 12% para 16%.
+- **Troca de governo com números.** Cada governo liberado mostra quanto ouro, saber, cultura e felicidade por turno mudariam no seu império de hoje.
+- A IA conhece tudo: escolhe panteão pelo terreno, sorteia os princípios, usa as políticas novas e segue uma ordem própria de governos (`GOV_RANK`).
+- Correção de texto: "Vagas militars" e "Vagas civils" viraram "militares" e "civis".
+- Teste novo: toda vaga com 3 políticas, efeitos dos governos e políticas novos, IA com todas as opções e as duas saídas de cada evento.
+
 ## v79 — 28/11/2026 · Cartas de gestão: quem joga em paz também tem mão (CT-20 a CT-31)
 
 Parte 4 do plano da análise. As cartas tinham parado no desenho da v3: 12 efeitos, todos de guerra ou de estabilidade, ganhos só ao conquistar.

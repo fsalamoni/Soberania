@@ -321,6 +321,11 @@ CIVIC.push(
   { k: 'c_nac', e: 3, cost: 58, req: ['c_ilu'], n: 'Nacionalismo' },
   { k: 'c_ide', e: 4, cost: 72, req: ['c_nac'], n: 'Ideologias de massa' },
   { k: 'c_glo', e: 6, cost: 96, req: ['c_ide'], n: 'Globalização' },
+  // v80 (G-83 a G-86): quatro cívicas de ramo, que nenhuma outra exige
+  { k: 'c_cid', e: 0, cost: 12, req: ['c_lei'], n: 'Cidadania' },
+  { k: 'c_dma', e: 1, cost: 24, req: ['c_est'], n: 'Direito marítimo' },
+  { k: 'c_suf', e: 3, cost: 54, req: ['c_ilu'], n: 'Sufrágio' },
+  { k: 'c_amb', e: 5, cost: 84, req: ['c_ide'], n: 'Ambientalismo' },
 );
 CIVIC.forEach(c => { CK[c.k] = c; });
 Object.assign(GOV, {
@@ -329,6 +334,40 @@ Object.assign(GOV, {
   tcn: { n: 'Tecnocracia corporativa', c: 'c_glo', s: { eco: 4, civ: 1 }, fx: '+1 ouro por rota e por filial; sem bens de consumo na rede, −3 de felicidade.' },
 });
 POL.tar = { n: 'Tarifas', t: 'eco', c: 'c_nac', fx: '+1 ouro por rota com outra facção; −5 de relação com os parceiros.' };
+
+// v80 (G-80 a G-82, G-87 a G-105): governos, políticas, panteões e princípios novos
+Object.assign(GOV, {
+  oli: { n: 'Oligarquia', c: 'c_cid', s: { eco: 2, mil: 1 }, fx: '+1 ouro por rota com outra facção; −1 de estabilidade por turno.' },
+  imp: { n: 'Império', c: 'c_vas', s: { mil: 2, eco: 1, rel: 1 }, fx: 'corrupção por distância pela metade; −1 ouro por turno a cada 5 territórios.' },
+  mcn: { n: 'Monarquia constitucional', c: 'c_suf', s: { mil: 1, eco: 2, civ: 1, rel: 1 }, fx: '+2 de estabilidade por turno e +15% de ouro.' },
+});
+// ordem de preferência da IA, do mais simples ao mais avançado
+const GOV_RANK = ['tri', 'oli', 'mon', 'rep', 'teo', 'feu', 'imp', 'rme', 'mcn', 'abs', 'dem', 'ppu', 'pce', 'tcn'];
+Object.assign(POL, {
+  obr: { n: 'Obras públicas', t: 'eco', c: 'c_est', fx: 'construções 15% mais baratas (menos maravilhas); −2 ouro por turno.' },
+  our: { n: 'Padrão ouro', t: 'eco', c: 'c_mer', fx: '+10% de ouro; −1 felicidade.' },
+  ver: { n: 'Economia verde', t: 'eco', c: 'c_amb', fx: 'sua poluição cai pela metade; −5% de ouro.' },
+  smp: { n: 'Serviço militar profissional', t: 'mil', c: 'c_abs', fx: 'cada território sustenta 2 tropas a mais sem custo; tropas 25% mais caras.' },
+  cor: { n: 'Cartas de corso', t: 'mil', c: 'c_dma', fx: '+1 travessia marítima por turno.' },
+  tol: { n: 'Tolerância religiosa', t: 'rel', c: 'c_fil', fx: 'cultura estrangeira tira só 5 de estabilidade local (em vez de 15); +1 felicidade.' },
+  inq: { n: 'Inquisição', t: 'rel', c: 'c_teo', fx: 'outras fés não tomam o lugar da fé nos seus territórios e +1 de estabilidade por turno; −10% de saber.' },
+  agr: { n: 'Reforma agrária', t: 'civ', c: 'c_cid', fx: '+1 comida por fazenda, lavoura ou arrozal; −1 prestígio por turno.' },
+  cen: { n: 'Censo', t: 'civ', c: 'c_cid', fx: 'corrupção 25% menor.' },
+});
+Object.assign(PANT, {
+  mtn: { n: 'Vigias da montanha', fx: '+1 produção em colinas e montanhas.' },
+  rio: { n: 'Barqueiro do rio', fx: '+1 produção em territórios com rio.' },
+  cmr: { n: 'Patrono das caravanas', fx: '+1 ouro por turno por rota comercial ativa.' },
+  grr: { n: 'Senhora das lanças', fx: '+1 tropa nos reforços de cada turno.' },
+});
+Object.assign(PRIN, {
+  esm: { n: 'Esmolas', t: 'f', fx: '+1 de estabilidade por turno a cada 4 territórios que seguem a fé (até +3).' },
+  scr: { n: 'Escrituras', t: 'f', fx: '+1 saber por turno a cada 3 territórios que seguem a fé.' },
+  rlq: { n: 'Relíquias', t: 'f', fx: '+1 cultura por turno a cada 3 territórios que seguem a fé.' },
+  tdv: { n: 'Trabalho devoto', t: 's', fx: '+1 produção nos territórios com templo que seguem a fé.' },
+  esg: { n: 'Estudo sagrado', t: 's', fx: '+1 saber nos territórios com templo que seguem a fé.' },
+  prt: { n: 'Partilha', t: 's', fx: '+1 comida nos territórios com templo que seguem a fé.' },
+});
 
 // ---------- parte 13: projetos da vitória científica (V-03), em sequência no território do Programa Espacial ----------
 Object.assign(STRUCT, {
