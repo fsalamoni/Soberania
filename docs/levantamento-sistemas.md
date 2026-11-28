@@ -719,6 +719,12 @@ O combate continua sendo o do War: dados de ataque contra dados de defesa, perda
 | A-49 | Cansaço de guerra | Cada turno em guerra ofensiva dá −1 estabilidade; perder territórios, −3; propaganda e vitórias reduzem | Freia a bola de neve e alonga o jogo |
 | A-50 | Pilhagem | Ao conquistar, escolher entre ocupar (mantém construções) e saquear (ouro agora, construções destruídas, −relações) | Decisão moral e econômica |
 | A-51 | Guerrilha | Território recém-conquistado com estabilidade baixa pode gerar 1 a 2 tropas rebeldes por turno | Conquista não é o fim; ocupar custa |
+| A-60 | Alcance aéreo em passos (v90) | Um passo é um território ou um mar (M-27). Alcance 2 na Grande Guerra, 4 na Segunda, 6 na Guerra Fria. Bases: capitais controladas, aeródromos, bases aéreas e, com porta-aviões, portos. Na metade final do alcance o acerto pede 1 a mais no dado | Ar sem linha fixa |
+| A-61 | Sobrevoo e passagem (v90) | O caminho evita facção em paz sem aliança nem acordo de passagem; se só houver esse caminho, o cartão avisa e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho rolam interceptação | Diplomacia pesa no ar |
+| A-62 | Bombardear tropas (v90) | Mata 1 tropa (a missão que já existia) | Missão aérea |
+| A-63 | Bombardeio estratégico (v90) | A obra do topo da fila perde 1 turno de produção; sem fila, as obras de defesa param por 2 turnos | Missão aérea |
+| A-64 | Apoio aéreo (v90) | +1 no maior dado dos seus ataques contra o alvo neste turno | Missão aérea |
+| A-65 | Patrulha (v90) | Aviões em alerta até o seu próximo turno: ataque aéreo inimigo ao alcance rola interceptação | Missão aérea |
 
 ## População, crescimento, felicidade, saúde e estabilidade
 

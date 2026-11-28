@@ -679,7 +679,7 @@ const spOff = (i, k) => { const s = G.spf && G.spf[i]; return !!s && (s.sdf >= G
 const spyReq = (f, S) => S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
 const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (pol(o, 'sin') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0) + ([i, ...G.A[i], ...G.A[i].flatMap(j => G.A[j])].some(j => G.own[j] === o && nb(j, 'cri')) ? 1 : 0); }; // F-37, C-152
 // v86 (F-40 a F-48): agentes. Cada um vai a um território, monta uma rede de 1 a 3 pontos e faz missões que pedem rede
-const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) + (has(f, 'imp') ? 1 : 0) + Math.min(2, countB(f, 'agi')) : 0; // F-40, F-62, C-151
+const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) + (has(f, 'imp') ? 1 : 0) + Math.min(2, countB(f, 'agn')) : 0; // F-40, F-62, C-151
 const AGL = ['novato', 'experiente', 'mestre'];
 function agents(f) { const F = Fa(f); F.ags = F.ags || []; while (F.ags.length < agMax(f)) F.ags.push({ at: null, rdy: 0, em: 0, ok: F.ab === 'espiao' ? 2 : 0 }); return F.ags; }
 const agLv = a => a.ok >= 5 ? 2 : a.ok >= 2 ? 1 : 0; // F-41
@@ -1289,7 +1289,7 @@ civSetup({});
 // UI-11: bônus de ataque (o mesmo do combate) e chance de vencer atacando até o fim
 function atkBonus(i, j) {
   const a = G.own[i], A = Fa(a), aw = armyOf(a), dw = armyOf(G.own[j]), hc = OPEN.includes(G.ter[j]) && (aw.includes('cav') || aw.includes('kni')) && !dw.includes('lin');
-  return armyAtk(aw, j) + (hc ? 1 : 0) + ((G.win[i] || 0) >= (pol(a, 'dis') ? 2 : 3) ? 1 : 0) + (prin(i, 'gue') && G.fai[j] !== G.fai[i] ? 1 : 0) + genBonus(a, i) + (A.ofs ? 1 : 0) + (G.bld[i].some(k => STRUCT[k].atk && nb(i, k)) ? 1 : 0) + (A.camp && hasW(a, 'csg') ? 1 : 0) + ldCB(a, j, 'atk');
+  return armyAtk(aw, j) + (hc ? 1 : 0) + ((G.win[i] || 0) >= (pol(a, 'dis') ? 2 : 3) ? 1 : 0) + (prin(i, 'gue') && G.fai[j] !== G.fai[i] ? 1 : 0) + genBonus(a, i) + (A.ofs ? 1 : 0) + (G.bld[i].some(k => STRUCT[k].atk && nb(i, k)) ? 1 : 0) + (A.camp && hasW(a, 'csg') ? 1 : 0) + ldCB(a, j, 'atk') + ((A.asup || {})[j] === G.round ? 1 : 0); // v90: apoio aéreo
 }
 // v52: guarda o resultado por par e tamanho das tropas; oddsLeft diz quantas tropas sobram, em média, quando o ataque vence
 const OC = new Map(); let oddsLeft = 0;
@@ -2016,22 +2016,73 @@ function conquer(i, j, n) {
   }
   checkWin();
 }
-// alcance aéreo: distância em territórios a partir de qualquer território seu
+// v90 (A-60): alcance em passos; um passo é um território ou um mar. Bases: capitais que você controla, aeródromos e
+// bases aéreas; com porta-aviões, também os seus portos. Alcance pela era: 2 na Grande Guerra, 4 na Segunda, 6 na Guerra Fria
+const AIR_R = { w1: 2, w2: 4, gf: 6 };
+const airR = () => G.air ? AIR_R[G.sc.tech] ?? G.air.r : 0;
+const airBases = f => owned(f).filter(i => G.order.some(o => Fa(o).capI === i) || nb(i, 'aer') || nb(i, 'bae') || (armyOf(f).includes('pta') && nb(i, 'por')));
+// sobrevoo proibido: terra de facção em paz com você, sem aliança nem acordo de passagem
+const airBan = (f, n) => n < G.N && real(G.own[n]) && G.own[n] !== f && peace(f, G.own[n]) && !allied(f, G.own[n]) && !pact(f, G.own[n], 'pas');
+const airNb = n => n < G.N ? G.A[n].concat(G.zc[n].map(z => G.N + z)) : G.mz[n - G.N].a.map(z => G.N + z).concat(G.mz[n - G.N].t);
+// busca em largura a partir das bases; livre = pode passar por cima de quem não autorizou
+function airBfs(f, free) {
+  const M = G.N + G.mz.length, d = Array(M).fill(99), p = Array(M).fill(-1), q = airBases(f), R = airR(); q.forEach(i => d[i] = 0);
+  for (let h = 0; h < q.length; h++) { const x = q[h]; if (d[x] >= R || (d[x] > 0 && !free && airBan(f, x))) continue; for (const y of airNb(x)) if (d[y] > d[x] + 1) { d[y] = d[x] + 1; p[y] = x; q.push(y); } }
+  return { d, p };
+}
+// guardado por rodada, vez e registro (toda conquista entra no registro e muda as bases)
+const AIRC = new Map(); let airK = '';
+const airD = (f, free) => { const k = [G.round, G.turnF, G.logN, G.ally && G.ally.size, G.truce && G.truce.size, G.pacts.length].join('|'); if (k !== airK) { AIRC.clear(); airK = k; } const c = f + (free ? '+' : ''); if (!AIRC.has(c)) AIRC.set(c, airBfs(f, free)); return AIRC.get(c); };
+function airInfo(f, j) {
+  const c = { s: airD(f, false), l: airD(f, true) };
+  const R = airR(), ok = c.s.d[j] <= R, viaBan = !ok && c.l.d[j] <= R, T = ok ? c.s : c.l, path = [];
+  if (ok || viaBan) for (let x = T.p[j]; x >= 0 && T.d[x] > 0; x = T.p[x]) path.unshift(x);
+  const bad = [...new Set(path.filter(n => airBan(f, n)).map(n => G.own[n]))];
+  const icp = path.filter(n => n < G.N && hostile(f, n) && real(G.own[n]) && ['aaa', 'aer', 'bae'].some(k => nb(n, k))).length
+    + G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).pat && !peace(f, o) && airD(o, false).d[j] <= R).length;
+  return { d: T.d[j], R, ok, viaBan, path, bad, icp, red: T.d[j] > Math.ceil(R / 2) };
+}
+// quatro missões (A-62 a A-65)
+const AIRM = {
+  bom: ['Bombardear tropas', 'mata 1 tropa', j => G.tr[j] >= 2],
+  est: ['Bombardeio estratégico', 'a obra do topo da fila perde 1 turno de produção; sem fila, as obras de defesa param por 2 turnos', j => G.q[j].length > 0 || G.bld[j].some(k => STRUCT[k].def && nb(j, k))],
+  apo: ['Apoio aéreo', '+1 no maior dado dos seus ataques contra este território neste turno', j => G.AZ[j].some(i => G.own[i] === G.player || G.own[i] === G.turnF)],
+};
+const airHitT = I => G.air.hit + (I.red ? 1 : 0);
+const airOdds = (I, k) => { const live = Math.pow((G.air.aa - 1) / 6, 1 + I.icp); return { live: Math.round(100 * live), ok: Math.round(100 * live * (k === 'apo' ? 1 : (7 - airHitT(I)) / 6)) }; };
 function airRange(f) {
   const dist = Array(G.N).fill(99), q = owned(f); q.forEach(i => dist[i] = 0);
   for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of G.A[i]) if (dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } }
   return dist;
 }
-const airTargets = f => { if (!Fa(f).planes || !(Fa(f).camp || f === G.player)) return []; const d = airRange(f); return d.map((v, j) => j).filter(j => d[j] <= G.air.r && d[j] > 0 && hostile(f, j) && G.tr[j] >= 2); };
-function airStrike(f, j) {
-  const F = Fa(f); if (!F.planes || !(F.camp || f === G.player) || G.tr[j] < 2 || !hostile(f, j)) return null;
-  warOn(f);
-  F.planes--;
-  const aa = d6(), down = aa >= G.air.aa, hit = down ? 0 : d6(), kill = !down && hit >= G.air.hit;
-  if (kill) G.tr[j]--;
-  log(f, `${fname(f)} bombardeia ${tname(j)}: ${down ? 'avião abatido' : kill ? '1 tropa eliminada' : 'errou o alvo'}.`);
-  return { aa, down, hit, kill };
+// alvos: território inimigo ao alcance (lv = aceita passar por cima de quem não autorizou, só o jogador, com aviso)
+const airTargs = f => [...new Set(Object.keys(AIRM).flatMap(k => airTargets(f, k, true)))];
+const airTargets = (f, k = 'bom', lv) => { if (!Fa(f).planes || !(Fa(f).camp || f === G.player)) return []; return [...Array(G.N).keys()].filter(j => hostile(f, j) && G.own[j] !== 'off' && AIRM[k][2](j) && (I => I.ok || (lv && I.viaBan))(airInfo(f, j)) && !airBases(f).includes(j)); };
+function airStrike(f, j, k = 'bom') {
+  const F = Fa(f), I = airInfo(f, j); if (!F.planes || !(F.camp || f === G.player) || !hostile(f, j) || !AIRM[k][2](j) || !(I.ok || (f === G.player && I.viaBan))) return null;
+  warOn(f); F.planes--; G.airN = (G.airN || 0) + 1;
+  // sobrevoo sem permissão: o dono ganha motivo de guerra e perde 30 de opinião (A-61)
+  for (const o of I.bad) { G.cb.add(o + '>' + f); remember(o, f, 'sobrevoou nosso território sem permissão', -30); log(o, `Aviões de ${fname(f)} sobrevoam ${fname(o)} sem permissão.`); }
+  const ic = Array.from({ length: I.icp }, d6), aa = d6(), down = aa >= G.air.aa || ic.some(x => x >= G.air.aa), hit = down || k === 'apo' ? 0 : d6(), kill = !down && (k === 'apo' || hit >= airHitT(I));
+  let fx = '';
+  if (kill && k === 'bom') { G.tr[j]--; fx = '1 tropa eliminada'; }
+  else if (kill && k === 'est') { const q = G.q[j][0]; if (q) { q.p = Math.max(0, q.p - prodOf(j)); fx = sName(q.k) + ' perde 1 turno de produção'; } else { spf(j).sdf = G.round + 2; fx = 'obras de defesa param por 2 turnos'; } }
+  else if (kill && k === 'apo') { (F.asup = F.asup || {})[j] = G.round; OC.clear(); fx = 'apoio aéreo: +1 no maior dado contra este território neste turno'; }
+  log(f, `${fname(f)}: ${AIRM[k][0].toLowerCase()} sobre ${tname(j)}: ${down ? 'avião abatido' : kill ? fx : 'errou o alvo'}.`);
+  return { aa, ic, down, hit, kill, k, fx, I };
 }
+// patrulha (A-65): seus aviões ficam em alerta até o seu próximo turno; ataque aéreo inimigo no seu alcance rola interceptação
+function airPatrol(f) { const F = Fa(f); if (!F.planes || F.pat) return 'Sem avião livre ou patrulha já no ar.'; F.planes--; F.pat = true; log(f, `${fname(f)} põe aviões em patrulha.`); return 'Patrulha no ar até o seu próximo turno.'; }
+// cartão do alvo: distância, caminho, interceptações e as missões com a chance
+function airCard(j) {
+  const me = G.player, I = airInfo(me, j), nm = n => n < G.N ? tname(n) : G.mz[n - G.N].n;
+  const ms = Object.entries(AIRM).filter(([k, m]) => m[2](j)).map(([k, m]) => { const o = airOdds(I, k); return `<div class="tech"><div><b>${m[0]}</b> <span class="hint">${m[1]} · chega ${o.live}% · efeito ${o.ok}%</span></div><button class="mini pri" data-a="airgo" data-i="${j}" data-k="${k}">Enviar</button></div>`; }).join('');
+  modal(`<h2>✈ ${esc(tname(j))}</h2><p class="hint">${I.d} passo(s) de ${I.R}${I.red ? ' · metade final do alcance: acerta com 1 a menos no dado' : ' · alcance cheio'} · ${I.icp ? I.icp + ' interceptação(ões) no caminho (antiaéreo, base aérea ou patrulha inimiga)' : 'sem interceptação além do antiaéreo do alvo'}.</p>
+  <p class="hint">Caminho: ${I.path.length ? I.path.map(n => esc(nm(n))).join(' → ') + ' → ' : ''}${esc(tname(j))}.</p>
+  ${I.bad.length ? `<p class="warn">Passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo de passagem: ganham motivo de guerra contra você e perdem 30 de opinião. Não há outro caminho no alcance.</p>` : ''}
+  <div class="techs">${ms || '<p>Nenhuma missão cabe neste alvo.</p>'}</div><p class="hint">${Fa(me).planes} avião(ões) livre(s). <button class="mini" data-a="apat" ${Fa(me).planes && !Fa(me).pat ? '' : 'disabled'}>Patrulha (1 avião)</button></p>`, [['Fechar']]);
+}
+
 
 // ---------- turnos ----------
 // ---------- v40 (L1): líderes da partida inteira, com poderes da biblioteca LD (src/leaders.js) ----------
@@ -2099,6 +2150,7 @@ function beginTurn(f) {
   const inc = income(f); F.gold += inc.gold; F.sci += anar(f) ? 0 : inc.sci; F.pre += inc.pre; for (const x of lfx(f, 'CT')) if (G.round % x[2] === 0 && F.cards.length < 5) F.cards.push(drawCard()); govTurn(f); succession(f); figures(f); events(f);
   payUpkeep(f); produce(f); grow(f); society(f); diploTurn(f); if (real(f)) era12Turn(f); research(f);
   F.navLeft = navOf(f); F.planes = planesOf(f); sqTurn(f); // v89
+  F.pat = false; F.asup = {}; // v90
   F.pa = paOf(f); F.camp = F.recOn = F.tradeOn = F.bldOn = false;
   if (F.stab < 35) {
     let p = (35 - F.stab) / 35 * .5; if (F.ab === 'carisma') p /= 2;
@@ -2467,9 +2519,10 @@ async function aiTurn(f) {
     // aviação: castiga a maior pilha inimiga ao alcance, de preferência vizinha
     if (G.air) {
       while (F.planes > 0) {
-        const ts = airTargets(f).filter(j => real(G.own[j]) || G.own[j] === 'reb'); if (!ts.length) break;
-        const j = ts.sort((a, b) => (G.tr[b] + (G.A[b].some(i => G.own[i] === f) ? 4 : 0)) - (G.tr[a] + (G.A[a].some(i => G.own[i] === f) ? 4 : 0)))[0];
-        const r = airStrike(f, j); if (G.own[j] === G.player && !G.fast && !G.auto) { showAir(f, j, r, true); await wait(600); }
+        const ts = airTargets(f).filter(j => real(G.own[j]) || G.own[j] === 'reb'), es = ts.length ? [] : airTargets(f, 'est').filter(j => real(G.own[j]));
+        if (!ts.length && !es.length) { if (!F.pat) airPatrol(f); break; }
+        const k = ts.length ? 'bom' : 'est', j = (ts.length ? ts : es).sort((a, b) => (G.tr[b] + (G.A[b].some(i => G.own[i] === f) ? 4 : 0)) - (G.tr[a] + (G.A[a].some(i => G.own[i] === f) ? 4 : 0)))[0];
+        const r = airStrike(f, j, k); if (G.own[j] === G.player && !G.fast && !G.auto) { showAir(f, j, r, true); await wait(600); }
       }
     }
     const edge = G.diff === 2 ? 1 : 2;
@@ -3106,8 +3159,8 @@ function onTerr(i) {
     return render();
   }
   if (myTurn && G.mode === 'air') {
-    if (!airTargets(me).includes(i)) return toast(`Alvo fora do alcance (${G.air.r} territórios) ou com menos de 2 tropas.`);
-    const r = airStrike(me, i); showAir(me, i, r); if (!Fa(me).planes) G.mode = null; return render();
+    if (!airTargs(me).includes(i)) return toast(`Alvo fora do alcance (${airR()} passos, contando territórios e mares) ou sem missão que caiba.`);
+    return airCard(i);
   }
   if (myTurn && G.mode === 'rec') {
     if (!recruit(me, i)) return toast(Fa(me).gold < troopCost(me) ? 'Ouro insuficiente.' : 'Recrute na capital ou num território com ' + sName('qua') + '.');
@@ -3159,7 +3212,7 @@ function toPhase(p) {
 function modeTest(m) {
   const me = G.player;
   if (!m) return null;
-  if (m === 'air') { const t = new Set(airTargets(me)); return j => t.has(j); }
+  if (m === 'air') { const t = new Set(airTargs(me)); return j => t.has(j); }
   if (m === 'rec') return j => canRecruitAt(me, j);
   if (m === 'infl') return j => canInfl(me, j);
   if (m === 'agit') return j => real(G.own[j]) && hostile(me, j);
@@ -3343,8 +3396,8 @@ function showDice(i, j, r, ai) {
 function showAir(f, j, r, ai) {
   if (!r) return; const b = bt(); placeB(j);
   b.innerHTML = `<div class="bh">✈ ${esc(G.air.n)} de <b style="color:${lc(Fa(f).c)}">${esc(fname(f))}</b> sobre <b>${esc(tname(j))}</b> <span>${G.tr[j]}</span></div>
-  <div class="dice"><div>${dieH(r.aa, 'def' + (r.down ? '' : ' lost'))}</div><div>${r.down ? '' : dieH(r.hit, 'att' + (r.kill ? '' : ' lost'))}</div></div>
-  <p class="bm">Antiaéreo ${r.aa}${r.down ? ': avião abatido.' : ` (abate com ${G.air.aa}+). Bombardeio ${r.hit}: ${r.kill ? '1 tropa eliminada.' : `errou (precisa de ${G.air.hit}+).`}`}${ai ? '' : ` Restam ${Fa(f).planes} aviões.`}</p>${ai ? '' : '<div class="bb"><button data-a="bclose">Fechar</button></div>'}`;
+  <div class="dice"><div>${[r.aa, ...(r.ic || [])].map(x => dieH(x, 'def' + (x >= G.air.aa ? '' : ' lost'))).join('')}</div><div>${r.down || r.k === 'apo' ? '' : dieH(r.hit, 'att' + (r.kill ? '' : ' lost'))}</div></div>
+  <p class="bm">${AIRM[r.k || 'bom'][0]}. Antiaéreo ${r.aa}${r.ic && r.ic.length ? ' e interceptação ' + r.ic.join(', ') : ''}${r.down ? ': avião abatido.' : ` (abate com ${G.air.aa}+). ${r.k === 'apo' ? '' : `Ataque ${r.hit}: `}${r.kill ? r.fx + '.' : `errou (precisa de ${airHitT(r.I)}+).`}`}${ai ? '' : ` Restam ${Fa(f).planes} aviões.`}</p>${ai ? '' : '<div class="bb"><button data-a="bclose">Fechar</button></div>'}`;
 }
 function showBattlePanel(last) {
   const i = G.sel, j = G.tgt, b = bt(); placeB(j);
@@ -3690,6 +3743,7 @@ function rules() {
   <li><b>💰 Impostos</b> (ouro agora, estabilidade cai) e <b>Comércio</b> (troque recursos 2 por 1).</li>
   </ul>
   <p><b>Combate.</b> Como nos jogos clássicos de conquista: ataque e defesa rolam até 3 dados, compara-se do maior para o menor e o empate fica com a defesa. Ao vencer, você move até o número de dados da última rolagem. Fortificações, capitais, colinas, montanhas e florestas com 3+ tropas somam +1 ao maior dado da defesa; em montanha o empate é sempre da defesa, e quem ataca um pântano usa 1 dado a menos. Cada facção conquista no máximo 1 território por turno (2 com a doutrina militar).</p>
+  <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>
@@ -3972,6 +4026,8 @@ document.addEventListener('click', e => {
   else if (a === 'export') exportSave();
   else if (a === 'tech') { const e = act(G.player, 'res', el.dataset.k); if (e) toast(e); render(); techModal(); }
   else if (a === 'trd') { tradeRes(G.player, el.dataset.x, el.dataset.y); render(); tradeModal(); }
+  else if (a === 'airgo') { document.querySelector('#modal').hidden = true; const j = +el.dataset.i, r = airStrike(G.player, j, el.dataset.k); if (!r) return toast('Missão indisponível.'); showAir(G.player, j, r); if (!Fa(G.player).planes) G.mode = null; render(); }
+  else if (a === 'apat') { document.querySelector('#modal').hidden = true; toast(airPatrol(G.player)); if (!Fa(G.player).planes) G.mode = null; render(); }
   else if (a === 'air') { G.mode = G.mode === 'air' ? null : 'air'; G.card = null; if (G.mode) toast('Clique num alvo destacado ao alcance.'); render(); }
   else if (a === 'card') useCard(+el.dataset.h);
   else if (a === 'roll1') doRoll(false); else if (a === 'blitz') doRoll(true);

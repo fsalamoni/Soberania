@@ -29,7 +29,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
         await S.loop();
         const cnt = re => G.log.filter(l => re.test(l[1])).length;
         const leg = G.order.map(x => window.__sob.G.F[x]).map(F => F.tech.length).reduce((a, b) => Math.max(a, b), 0);
-        out.push([sc.id, f.id, G.round, G.why, G.winner, G.order.reduce((s, x) => s + G.F[x].nB, 0), G.order.reduce((s, x) => s + G.F[x].tech.length, 0), cnt(/ por influência/), cnt(/declara campanha/), cnt(/ usa /), cnt(/bombardeia/), leg, G.navB || 0]);
+        out.push([sc.id, f.id, G.round, G.why, G.winner, G.order.reduce((s, x) => s + G.F[x].nB, 0), G.order.reduce((s, x) => s + G.F[x].tech.length, 0), cnt(/ por influência/), cnt(/declara campanha/), cnt(/ usa /), G.airN || 0, leg, G.navB || 0]);
       } catch (e) { out.push([sc.id, f.id, 'ERRO ' + e.message + ' ' + e.stack.split('\n')[1]]); }
     }
     return out;
@@ -175,6 +175,11 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v90: chave de obra repetida apaga a obra anterior sem aviso (aconteceu com agi e aaa)
+    const keys = ['src/rules.js', 'src/geo.js', 'src/data.js', 'src/data2.js'].flatMap(f => [...fs.readFileSync(path.join(__dirname, f), 'utf8').matchAll(/^\s+(\w+): \{ pc: /gm)].map(m => m[1]));
+    const dup = keys.filter((k, n) => keys.indexOf(k) !== n);
+    ok(!dup.length, 'nenhuma obra com chave repetida' + (dup.length ? ' [' + dup.join(', ') + ']' : ''));
+  }
   { // v89: os dois modos navais (Travessias e Esquadras)
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
@@ -240,7 +245,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       const c0 = spyOdds(me, t, 'ver').caught; Fa(o).ags = [{ at: t, rdy: 0, em: 0, ok: 0 }]; if (!(spyOdds(me, t, 'ver').caught > c0)) bad.push('contraespionagem');
       document.querySelector('#modal').hidden = true; G.sel = t; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); const html = document.body.innerHTML;
       if (!/pego \d+%/.test(html)) bad.push('chance na tela');
-      if (Object.keys(SPY).length !== 18 || !STRUCT.agi || !STRUCT.cri) bad.push('missões e obras da v87');
+      if (Object.keys(SPY).length !== 18 || !STRUCT.agn || !STRUCT.cri || STRUCT.agi.n !== 'Agroindústria') bad.push('missões e obras da v87');
       const sp0 = spyDef(t); G.bld[t].push('cri'); if (spyDef(t) !== sp0 + 1) bad.push('criptografia'); G.bld[t].pop();
       spf(t).gre = G.round + 2; const pr = prodOf(t); delete G.spf[t]; if (prodOf(t) < pr * 1.5 && prodOf(t) > 1) bad.push('greve');
       fsub = 'esp'; figModal(); if (!document.querySelector('#modal [data-a=agr]')) bad.push('aba Espiões'); fsub = 'lid'; document.querySelector('#modal').hidden = true;
@@ -416,6 +421,29 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     const t = await p.evaluate(() => { const G = window.__sob.G; for (let j = 0; j < G.N; j++) if (G.own[j] === 'de' && G.tr[j] >= 2) return G.m.terr[j].n; });
     if (t) { await clickT(t); await p.waitForTimeout(200); await p.screenshot({ path: shot('ar-ataque') }); }
   }
+  { // v90: alcance em passos, cartão do alvo, apoio aéreo, patrulha e sobrevoo
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = 'uk', F = G.F[me]; if (!G.air || G.turnF !== me || G.over) return 'skip';
+      const bad = [], sv = { pl: F.planes, camp: F.camp, tr: [...G.tr], log: G.log.length, pacts: G.pacts.length, truce: new Set(G.truce), asup: F.asup, pat: F.pat };
+      try {
+        if (airR() !== 4) bad.push('alcance da era');
+        if (!airBases(me).includes(F.capI)) bad.push('capital é base');
+        F.planes = 60; const ts = airTargs(me); if (!ts.length) return 'skip';
+        const j = ts[0], I = airInfo(me, j);
+        if (!(I.d <= I.R) || I.red !== I.d > Math.ceil(I.R / 2)) bad.push('distância');
+        airCard(j); if (!/✈/.test(document.querySelector('#modal h2').textContent) || !document.querySelector('#modal [data-a=airgo]')) bad.push('cartão do alvo'); document.querySelector('#modal').hidden = true;
+        const i = G.AZ[j].find(i => G.own[i] === me);
+        if (AIRM.apo[2](j)) { let x = null; for (let k = 0; k < 40 && !(x && x.kill); k++) x = airStrike(me, j, 'apo'); if (!x || !x.kill || (F.asup || {})[j] !== G.round) bad.push('apoio aéreo'); else if (i != null) { const b1 = atkBonus(i, j); F.asup = {}; if (atkBonus(i, j) !== b1 - 1) bad.push('apoio no dado'); } }
+        F.pat = false; airPatrol(me); if (!F.pat) bad.push('patrulha');
+        const o = G.order.find(x => x !== me && real(x) && Fa(x).alive && owned(x).length && !allied(me, x)), n = o && owned(o)[0];
+        if (n != null) { G.truce.add(tk(me, o)); if (!airBan(me, n)) bad.push('sobrevoo de quem está em paz'); G.pacts.push({ k: 'pas', a: me, b: o }); if (airBan(me, n)) bad.push('acordo de passagem'); }
+        if (STRUCT.agi.n !== 'Agroindústria' || STRUCT.aaa.n !== 'Antiaéreo' || !STRUCT.agn || !STRUCT.abg) bad.push('obras com chave repetida');
+      } finally { F.planes = sv.pl; F.camp = sv.camp; G.tr = sv.tr; G.log.splice(0, G.log.length - sv.log); G.pacts.length = sv.pacts; G.truce = sv.truce; F.asup = sv.asup; F.pat = sv.pat; G.mode = null; render(); }
+      return bad.join(', ') || true;
+    });
+    if (r === 'skip') console.log('v90 pulado');
+    ok(r === true || r === 'skip', 'v90: alcance aéreo em passos, cartão do alvo, apoio aéreo, patrulha e sobrevoo' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });
@@ -493,7 +521,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player; if (G.over) return 'skip'; const a = sName('qua') === 'Quartel' && ['dps', 'btc', 'fmu', 'acn', 'hml'].every(k => STRUCT[k] && sCat(k) && sName(k)); const far = owned(me).find(i => supplyDist(me)[i] > 0); let b = true; if (far != null) { G.bld[far].push('dps'); b = supplyDist(me)[far] === 0; G.bld[far].pop(); } let c = true; for (let i = 0; i < G.N && c; i++) for (const j of G.A[i]) if (isSea(i, j) && G.own[i] !== G.own[j] && G.own[j] !== 'off' && G.own[i] !== 'off') { const d0 = defBonus(j, i); G.bld[j].push('btc'); c = defBonus(j, i) === d0 + 1 && defBonus(j, null) === defBonus(j, null); G.bld[j].pop(); break; } document.title = 'militar ' + [a, b, c]; return a && b && c; }), 'obras militares: quartel com um nome só, depósito vira base de suprimento e bateria costeira defende do mar (C-136 a C-140)');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player; if (G.over) return 'skip'; const nR = G.riv.filter((r, i) => r && G.own[i] !== 'off').length, L0 = G.lens, vis = l => { G.lens = l; window.__sob.render(); return getComputedStyle(document.querySelector('#rivers')).display !== 'none'; }, lens = !vis('own') && vis('rel') && vis('ter') && !vis('zon'); G.lens = L0; window.__sob.render(); const a = lens && (S => G.riv.every((r, i) => !r || G.own[i] === 'off' || S.has(String(i))))(new Set([...document.querySelectorAll('#rivers .rv')].map(e => e.dataset.i))) && nR > 0 && (!(RELIEF[G.sc.map] || {}).v || document.querySelectorAll('#rivers .rv').length > nR); const i = owned(me).find(i => G.riv[i] && i !== Fa(me).capI && !netOf(me).core.has(i)), cap = Fa(me).capI; let b = true; if (i != null) { G.bld[i].push('cfl'); G.bld[cap].push('cfl'); b = netOf(me).core.has(i); G.bld[i].pop(); G.bld[cap].pop(); } const dry = G.riv.findIndex(r => !r), c = STRUCT.cfl && sName('cfl') && (dry < 0 || !canQueue(G.own[dry], 'cfl', dry)); document.title = 'rios ' + [a, b, !!c, nR]; return a && b && !!c; }), 'rios: todo território com rio tem o rio desenhado, só nas lentes Relevo e Terreno, com os rios reais em todos os territórios onde há relevo, e o cais fluvial liga à rede de bens e exige rio (MC-05, C-141)');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player; if (G.over) return 'skip'; const a = ['pnt', 'tun', 'efv', 'pct'].every(k => STRUCT[k] && sName(k) && reqText(k)); const flat = G.ter.findIndex((t, i) => !'mh'.includes(t) && real(G.own[i])), hill = G.ter.findIndex((t, i) => 'mh'.includes(t) && real(G.own[i])); const b = flat < 0 || !canQueue(G.own[flat], 'tun', flat); let c = true; if (hill >= 0) { const f = G.own[hill], c0 = pCost(f, 'mer', hill); G.bld[hill].push('tun'); c = pCost(f, 'mer', hill) <= c0 && pCost(f, 'mer', hill) === pCost(f, 'mer', null); G.bld[hill].pop(); } const far = owned(me).find(i => supplyDist(me)[i] > 0); let d = true; if (far != null) { G.bld[far].push('efv'); d = supplyDist(me)[far] === 0; G.bld[far].pop(); } document.title = 'transporte ' + [a, b, c, d]; return a && b && c && d; }), 'transporte: ponte, túnel, estação e porto de contêineres existem; túnel só em relevo e tira o custo extra; estação é base de suprimento (C-142 a C-145)');
-  ok(await p.evaluate(() => { const G = window.__sob.G; if (G.over) return 'skip'; const a = ['tvg', 'rdr', 'aaa', 'mem'].every(k => STRUCT[k] && sName(k) && sCat(k) && reqText(k) != null); const j = G.tr.findIndex((t, i) => real(G.own[i]) && t >= 1), t0 = G.tr[j], d = n => { G.tr[j] = n; const v = bldDef(j); return v; }; const b0 = d(3); G.bld[j].push('tvg'); const b = d(3) === b0 + 1 && d(2) === bldDef(j) && d(2) < d(3); G.bld[j].pop(); G.tr[j] = t0; document.title = 'militar2 ' + [a, b]; return a && b; }), 'obras militares novas: torre de vigia só defende com 3 ou mais tropas (C-146 a C-149)');
+  ok(await p.evaluate(() => { const G = window.__sob.G; if (G.over) return 'skip'; const a = ['tvg', 'rdr', 'aaa', 'abg', 'mem'].every(k => STRUCT[k] && sName(k) && sCat(k) && reqText(k) != null); const j = G.tr.findIndex((t, i) => real(G.own[i]) && t >= 1), t0 = G.tr[j], d = n => { G.tr[j] = n; const v = bldDef(j); return v; }; const b0 = d(3); G.bld[j].push('tvg'); const b = d(3) === b0 + 1 && d(2) === bldDef(j) && d(2) < d(3); G.bld[j].pop(); G.tr[j] = t0; document.title = 'militar2 ' + [a, b]; return a && b; }), 'obras militares novas: torre de vigia só defende com 3 ou mais tropas (C-146 a C-149)');
   // celular
   await p.setViewportSize({ width: 390, height: 844 });
   await p.evaluate(() => window.__sob.startScenario('sengoku', 'oda', 1));

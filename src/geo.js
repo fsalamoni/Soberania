@@ -258,7 +258,7 @@ Object.assign(STRUCT, {
   mid: { pc: 6, tech: 'imp', lv: 2, y: { pre: 1 }, ic: '📰', fx: 'Jornal, rádio e TV (C-87): +1 prestígio; com Rádio +1 a mais; com Televisão +1 cultura.', n: { ant: 'Jornal', med: 'Jornal', pol: 'Jornal', mod: 'Rádio e TV', fan: 'Arauto' } },
   etd: { pc: 12, tech: 'ele', lv: 3, hp: 3, ic: '🏟', fx: 'Estádio (C-88): +3 felicidade.', n: 'Estádio' },
   pqn: { pc: 8, tech: 'ecol', near: 'mf', hp: 2, y: { gold: 1 }, ic: '🏞', fx: 'Parque nacional (C-89): +2 felicidade e +1 ouro.', n: 'Parque Nacional' },
-  agi: { pc: 12, up: 1, tech: 'rad', lv: 2, sd: 1, ic: '🕵', fx: 'Agência de inteligência (C-151): +1 agente.', n: 'Agência de inteligência' },
+  agn: { pc: 12, up: 1, tech: 'rad', lv: 2, sd: 1, ic: '🕵', fx: 'Agência de inteligência (C-151): +1 agente.', n: 'Agência de inteligência' },
   cri: { pc: 14, up: 1, tech: 'cmp', lv: 2, sd: 1, ic: '🔐', fx: 'Centro de criptografia (C-152): +1 contra espiões neste território e nos seus a até 2 passos.', n: 'Centro de criptografia' },
   plc: { pc: 8, tech: 'ideo', lv: 2, y: { stab: 1 }, sd: 2, ic: '👮', fx: 'Polícia e guarda civil (C-95): +5 de estabilidade local e +2 contra espiões.', n: 'Polícia' },
   brs: { pc: 10, tech: 'conc', lv: 3, y: { food: 3 }, ic: '🏘', fx: 'Bairro residencial (C-96): +3 comida para crescer.', n: 'Bairro Residencial' },
@@ -301,7 +301,7 @@ Object.assign(STRUCT, {
   // v70: mais obras militares (C-146 a C-149), só com campos que já existiam (def, defMin, hl, y)
   tvg: { pc: 5, up: 1, tech: 'alv', def: 1, defMin: 3, ag: .3, ic: '🗼', fx: 'Torre de vigia (C-146): +1 no maior dado de defesa com 3 ou mais tropas no território.', n: { ant: 'Torre de Vigia', med: 'Torre de Vigia', pol: 'Posto de Observação', mod: 'Posto de Observação', fan: 'Torre de Vigia' } },
   rdr: { pc: 12, up: 1, need: 'aer', tech: 'radr', def: 1, ag: .3, ic: '📡', fx: 'Estação de radar (C-147): alerta antecipado, +1 no maior dado de defesa. Exige aeródromo.', n: 'Estação de Radar' },
-  aaa: { pc: 8, up: 1, tech: 'avi', lv: 2, hl: 1, y: { stab: 1 }, ag: .3, ic: '🛡', fx: 'Abrigo antiaéreo (C-148): +1 saúde e +1 estabilidade.', n: 'Abrigo Antiaéreo' },
+  abg: { pc: 8, up: 1, tech: 'avi', lv: 2, hl: 1, y: { stab: 1 }, ag: .3, ic: '🛡', fx: 'Abrigo antiaéreo (C-148): +1 saúde e +1 estabilidade.', n: 'Abrigo Antiaéreo' },
   mem: { pc: 10, need: 'qua', tech: 'arqe', lv: 2, y: { pre: 1, stab: 1 }, ic: '🕯', fx: 'Memorial de guerra (C-149): +1 prestígio e +1 estabilidade. Exige quartel.', n: 'Memorial de Guerra' },
   // maravilhas industriais e modernas (C-210 a C-215)
   gcn: { pc: 50, ww: 1, tech: 'din', coast: 1, nav: 1, y: { gold: 3 }, ic: '🌊', fx: 'Grande Canal Marítimo (C-210): +1 travessia e +3 ouro.', n: 'Grande Canal Marítimo' },

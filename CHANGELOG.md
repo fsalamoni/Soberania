@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v90 — 28/11/2026 · Ataque aéreo por alcance e quatro missões (A-60 a A-65)
+
+- **Alcance em passos** (A-60): um passo é um território ou um mar. Alcance 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria (fantasia mantém o seu). Bases: capitais que você controla, aeródromos, bases aéreas e, com porta-aviões, os portos. Na metade final do alcance o ataque acerta com 1 a menos no dado.
+- **Sobrevoo** (A-61): o caminho evita quem está em paz com você sem aliança nem acordo de passagem. Se só houver esse caminho, o cartão avisa antes, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação.
+- **Cartão do alvo**: no modo aéreo, clicar num alvo abre um cartão com a distância, o caminho, as interceptações e cada missão com a chance de chegar e de fazer efeito. Um clique em Enviar dispara.
+- **Missões** (A-62 a A-65): Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos), Apoio aéreo (+1 no maior dado contra o alvo neste turno) e Patrulha. A IA faz bombardeio estratégico quando não há tropas a bombardear e põe em patrulha os aviões que sobram.
+- **Correção**: duas obras com chave repetida apagavam outras. A Agência de inteligência da v87 apagava a Agroindústria (C-14), e o Abrigo antiaéreo da v70 apagava o Antiaéreo (C-108). Agora são `agn` e `abg`, e um teste novo acusa chave repetida.
+- O `test3.js` conta os ataques aéreos por contador (antes contava no registro, que guarda só 80 linhas); o número "ar" não é comparável com o das versões anteriores.
+
 ## v89 — 28/11/2026 · Dois modos de guerra naval para escolher (D-20 a D-23)
 
 - **Escolha na nova partida** (D-20): a tela inicial ganha a opção "Guerra naval", com **Travessias** (padrão) e **Esquadras**. O modo vale a partida inteira e fica no salvamento.
