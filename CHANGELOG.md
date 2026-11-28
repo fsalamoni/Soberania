@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v87 — 28/11/2026 · Doze missões novas, caçada a espiões e obras de inteligência (F-50 a F-63, C-151, C-152)
+
+- **Doze missões novas** (F-50 a F-61), liberadas por tecnologia ou cívica de quem espiona: Mapear defesas, Interceptar planos (Imprensa: mostra o próximo ataque do dono), Falsificar moeda (Bancos: −10% do ouro guardado), Subornar governador (Moeda), Sabotar defesas (obras de defesa param por 2 turnos), Incitar greve (Ideologias de massa: produção pela metade por 2 turnos), Vazamento (Internet: mostra todos os agentes do dono), Destruir estrutura (Pólvora), Desacreditar líder (Imprensa: −15 de opinião de todos sobre o dono), Envenenar suprimentos (Química: −1 tropa por turno por 2 turnos), Sabotar base (Voo motorizado: aeródromo, base aérea e silo param por 2 turnos) e Ciberataque (Computação: apagão de 3 turnos nas construções com manutenção). São 18 missões no total.
+- **Caçar espiões** (F-63): o agente em casa faz uma missão de contraespionagem (3 ouro). Cada agente rival no território e nos vizinhos tem 50% de chance de ser capturado (+10% por nível do seu agente). Quem é pego perde o agente e você ganha motivo de guerra contra ele.
+- **Mais agentes** (F-62): +1 com Imprensa, além de 1 com Escrita, 1 a cada 6 cívicas e 1 por Agência de inteligência.
+- **Obras novas:** Agência de inteligência (C-151, Rádio: +1 agente, até 2) e Centro de criptografia (C-152, Computação: +1 contra espiões no território e nos seus a até 2 passos).
+- A tela mostra só as missões já liberadas e diz quantas ainda chegam. Botão apagado diz o motivo (rede, ouro ou falta de biblioteca).
+- A IA caça espiões de vez em quando e, contra quem está em guerra com ela, prefere ciberataque, destruição, greve e sabotagem.
+- Teste da v86 ampliado: 18 missões, as duas obras, a criptografia e a greve.
+
 ## v86 — 28/11/2026 · Espiões viram agentes com rede (F-40 a F-48)
 
 - **Agentes** (F-40): 1 com Escrita e mais 1 a cada 6 cívicas. Cada agente em campo custa 1 ouro por turno.

@@ -461,6 +461,9 @@ A infraestrutura faz três coisas: **liga** territórios numa rede (os bens circ
 | C-147 | Estação de radar (v70) | Radar; aeródromo |  |  | +1 defesa |
 | C-148 | Abrigo antiaéreo (v70) | Aviação; nível 2 |  |  | +1 saúde, +1 estabilidade |
 | C-149 | Memorial de guerra (v70) | Arqueologia; quartel; nível 2 |  |  | +1 prestígio, +1 estabilidade |
+| C-150 | Olaria (v84) | Argila explorada |  |  | +1 produção, +1 ouro |
+| C-151 | Agência de inteligência (v87) | Rádio; nível 2 |  |  | +1 agente (até 2) |
+| C-152 | Centro de criptografia (v87) | Computação; nível 2 |  |  | +1 contra espiões no território e nos seus a até 2 passos |
 
 ### Regras de rede e movimento
 
@@ -908,6 +911,9 @@ Cada tipo acumula pontos com as construções da zona certa. Quem chega primeiro
 | F-46 | Contraespionagem com agente (v86) | — | Agente em casa: +2 no território e nos vizinhos (`homeDef`); 15% por turno de desmontar rede rival | — |
 | F-47 | Agente virado (v86) | — | 30% dos casos de ser pego: por 5 turnos o alvo tem +3 de defesa contra você | — |
 | F-48 | Aba Espiões (v86) | — | Personagens > Espiões; bloco de espionagem na aba Fronteiras (`agHtml`) | — |
+| F-50 a F-61 | Missões novas (v87) | Tecnologia ou cívica de quem espiona (`SPY[k].t`, `SPY[k].c`, `spyReq`) | Mapear defesas, Interceptar planos, Falsificar moeda, Subornar governador, Sabotar defesas, Incitar greve, Vazamento, Destruir estrutura, Desacreditar líder, Envenenar suprimentos, Sabotar base, Ciberataque. Efeitos com prazo em `G.spf` e `spOff` (dentro de `nb`) | Rede 1 a 3 |
+| F-62 | Agente por tecnologia (v87) | Imprensa | +1 agente | — |
+| F-63 | Caçar espiões (v87) | Agente em casa | `agHunt`: 50% (+10% por nível) de capturar cada agente rival no território e vizinhos; motivo de guerra contra o dono | 3 ouro |
 
 Os agitadores do v4 viram a missão F-35, e a ação atual de influenciar neutros vira o enviado diplomático (DP-31).
 

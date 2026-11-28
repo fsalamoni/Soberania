@@ -258,6 +258,8 @@ Object.assign(STRUCT, {
   mid: { pc: 6, tech: 'imp', lv: 2, y: { pre: 1 }, ic: '📰', fx: 'Jornal, rádio e TV (C-87): +1 prestígio; com Rádio +1 a mais; com Televisão +1 cultura.', n: { ant: 'Jornal', med: 'Jornal', pol: 'Jornal', mod: 'Rádio e TV', fan: 'Arauto' } },
   etd: { pc: 12, tech: 'ele', lv: 3, hp: 3, ic: '🏟', fx: 'Estádio (C-88): +3 felicidade.', n: 'Estádio' },
   pqn: { pc: 8, tech: 'ecol', near: 'mf', hp: 2, y: { gold: 1 }, ic: '🏞', fx: 'Parque nacional (C-89): +2 felicidade e +1 ouro.', n: 'Parque Nacional' },
+  agi: { pc: 12, up: 1, tech: 'rad', lv: 2, sd: 1, ic: '🕵', fx: 'Agência de inteligência (C-151): +1 agente.', n: 'Agência de inteligência' },
+  cri: { pc: 14, up: 1, tech: 'cmp', lv: 2, sd: 1, ic: '🔐', fx: 'Centro de criptografia (C-152): +1 contra espiões neste território e nos seus a até 2 passos.', n: 'Centro de criptografia' },
   plc: { pc: 8, tech: 'ideo', lv: 2, y: { stab: 1 }, sd: 2, ic: '👮', fx: 'Polícia e guarda civil (C-95): +5 de estabilidade local e +2 contra espiões.', n: 'Polícia' },
   brs: { pc: 10, tech: 'conc', lv: 3, y: { food: 3 }, ic: '🏘', fx: 'Bairro residencial (C-96): +3 comida para crescer.', n: 'Bairro Residencial' },
   // militar

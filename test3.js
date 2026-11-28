@@ -193,6 +193,9 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       const c0 = spyOdds(me, t, 'ver').caught; Fa(o).ags = [{ at: t, rdy: 0, em: 0, ok: 0 }]; if (!(spyOdds(me, t, 'ver').caught > c0)) bad.push('contraespionagem');
       document.querySelector('#modal').hidden = true; G.sel = t; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); const html = document.body.innerHTML;
       if (!/pego \d+%/.test(html)) bad.push('chance na tela');
+      if (Object.keys(SPY).length !== 18 || !STRUCT.agi || !STRUCT.cri) bad.push('missões e obras da v87');
+      const sp0 = spyDef(t); G.bld[t].push('cri'); if (spyDef(t) !== sp0 + 1) bad.push('criptografia'); G.bld[t].pop();
+      spf(t).gre = G.round + 2; const pr = prodOf(t); delete G.spf[t]; if (prodOf(t) < pr * 1.5 && prodOf(t) > 1) bad.push('greve');
       fsub = 'esp'; figModal(); if (!document.querySelector('#modal [data-a=agr]')) bad.push('aba Espiões'); fsub = 'lid'; document.querySelector('#modal').hidden = true;
       const S = JSON.parse(snap); F.ags = S.ags || undefined; Fa(o).ags = S.oags || undefined; F.tech = S.tech; F.gold = S.gold; G.round = r0; G.sel = null; render();
       return bad.length ? bad.join(', ') : true;
