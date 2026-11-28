@@ -175,6 +175,23 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v88: mares (zonas marítimas com nome) em todo mapa, lente Mares e litoral no painel
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G; if (G.busy || G.over) return 'skip';
+      const bad = [], Z = G.mz;
+      if (Z.length < 3) bad.push('só ' + Z.length + ' mares');
+      Z.forEach((z, k) => { if (!z.n || z.a.some(j => !Z[j] || !Z[j].a.includes(k))) bad.push('vizinhança de ' + z.n); if (z.t.some(i => !(i >= 0 && i < G.N))) bad.push('costa inválida em ' + z.n); });
+      const co = [...Array(G.N).keys()].filter(i => G.own[i] !== 'off' && coastal(i)), sem = co.filter(i => !G.zc[i].length);
+      if (sem.length > co.length * .2) bad.push(sem.length + ' de ' + co.length + ' litorais sem mar');
+      const l0 = G.lens; G.lens = 'mar'; render(); const sz = document.querySelector('#seaz');
+      if (!sz || sz.hasAttribute('hidden') || sz.querySelectorAll('text').length !== Z.length) bad.push('lente Mares');
+      G.lens = l0; render(); if (!document.querySelector('#seaz').hasAttribute('hidden')) bad.push('nomes fora da lente');
+      const i = co.find(i => G.zc[i].length && (!G.seen || G.seen.has(i)));
+      if (i != null) { G.sel = i; G.tab = 'reg'; G.rsub = 'det'; sideOpen(); render(); if (!document.body.innerHTML.includes('litoral: ' + G.mz[G.zc[i][0]].n.replace(/&/g, '&amp;'))) bad.push('painel sem o mar'); G.sel = null; G.rsub = 'fro'; render(); }
+      return bad.length ? bad.join(', ') : true;
+    });
+    ok(r === true || r === 'skip', 'v88: mares com nome, vizinhança simétrica, lente Mares e litoral no painel' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   { // v86: agentes com rede, chances antes do clique e contraespionagem
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';

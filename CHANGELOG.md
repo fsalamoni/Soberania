@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## v88 — 28/11/2026 · Mares com nome em todos os mapas (M-27, M-28)
+
+- **Mares** (M-27): a água de cada um dos 11 mapas está dividida em zonas marítimas com nome (de 4 no Brasil de 1835 a 23 no mapa-múndi), como Canal da Mancha, Mar Báltico, Mar Interior de Seto ou Estreito do Farol. A divisão anda pela água a partir de pontos com nome (`maps/zonas-sementes.json`), por isso um mar não atravessa penínsulas. Cada território com costa pertence a um ou mais mares.
+- **Vizinhança entre mares** (M-28): mares que se tocam ficam ligados. No mapa-múndi o Pacífico liga as duas bordas. É a base das frotas da v89.
+- **Mundo gerado**: os mares nascem junto com o mundo, a partir das células de mar, com nomes originais (Mar das Gaivotas, Estreito dos Corsários…). O resto do mundo da mesma semente não muda.
+- **Lente Mares**: nova lente do mapa com o nome de cada mar e o litoral pintado (costa em um mar ou em dois ou mais). No painel do território, em Detalhes, o litoral diz em quais mares ele está.
+- Ferramenta `maps/zonas.js` (Chromium) gera os mares e grava em `maps.json`; precisa rodar de novo se o mapa for refeito.
+- Teste novo (v88): mares em todo cenário, vizinhança simétrica, litorais com mar, lente e painel.
+
 ## v87 — 28/11/2026 · Doze missões novas, caçada a espiões e obras de inteligência (F-50 a F-63, C-151, C-152)
 
 - **Doze missões novas** (F-50 a F-61), liberadas por tecnologia ou cívica de quem espiona: Mapear defesas, Interceptar planos (Imprensa: mostra o próximo ataque do dono), Falsificar moeda (Bancos: −10% do ouro guardado), Subornar governador (Moeda), Sabotar defesas (obras de defesa param por 2 turnos), Incitar greve (Ideologias de massa: produção pela metade por 2 turnos), Vazamento (Internet: mostra todos os agentes do dono), Destruir estrutura (Pólvora), Desacreditar líder (Imprensa: −15 de opinião de todos sobre o dono), Envenenar suprimentos (Química: −1 tropa por turno por 2 turnos), Sabotar base (Voo motorizado: aeródromo, base aérea e silo param por 2 turnos) e Ciberataque (Computação: apagão de 3 turnos nas construções com manutenção). São 18 missões no total.

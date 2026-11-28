@@ -37,6 +37,8 @@ function newGame(sc, player, diff, len) {
   g.A = Array.from({ length: N }, () => []);
   for (const [a, b] of m.adj) { g.A[a].push(b); g.A[b].push(a); }
   g.seaK = new Set(m.sea.map(([a, b]) => a * 1e4 + b).concat(m.sea.map(([a, b]) => b * 1e4 + a)));
+  // v88: mares (zonas marítimas com nome, maps/zonas.js); g.zc[i] = mares em que o território i tem costa
+  g.mz = m.zones || []; g.zc = Array.from({ length: N }, () => []); g.mz.forEach((z, k) => z.t.forEach(i => g.zc[i].push(k)));
   g.regT = m.regions.map((_, r) => m.terr.map((t, i) => t.r === r ? i : -1).filter(i => i >= 0));
   for (const [n, v] of Object.entries(sc.neuT || {})) g.tr[need(n)] = v;
   expand(m, sc.off || []).forEach(n => { const i = need(n); g.own[i] = 'off'; g.tr[i] = 0; });
@@ -91,6 +93,7 @@ const owned = f => { const o = []; for (let i = 0; i < G.N; i++) if (G.own[i] ==
 const allied = (a, b) => a === b || (!!Fa(a).team && Fa(a).team === Fa(b).team) || (!!G.ally && G.ally.has(tk(a, b)));
 const peace = (a, b) => allied(a, b) || G.truce.has(tk(a, b));
 const isSea = (i, j) => G.seaK.has(i * 1e4 + j);
+const maresOf = i => G.zc[i].map(k => G.mz[k].n); // v88
 const power = f => owned(f).reduce((s, i) => s + G.tr[i], 0);
 const hostile = (f, i) => { const o = G.own[i]; return o !== f && o !== 'off' && !peace(f, o); };
 const seaOk = (f, i, j) => !isSea(i, j) || G.seaUsed.has(tk(i, j)) || Fa(f).navLeft > 0;
@@ -1022,6 +1025,7 @@ function vicModal() {
 }
 // ---------- parte 14: modo Civilização, gerador de mundo (MC-01 a MC-08, MC-14 a MC-16) ----------
 // tudo sai de uma semente: o mesmo código gera o mesmo mundo
+const CIV_SEAS = ['Mar das Gaivotas', 'Mar Esmeralda', 'Mar dos Ventos', 'Baía Serena', 'Mar de Âmbar', 'Mar das Tormentas', 'Mar Profundo', 'Mar de Cobalto', 'Estreito dos Corsários', 'Mar das Brumas', 'Mar do Poente', 'Mar das Correntes', 'Golfo de Prata', 'Mar das Baleias', 'Mar Turquesa', 'Mar dos Recifes', 'Mar de Coral', 'Mar Sombrio', 'Golfo das Âncoras', 'Mar do Nascente', 'Mar das Ilhas', 'Mar de Vidro', 'Mar dos Faróis', 'Mar Bravio']; // v88
 const CIV_SIZE = { p: { n: 'Pequeno', t: 40, f: 4 }, m: { n: 'Médio', t: 70, f: 6 }, g: { n: 'Grande', t: 110, f: 8 }, e: { n: 'Enorme', t: 160, f: 10 } };
 const CIV_TYPE = { cont: 'Continentes', pan: 'Pangeia', arq: 'Arquipélago', mar: 'Mar interior' };
 const CIV_START = { ant: 'Antiguidade', med: 'Idade Média', pol: 'Idade Moderna' };
@@ -1106,7 +1110,14 @@ function civMap(o) {
     if (R() < .7) dep.push(pool[Math.floor(R() * pool.length)]); if (R() < .25) { const d = pool[Math.floor(R() * pool.length)]; if (!dep.includes(d)) dep.push(d); }
     geo[terr[a].n] = t + (riv ? 'r' : '') + (dep.length ? ' ' + dep.join(',') : '');
   });
-  return { m: { w, h, regions, terr, adj, sea, credit: `Mundo gerado · semente ${o.seed}` }, geo, ter, nbL, coast, R };
+  // v88: mares do mundo gerado. As células de mar se juntam em zonas de umas 12 células: a semente de cada zona é a
+  // célula de mar mais longe das já escolhidas e a zona cresce pela água. Sem sorteio (não muda o resto do mundo).
+  const seaC = cells.map((_, i) => i).filter(i => !land.has(i)), K = Math.max(3, Math.round(seaC.length / 12)), zs = [], dz = new Map(seaC.map(i => [i, 1e9]));
+  for (let k = 0; k < K && seaC.length; k++) { let b = -1, bd = -1; for (const i of seaC) if (dz.get(i) > bd) { bd = dz.get(i); b = i; } if (k && bd < 2 * sp) break; zs.push(b); for (const i of seaC) dz.set(i, Math.min(dz.get(i), Math.hypot(pts[i][0] - pts[b][0], pts[i][1] - pts[b][1]))); }
+  const zc = new Map(zs.map((c, z) => [c, z])), zq = [...zs];
+  for (let k = 0; k < zq.length; k++) for (const d of nbr[zq[k]]) if (!land.has(d) && !zc.has(d)) { zc.set(d, zc.get(zq[k])); zq.push(d); }
+  const zones = zs.map((c, z) => { const t = new Set(), a = new Set(); for (const [s, v] of zc) if (v === z) for (const d of nbr[s]) { if (ix.has(d)) t.add(ix.get(d)); else if (zc.has(d) && zc.get(d) !== z) a.add(zc.get(d)); } return { n: CIV_SEAS[(z + o.seed) % CIV_SEAS.length] + (z >= CIV_SEAS.length ? ' ' + (Math.floor(z / CIV_SEAS.length) + 1) : ''), x: Math.round(pts[c][0]), y: Math.round(pts[c][1]), t: [...t].sort((p, q) => p - q), a: [...a].sort((p, q) => p - q) }; });
+  return { m: { w, h, regions, terr, adj, sea, zones, credit: `Mundo gerado · semente ${o.seed}` }, geo, ter, nbL, coast, R };
 }
 // MC-10, MC-14 a MC-16: facções geradas, tribos, ruínas e maravilhas naturais
 const CIV_C = ['#c8443a', '#3f6fd1', '#d6b33a', '#3f9a6b', '#8a6bbf', '#c86f3a', '#5fae9a', '#b8892f', '#d16aa0', '#7f95a3'];
@@ -2668,6 +2679,7 @@ function buildMap() {
   h += '<g>' + m.terr.map((t, i) => `<path d="${t.d}" data-i="${i}" class="t"><title>${esc(t.n)}</title></path>`).join('') + '</g><g id="rivers"></g>' + (RL ? `<image id="relS" href="${RL.s}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/>` : '') + '<g id="rib"></g><g id="brd"></g>';
   const sl = seaEnds(m);
   h += '<g class="sealinks">' + m.sea.map(([a, b, w], k) => { const A = m.terr[a], C = m.terr[b], tt = `<title>Travessia por mar: ${esc(A.n)} e ${esc(C.n)}</title>`; if (!w) { const [x1, y1, x2, y2] = sl[k]; return `<g data-k="${k}">${tt}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="2.2"/><circle cx="${x2}" cy="${y2}" r="2.2"/></g>`; } const [L, R] = A.x < C.x ? [A, C] : [C, A]; return `<g data-k="${k}">${tt}<line x1="${L.x}" y1="${L.y}" x2="0" y2="${L.y}"/><line x1="${R.x}" y1="${R.y}" x2="${m.w}" y2="${R.y}"/></g>`; }).join('') + '</g>';
+  h += '<g id="seaz" hidden>' + (m.zones || []).map((z, k) => `<text x="${z.x}" y="${z.y}" data-k="${k}"><title>${esc(z.n)}: costa de ${z.t.length} território(s)</title>${esc(z.n)}</text>`).join('') + '</g>';
   h += '<g id="roads"></g><g id="hl"></g><g id="badges">' + m.terr.map((t, i) => `<g class="b" data-i="${i}"><g class="sv"></g><circle class="cap" r="14" hidden/><circle class="bc" r="10"/><text class="bn" y="4">0</text><text class="ic" x="13" y="-8"></text><g class="pl"><text class="nm" y="23">${esc(t.n)}</text><text class="lvn" y="32.5"></text></g></g>`).join('') + '</g>';
   svg.innerHTML = h; brdKey = ''; ribOn = false;
   P = [...svg.querySelectorAll('path.t')]; B = [...svg.querySelectorAll('g.b')]; NM = null;
@@ -2965,12 +2977,13 @@ function renderMap() {
   civSee(); if (G.seen) svg.querySelectorAll('.sealinks > g').forEach(l => { const s = G.m.sea[+l.dataset.k]; l.style.display = s && G.seen.has(s[0]) && G.seen.has(s[1]) ? '' : 'none'; });
   const net = G.lens === 'net' ? netOf(G.player) : null;
   drawBorders(); ribbons();
-  { const rv = $('#rivers'); if (rv) rv.style.display = G.lens === 'rel' || G.lens === 'ter' ? '' : 'none'; } // v69: rios só nas lentes de relevo e terreno
+  { const rv = $('#rivers'); if (rv) rv.style.display = G.lens === 'rel' || G.lens === 'ter' ? '' : 'none'; }
+  { const sz = $('#seaz'); if (sz) { sz.toggleAttribute('hidden', G.lens !== 'mar'); sz.querySelectorAll('text').forEach(t => t.style.display = !G.seen || G.mz[+t.dataset.k].t.some(i => G.seen.has(i)) ? '' : 'none'); } } // v88 // v69: rios só nas lentes de relevo e terreno
   const hasRL = !!$('#relc'), own = (G.lens || 'own') === 'own', relOn = hasRL && (G.lens === 'rel' || own); if (hasRL) { $('#relc').style.display = relOn ? '' : 'none'; $('#relS').style.display = relOn ? 'none' : ''; } // v75 (UI-40): na lente Dono o relevo colorido fica à mostra sob a cor da facção
   for (let i = 0; i < G.N; i++) {
     const o = G.own[i], F = Fa(o);
     const L = o === 'off' ? 'own' : G.lens || 'own', z = zonesAt(i)[0];
-    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
+    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'mar' ? (G.zc[i].length > 1 ? '#3f7fb8' : G.zc[i].length ? '#2f5f8a' : '#2a323d') : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
     const fog = !!G.seen && !G.seen.has(i); if (fog) P[i].setAttribute('fill', '#161b22'); // MC-11
     const tint = hasRL && L === 'own' && o !== 'off' && !fog; P[i].setAttribute('fill-opacity', tint ? (o === 'neu' ? .16 : o === 'reb' ? .5 : .36) : 1); P[i].classList.toggle('tint', tint);
     P[i].setAttribute('stroke', (L === 'rel' || tint) && !fog ? (hasRL ? '#0000' : TERR[G.ter[i]].c) : P[i].getAttribute('fill')); // fecha as frestas entre partes do mesmo território
@@ -3014,6 +3027,7 @@ function legend(net) {
   let h = '';
   if (L === 'ter') h = [...new Set(vis.map(i => G.ter[i]))].map(k => it(TERR[k].c, TERR[k].ic + ' ' + TERR[k].n)).join('');
   else if (L === 'zon') { const zs = [...new Set(vis.flatMap(i => zonesAt(i).map(k => STRUCT[k].z)))]; h = zs.length ? zs.map(z => it(ZC[z], ZONE[z])).join('') : '<span>Nenhuma zona construída ainda: obras como fazendas, minas e mercados criam zonas.</span>'; }
+  else if (L === 'mar') h = it('#3f7fb8', 'Costa em 2+ mares') + it('#2f5f8a', 'Costa em 1 mar') + it('#2a323d', 'Sem costa') + '<span>Nomes: os mares do mapa</span>';
   else if (L === 'res') h = it('#6d4f86', 'Tem luxo') + it('#4f5d6e', 'Só jazidas comuns') + it('#2a323d', 'Sem jazidas') + '<span>Ícones: jazidas do território</span>';
   else if (L === 'net') h = it('#c9a227', 'Núcleo da sua rede') + it('#7d6a2a', 'Ligado à rede') + it('#5b3a34', 'Seu, fora da rede') + it('#2a323d', 'Outros');
   el.hidden = !h; el.innerHTML = h ? '<b>' + $('#lens button.on').textContent + '</b>' + h : '';
@@ -3512,7 +3526,7 @@ function renderSide() {
     if (csOf(i)) { const c = G.cs[i], s = suz(i); fro += `<p class="hint">Cidade-estado ${CS[c.t][0]} (${CS[c.t][1]} ao suserano) · suserano ${s ? esc(fname(s)) : 'nenhum'} · sua influência ${c.inf[me] || 0} · missão: ${MIS[c.mis]}</p>${my ? `<button class="mini" data-a="env" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 2 ? '' : 'disabled'}>Enviado (2💰)</button>` : ''}`; }
     if (o !== 'off') {
       const T = TERR[G.ter[i]], isl = G.A[i].length && G.A[i].every(j => isSea(i, j)), wk = worked(i);
-      det += `<p class="hint">${T.ic} ${T.n}${G.riv[i] ? ' · rio' : ''}${coastal(i) ? ' · litoral' : ''}${isl ? ' · ilha' : ''} · <b>${pName(i)}</b>${real(o) ? ` · zonas ${zonesAt(i).length}/${G.lv[i]}` : ''}${o === me ? (n => n.core.has(i) ? ' · na rede' : n.linked.has(i) ? ' · ligado por trilha' : ' · fora da rede de bens')(netOf(me)) : ''}${road(i) ? ' · ' + sName(road(i) > 1 ? 'pav' : 'est').toLowerCase() : ''}</p>
+      det += `<p class="hint">${T.ic} ${T.n}${G.riv[i] ? ' · rio' : ''}${G.zc[i].length ? ' · litoral: ' + esc(maresOf(i).join(', ')) : coastal(i) ? ' · litoral' : ''}${isl ? ' · ilha' : ''} · <b>${pName(i)}</b>${real(o) ? ` · zonas ${zonesAt(i).length}/${G.lv[i]}` : ''}${o === me ? (n => n.core.has(i) ? ' · na rede' : n.linked.has(i) ? ' · ligado por trilha' : ' · fora da rede de bens')(netOf(me)) : ''}${road(i) ? ' · ' + sName(road(i) > 1 ? 'pav' : 'est').toLowerCase() : ''}</p>
         <p class="hint">Jazidas: ${depSeen(i).length ? depSeen(i).map(d => DEP[d].ic + ' ' + esc(DEP[d].n) + (wk.includes(d) ? ' ✓' : '')).join(', ') : 'nenhuma conhecida'}${depSeen(i).length > wk.length && real(o) ? ' (✓ = explorada; as outras pedem a zona certa)' : ''}</p>${depSeen(i).filter(d => DEP[d].fx).map(d => `<p class="hint">${DEP[d].ic} ${esc(DEP[d].n)}: ${esc(DEP[d].fx)}</p>`).join('')}`;
       if (real(o)) { const cd = capDist(o)[i], ts = tStab(i, cd), hs = health(i); det += `<p class="hint">Saúde ${hs}${hs < 0 ? ' (risco de epidemia)' : ''} · estabilidade local ${ts}${ts < 10 ? ' (pode se separar)' : ts < 30 ? ' (rende metade)' : ''} · corrupção ${Math.round(100 * corrupt(i, cd))}% · cultura ${G.cul[i] === o ? 'própria' : esc(fname(G.cul[i]) || 'local') + ` (assimila ${G.asm[i]}/8)`}</p>`; }
       
@@ -3606,6 +3620,7 @@ function rules() {
   <p><b>Governo, políticas e cívicas.</b> A cultura 🎭 compra cívicas. Cada cívica libera governos e políticas. O governo dá um bônus fixo e define quantas políticas de cada tipo (militar, econômica, civil, religiosa) cabem; trocar de governo traz 2 turnos de anarquia. A tela mostra, para cada governo liberado, quanto mudaria por turno no seu império.</p>
   <p><b>Fé.</b> Com Misticismo e 10 de cultura você escolhe um panteão, que vale a partida toda. Com templo, mosteiro e 30 de cultura você funda uma fé com dois princípios: um de fundador, que vale para você, e um de seguidor, que vale em todo território que seguir a fé. A fé se espalha sozinha pelos vizinhos e pelas rotas.</p>
   <p><b>Governadores.</b> Você tem 1 governador e ganha mais 1 a cada 4 cívicas. São seis tipos: obras, estabilidade, ouro, defesa, corrupção e saber. Depois de ${GOVR_XP} turnos no mesmo posto ele vira veterano e o efeito cresce; trocar o tipo recomeça a contagem.</p>
+  <p><b>Mares.</b> A água de cada mapa é dividida em mares com nome. Um território com costa pertence a um ou mais mares, e a lente Mares mostra os nomes e o litoral. Os mares são a base das frotas.</p>
   <p><b>Espiões.</b> Com Escrita você ganha 1 agente, e mais 1 a cada 6 cívicas. Envie o agente a um território rival pela aba Fronteiras: ele leva de 1 a 3 turnos para se instalar e monta uma rede que cresce até 3 pontos. Cada missão pede rede mínima e mostra antes a chance de sucesso e a de ser pego. Um agente em casa protege o território e os vizinhos.</p>
   <p><b>Eventos.</b> A partir da 3ª rodada, cada turno tem uma chance pequena de evento. Vários pedem uma escolha entre duas saídas, com o efeito escrito. Os desastres dizem qual obra os teria evitado: hospital ou saneamento contra epidemia, aqueduto contra incêndio, represa contra enchente, celeiro ou poço contra seca, banco contra crise bancária.</p>
   <p><b>Rivais com agenda.</b> Cada líder rival valoriza uma coisa (paz, ciência, comércio, fé, palavra cumprida) ou teme outra (exércitos grandes, impérios em expansão). A agenda aparece com 🎯 na lista de facções e entra na opinião dele sobre você.</p>
@@ -3733,7 +3748,7 @@ const TUT = [
   ['#top', 'Barra da partida', 'Aqui ficam o cenário e o ano, a rodada atual e o total de rodadas, e de quem é a vez. Nos botões: IA rápida (acelera os turnos rivais), os atalhos de teclado (no computador), este Tutorial, as Regras completas, Salvar e o Menu para sair.'],
   ['#map', 'O mapa', 'Cada área é um território. A cor mostra o dono; cinza é terra neutra, sem facção. Arraste para mover o mapa e use a roda do mouse ou a pinça dos dedos para aproximar. Clique num território para abrir a ficha dele no painel ao lado.', tutFit],
   [() => `#badges .b[data-i="${Fa(G.player).capI}"]`, 'O marcador de um território', 'O número é a quantidade de tropas. O anel dourado marca uma capital: perder a sua enfraquece muito o império. Embaixo vem o nome e, de Vila em diante, o porte (Vila, Cidade, Metrópole). Ao aproximar o mapa, a cidade aparece desenhada, com as obras que você construiu.', tutFit],
-  ['#lens', 'Lentes do mapa', 'Trocam o que o mapa mostra. Dono: quem controla cada território. Relevo: o terreno desenhado, com as fronteiras em faixa. Terreno: planície, montanha, floresta, que mudam a defesa e o que dá para construir. Zonas: o que cada território produz. Recursos: jazidas e bens. Rede: quais territórios estão ligados à sua capital por estrada e porto.'],
+  ['#lens', 'Lentes do mapa', 'Trocam o que o mapa mostra. Dono: quem controla cada território. Relevo: o terreno desenhado, com as fronteiras em faixa. Terreno: planície, montanha, floresta, que mudam a defesa e o que dá para construir. Zonas: o que cada território produz. Recursos: jazidas e bens. Rede: quais territórios estão ligados à sua capital por estrada e porto. Mares: o nome de cada zona marítima e o litoral de cada uma.'],
   ['#zoom', 'Zoom', 'Aproximar, afastar e voltar ao mapa inteiro. De longe você vê cores, tropas e nomes; de perto, cidades, obras e caminhos.'],
   ['#actbar', 'O seu turno, passo a passo', 'O turno é livre: obras, pesquisa, governo, diplomacia e comércio podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 Distribuir os reforços, 2 Atacar, 3 Remanejar. Atacar e remanejar são opcionais; distribuir é obrigatório para encerrar o turno. Tocar numa etapa abre os detalhes dela no painel. ', tutTab('imp')],
   ['#phase', 'Etapa 1: Reforços', 'No começo do turno você recebe tropas novas. A conta aparece aqui: o porte dos seus territórios, as regiões completas, as capitais e os quartéis. Clique nos seus territórios no mapa para posicionar uma tropa por clique; com um território seu selecionado, a barra oferece pôr todas nele de uma vez. Reforce as fronteiras ameaçadas antes de pensar em atacar.', tutTab('imp')],

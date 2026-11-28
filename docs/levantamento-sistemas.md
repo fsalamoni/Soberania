@@ -98,6 +98,8 @@ Cada território passa a ter um terreno principal, até dois traços geográfico
 | M-24 | Passo de montanha | Defesa dobrada no maior dado contra quem vem de fora | Fortaleza de passo |
 | M-25 | Estreito ou canal | Controla uma travessia marítima | Canal (Suez, Panamá), pedágio |
 | M-26 | Ilha | Só se chega pelo mar ou pelo ar | Bases navais |
+| M-27 | Mar (zona marítima com nome) | Cada mapa divide a água em mares com nome; um território com costa pertence a um ou mais mares (v88) | Esquadras, bloqueio, desembarque (v89) |
+| M-28 | Vizinhança entre mares | Mares que se tocam formam o caminho das frotas; no mapa-múndi o Pacífico liga as duas bordas (v88) | Rotas navais, estreitos |
 
 ### Jazidas
 
