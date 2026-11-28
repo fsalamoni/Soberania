@@ -332,11 +332,12 @@ CIVIC.push(
   { k: 'c_dma', e: 1, cost: 24, req: ['c_est'], n: 'Direito marítimo' },
   { k: 'c_suf', e: 3, cost: 54, req: ['c_ilu'], n: 'Sufrágio' },
   { k: 'c_amb', e: 5, cost: 84, req: ['c_ide'], n: 'Ambientalismo' },
+  { k: 'c_ope', e: 3, cost: 56, req: ['c_nac'], n: 'Movimento operário' }, // v85: G-106
 );
 CIVIC.forEach(c => { CK[c.k] = c; });
 Object.assign(GOV, {
-  ppu: { n: 'Regime de partido único', c: 'c_ide', s: { mil: 3, eco: 2 }, fx: '+25% de produção e sem cansaço de guerra; −15% de saber e −50% de prestígio.' },
-  pce: { n: 'Planejamento central', c: 'c_ide', s: { eco: 2, mil: 2, civ: 1 }, fx: 'construções industriais 25% mais baratas; −50% do ouro das rotas com outras facções.' },
+  ppu: { n: 'Nacionalismo', c: 'c_ide', s: { mil: 3, eco: 2 }, fx: '+25% de produção e sem cansaço de guerra; −15% de saber e −50% de prestígio.' },
+  pce: { n: 'Comunismo', c: 'c_ide', s: { eco: 2, mil: 2, civ: 1 }, fx: 'construções industriais 25% mais baratas; −50% do ouro das rotas com outras facções.' },
   tcn: { n: 'Tecnocracia corporativa', c: 'c_glo', s: { eco: 4, civ: 1 }, fx: '+1 ouro por rota e por filial; sem bens de consumo na rede, −3 de felicidade.' },
 });
 POL.tar = { n: 'Tarifas', t: 'eco', c: 'c_nac', fx: '+1 ouro por rota com outra facção; −5 de relação com os parceiros.' };
@@ -347,8 +348,19 @@ Object.assign(GOV, {
   imp: { n: 'Império', c: 'c_vas', s: { mil: 2, eco: 1, rel: 1 }, fx: 'corrupção por distância pela metade; −1 ouro por turno a cada 5 territórios.' },
   mcn: { n: 'Monarquia constitucional', c: 'c_suf', s: { mil: 1, eco: 2, civ: 1, rel: 1 }, fx: '+2 de estabilidade por turno e +15% de ouro.' },
 });
+// v85 (G-107 a G-111): cinco governos do século XX
+Object.assign(GOV, {
+  jun: { n: 'Junta militar', c: 'c_nac', s: { mil: 4, eco: 1 }, fx: '+2 tropas nos reforços e tropas 1 ouro mais baratas; −1 de estabilidade por turno e −10% de ouro.' },
+  soc: { n: 'Socialismo', c: 'c_ope', s: { mil: 1, eco: 2, civ: 2 }, fx: '+2 de felicidade e +10% de saber; −10% de ouro.' },
+  fun: { n: 'Fundamentalismo religioso', c: 'c_ide', s: { mil: 2, civ: 1, rel: 2 }, fx: '+2 de estabilidade por turno e +1 prestígio por templo; −25% de saber.' },
+  sdm: { n: 'Social-democracia', c: 'c_ide', s: { mil: 1, eco: 2, civ: 2 }, fx: '+10% de ouro e de saber e +1 de felicidade; cansaço de guerra dobrado.' },
+  ddi: { n: 'Democracia direta', c: 'c_glo', s: { eco: 1, civ: 3, rel: 1 }, fx: '+20% de saber e +3 de felicidade; plebiscito a cada 10 turnos: com o povo infeliz, perde as políticas.' },
+});
+// v85 (G-118): blocos ideológicos. Mesmo bloco aproxima, blocos rivais afastam
+const BLOC = { pce: 'v', soc: 'v', ppu: 'n', jun: 'n', fun: 'n', dem: 'l', mcn: 'l', sdm: 'l', ddi: 'l', tcn: 'l' };
+const BLOCN = { v: 'bloco socialista', n: 'bloco nacionalista', l: 'bloco liberal' };
 // ordem de preferência da IA, do mais simples ao mais avançado
-const GOV_RANK = ['tri', 'oli', 'mon', 'rep', 'teo', 'feu', 'imp', 'rme', 'mcn', 'abs', 'dem', 'ppu', 'pce', 'tcn'];
+const GOV_RANK = ['tri', 'oli', 'mon', 'rep', 'teo', 'feu', 'imp', 'rme', 'mcn', 'abs', 'dem', 'jun', 'soc', 'ppu', 'sdm', 'fun', 'pce', 'tcn', 'ddi'];
 Object.assign(POL, {
   obr: { n: 'Obras públicas', t: 'eco', c: 'c_est', fx: 'construções 15% mais baratas (menos maravilhas); −2 ouro por turno.' },
   our: { n: 'Padrão ouro', t: 'eco', c: 'c_mer', fx: '+10% de ouro; −1 felicidade.' },
@@ -359,6 +371,13 @@ Object.assign(POL, {
   inq: { n: 'Inquisição', t: 'rel', c: 'c_teo', fx: 'outras fés não tomam o lugar da fé nos seus territórios e +1 de estabilidade por turno; −10% de saber.' },
   agr: { n: 'Reforma agrária', t: 'civ', c: 'c_cid', fx: '+1 comida por fazenda, lavoura ou arrozal; −1 prestígio por turno.' },
   cen: { n: 'Censo', t: 'civ', c: 'c_cid', fx: 'corrupção 25% menor.' },
+  // v85 (G-112 a G-117)
+  col: { n: 'Coletivização', t: 'eco', c: 'c_ope', fx: '+1 produção por fazenda, lavoura ou arrozal; −1 de felicidade.' },
+  bes: { n: 'Bem-estar social', t: 'civ', c: 'c_ope', fx: '+3 de felicidade; −1 ouro a cada 3 territórios.' },
+  cul: { n: 'Culto ao líder', t: 'civ', c: 'c_ide', fx: '+2 de estabilidade por turno; −5 de relação com todos.' },
+  lrl: { n: 'Lei religiosa', t: 'rel', c: 'c_ide', fx: '+1 de felicidade e +1 prestígio a cada 2 templos; −15% de saber.' },
+  sin: { n: 'Serviço de inteligência', t: 'mil', c: 'c_nac', fx: 'espiões rivais são pegos mais vezes nos seus territórios (+2 de defesa) e os seus correm menos risco (−1).' },
+  mob: { n: 'Mobilização total', t: 'mil', c: 'c_ide', fx: '+50% de reforços; −2 de felicidade e −10% de ouro.' },
 });
 Object.assign(PANT, {
   mtn: { n: 'Vigias da montanha', fx: '+1 produção em colinas e montanhas.' },

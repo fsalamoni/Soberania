@@ -175,6 +175,29 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v85: governos do século XX, políticas novas e blocos ideológicos
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
+      const bad = [], o = G.order.find(x => x !== me && real(x) && Fa(x).alive && owned(x).length); if (!o) return 'skip'; const op = Fa(o).pol;
+      if (GOV.ppu.n !== 'Nacionalismo' || GOV.pce.n !== 'Comunismo') bad.push('nomes');
+      for (const k of ['jun', 'soc', 'fun', 'sdm', 'ddi']) if (!GOV[k] || !CK[GOV[k].c]) bad.push('governo ' + k);
+      for (const k of ['col', 'bes', 'cul', 'lrl', 'sin', 'mob']) if (!POL[k]) bad.push('política ' + k);
+      const g0 = F.gov, p0 = F.pol; F.pol = [];
+      F.gov = 'mon'; const h = hap(me), rf = reinfOf(me).r, tc = troopCost(me);
+      F.gov = 'soc'; if (hap(me) !== h + 2) bad.push('socialismo felicidade');
+      F.gov = 'ddi'; if (hap(me) !== h + 3) bad.push('democracia direta');
+      F.gov = 'jun'; if (reinfOf(me).r < rf + 1) bad.push('junta reforços'); if (troopCost(me) > tc) bad.push('junta custo');
+      F.gov = 'mon'; F.pol = ['mob']; if (reinfOf(me).r <= rf) bad.push('mobilização');
+      F.pol = ['bes']; if (hap(me) !== h + 3) bad.push('bem-estar');
+      F.pol = ['sin']; const t = owned(o)[0]; const d0 = spyDef(t); Fa(o).pol = ['sin']; if (spyDef(t) !== d0 + 2) bad.push('inteligência');
+      Fa(o).pol = []; F.pol = [];
+      { const og = Fa(o).gov; F.gov = 'pce'; Fa(o).gov = 'soc'; if (!relOf(me, o).why.some(w => w[1] === 10 && /socialista/.test(w[0]))) bad.push('mesmo bloco');
+        Fa(o).gov = 'dem'; if (!relOf(me, o).why.some(w => w[0] === 'ideologias rivais')) bad.push('blocos rivais'); Fa(o).gov = og; }
+      F.gov = g0; F.pol = p0; Fa(o).pol = op;
+      return bad.length ? bad.join(', ') : true;
+    });
+    ok(r === true || r === 'skip', 'v85: cinco governos novos, seis políticas e blocos ideológicos na opinião' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   { // v80: políticas, governos, cívicas, fé e eventos com escolha
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
@@ -183,7 +206,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       for (const [k, p] of Object.entries(POL)) { if (!CK[p.c]) bad.push('cívica de ' + k); if (!POL_AI[p.t].includes(k)) bad.push('IA sem ' + k); }
       for (const [k, g] of Object.entries(GOV)) { if (!CK[g.c]) bad.push('cívica do governo ' + k); if (!GOV_RANK.includes(k)) bad.push('ordem sem ' + k); }
       for (const c of CIVIC) for (const q of c.req) if (!CK[q]) bad.push('requisito de ' + c.k);
-      if (Object.keys(PANT).length !== 8 || Object.keys(PRIN).length !== 12 || Object.keys(GOV).length !== 14 || CIVIC.length !== 19) bad.push('contagem');
+      if (Object.keys(PANT).length !== 8 || Object.keys(PRIN).length !== 12 || Object.keys(GOV).length !== 19 || CIVIC.length !== 20) bad.push('contagem');
       const snap = JSON.stringify({ bld: G.bld, lv: G.lv, food: G.food, fai: G.fai, mem: G.mem, sub: G.sub || null, F: G.F });
       const g0 = F.gov, p0 = F.pol; F.pol = [];
       F.gov = 'mon'; let a = corrupt(t, 4); F.gov = 'imp'; if (!(corrupt(t, 4) < a)) bad.push('império');

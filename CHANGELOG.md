@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v85 — 28/11/2026 · Governos do século XX e blocos ideológicos (G-106 a G-118)
+
+- **Cívica nova:** Movimento operário (G-106), depois do Nacionalismo.
+- **Cinco governos novos:** Junta militar (G-107: +2 tropas nos reforços e tropas mais baratas; perde estabilidade e ouro), Socialismo (G-108: +2 felicidade e +10% de saber; −10% de ouro), Fundamentalismo religioso (G-109: +2 estabilidade por turno e prestígio pelos templos; −25% de saber), Social-democracia (G-110: +10% de ouro e saber e +1 felicidade; cansaço de guerra dobrado) e Democracia direta (G-111: +20% de saber e +3 felicidade; plebiscito a cada 10 turnos).
+- Os dois regimes de Ideologias de massa trocam de nome: **Nacionalismo** (antes Regime de partido único) e **Comunismo** (antes Planejamento central). Efeitos iguais.
+- **Seis políticas novas:** Coletivização (G-112), Bem-estar social (G-113), Culto ao líder (G-114), Lei religiosa (G-115), Serviço de inteligência (G-116, mais defesa e menos risco na espionagem) e Mobilização total (G-117, +50% de reforços).
+- **Blocos ideológicos** (G-118): socialista (Socialismo, Comunismo), nacionalista (Nacionalismo, Junta, Fundamentalismo) e liberal (Democracia liberal e direta, Monarquia constitucional, Social-democracia, Tecnocracia). Mesmo bloco: +10 de relação; blocos rivais: −10. Aparece na lista de motivos da diplomacia.
+- A IA escolhe um bloco por facção e segue nele ao chegar às eras modernas, em vez de todas irem para o mesmo governo.
+- Correção: o mundo gerado (cenário Mundo novo) agora também tem argila, nas margens dos rios; o teste da v84 acusava a falta.
+- Teste novo confere os governos, as políticas, os nomes novos e os blocos na opinião.
+
 ## v84 — 28/11/2026 · Cinco jazidas novas com posição real (R-63 a R-67, C-150)
 
 - **Argila** (🏺) em todos os 11 mapas, de todas as eras: 71 territórios onde a cerâmica e o tijolo têm base histórica (Mesopotâmia, Egito, vale do Pó, Jingdezhen no sul da China, Staffordshire nas Ilhas Britânicas, Arita em Hizen, olarias do Grão-Pará e de Pernambuco). Explorada, dá +1 produção, libera a **Olaria** (C-150: +1 produção e +1 ouro) e deixa oficina, celeiro e aqueduto 25% mais baratos no império.
