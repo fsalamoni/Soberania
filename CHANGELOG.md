@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v94 — 28/11/2026 · Trono de Cinzas mais original (FN-01)
+
+- **Revisão de originalidade** (FN-01): o Trono de Cinzas tinha três pontos parecidos demais com uma série conhecida e eles saem.
+  - "As Bodas Rubras" vira **O Arauto Assassinado**: o arauto da paz é morto na Ponte Velha e cada casa culpa a outra.
+  - O Rei-Corsário das Ilhas de Ferro vira a **Almirante-Mercadora Ysmera Krag**, da liga mercante do **Arquipélago das Marés**, que cobra pedágio de todo navio.
+  - Os ovos de pedra que viravam dragões no deserto viram **Os Grifos das Dunas**: domadores amansam grifos selvagens. A arma aérea do cenário passa a se chamar Grifos.
+  - Os Andarilhos da Névoa do Longo Inverno viram **Clãs da Geada**.
+- Regras, números e mapa continuam iguais; só mudam nomes e textos.
+- Novo bloco no levantamento, **Cenários de fantasia originais** (FN-01 a FN-03), com os dois cenários planejados.
+
 ## v93 — 28/11/2026 · Relevo nos mapas inventados (UI-63, UI-40)
 
 - **Relevo de fantasia** (UI-63): o Trono de Cinzas e a Terra das Runas ganham relevo sombreado, cor de terreno e estradas, como os mapas reais. As cidades e a cor translúcida das facções (UI-40) passam a ficar sobre esse relevo.

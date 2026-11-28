@@ -38,7 +38,7 @@ const LEAD = {
       { n: 'Velho Hadric Morvane', y: 'ano 299', ab: 'tenaz', d: 'Tio de Isolde, que conhece cada trilha das colinas da casa.', fx: [['CB', 'def', 'hm', 1]] },
     ],
     kr: [
-      { n: 'Rei-Corsário Drogan Krag', y: 'ano 299', ab: 'almirante', d: 'Senhor das ilhas, que vive dos saques nas costas do continente.', fx: [['NV', 1], ['OU', 'conq', 2]] },
+      { n: 'Almirante-Mercadora Ysmera Krag', y: 'ano 299', ab: 'almirante', d: 'Chefe da liga mercante das ilhas, que cobra pedágio de todo navio e saqueia quem não paga.', fx: [['NV', 1], ['OU', 'conq', 2]] },
       { n: 'Sigrun Krag, Mãe-das-Marés', y: 'ano 299', ab: 'carisma', d: 'Matriarca que faz das ilhas um porto de comércio em vez de pirataria.', fx: [['ED', 'por', 'gold', 1], ['RT', 1]] },
     ],
   },

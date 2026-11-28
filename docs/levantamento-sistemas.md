@@ -1141,6 +1141,16 @@ Com muito mais sistemas, o risco é o jogador se perder. A interface tem que res
 | UI-27 | Cidades e paisagem em volume (v53) | `cityHtml(i, lv, wall, cap)` gera a cidade de cada território (3, 6, 10 ou 15 prédios conforme o porte), com estilo por `G.sc.tech` (`CITY`: anc, med, jp, gun, ind, mod), marco central, muralha (porte 3+ até a era da pólvora, ou construção defensiva) e bandeira na capital. Melhorias são maquetes em `SV` (projeção oblíqua, `bx`/`hs`/`pg`). Escala por território: distância ao vizinho mais próximo (`nnD`); zoom máximo `zMax()` de 10 a 16 vezes. | Feito |
 | UI-26 | Chance e risco nas fronteiras (v52) | Cada botão de ataque mostra a chance de vencer atacando até o fim; cada vizinho inimigo mostra o risco de ele tomar o território; o cartão do território ganha a etiqueta "em risco". O painel de batalha diz quantas tropas sobram em média. A diplomacia descreve por escrito cada proposta e o motivo da recusa |
 
+## Cenários de fantasia originais
+
+Mundos inventados pelo próprio jogo. Mecânicas do gênero entram; nomes, mundos, personagens e cenas marcantes de outras obras, não. Cada nome novo é conferido contra obras conhecidas antes de entrar.
+
+| ID | Sistema | Descrição | Estado |
+| --- | --- | --- | --- |
+| FN-01 | Revisão de originalidade do Trono de Cinzas (v94) | Saem três pontos parecidos demais com uma série conhecida: o casamento que vira massacre (agora "O Arauto Assassinado", na Ponte Velha), o rei-corsário das Ilhas de Ferro (agora a Almirante-Mercadora Ysmera Krag, da liga mercante do Arquipélago das Marés) e os ovos que eclodem em dragões no deserto (agora domadores amansam grifos; a arma aérea do cenário passa a se chamar Grifos). Os Andarilhos da Névoa viram Clãs da Geada. Regras e números não mudam | Feito |
+| FN-02 | A Era da Sombra (v95 a v97) | Continente de Ondaril: seis facções, magia em doze artes, a Sombra que se espalha de Escarnegra, seis artefatos nas ruínas e o Juramento | Planejado |
+| FN-03 | A Maré de Sal (v98 a v100) | Continente de Halvorn: seis casas, pretensão ao Trono de Sal, sucessão e casamentos, estações de tempestade e os Grandes Diques que seguram o mar na costa baixa. Substitui a ideia inicial de muralha de gelo e longa noite, parecida demais com uma série conhecida | Planejado |
+
 ## Roteiro de implementação por partes
 
 A ordem abaixo deixa o jogo jogável ao fim de cada parte e testa o equilíbrio com partidas IA contra IA antes de seguir. Cada parte cita os identificadores que entram nela; dá para pedir "faça a parte 2" ou só alguns itens.
