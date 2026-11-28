@@ -138,6 +138,8 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       if (agendaOf('Fulano') !== agendaOf('Fulano') || Object.keys(AGENDA).length !== 8) bad.push('agendas');
       const o = G.order.find(o => o !== me && G.F[o].alive); if (o) for (const k in AGENDA) if (typeof AGENDA[k][1](o, me) !== 'number') bad.push('agenda ' + k);
       render(); const el = document.querySelector('.fn .agd'); if (!G.sc.civ && !el) bad.push('agenda não aparece na lista de facções');
+      if (el && getComputedStyle(el).color === getComputedStyle(document.body).backgroundColor) bad.push('agenda da cor do fundo (ilegível)'); // v82
+      if (!rules.toString().includes('Rivais com agenda')) bad.push('regras sem as partes 5 e 6');
       return bad.join('; ') || true;
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));

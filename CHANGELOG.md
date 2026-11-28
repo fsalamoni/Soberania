@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v82 — 28/11/2026 · Passada de primeira partida e regras em dia (UI-60, UI-61)
+
+Parte 7 do plano da análise, a última.
+
+- **Correção:** a agenda dos rivais (v81) saía quase da cor do fundo na lista de facções e não dava para ler. Agora usa a cor do texto. O teste passa a conferir que ela não tem a cor do fundo.
+- **Regras em dia:** cinco parágrafos novos em Regras explicam o que entrou nas partes 5 e 6: governo, políticas e cívicas; fé; governadores e veteranos; eventos com escolha e a obra que evita cada desastre; rivais com agenda.
+- **Tutorial:** os passos de Personagens e de Diplomacia citam o veterano e a agenda (🎯).
+- **Passada de primeira partida** no celular (390 px) e no computador (1366 px): primeiro turno, Regras e lista de facções sem transbordo lateral e sem erro de script.
+- **Equilíbrio (semente 65, 17 cenários):** da v78 à v81 as vitórias por conquista foram de 32 para 24, as por objetivo ficaram em 39 a 41 e a duração média ficou entre 31,2 e 31,7 rodadas. Nenhum ajuste de número foi necessário nesta parte.
+
 ## v81 — 28/11/2026 · Governadores com carreira e rivais com agenda (F-06, F-07, IA-23)
 
 Parte 6 do plano da análise.
