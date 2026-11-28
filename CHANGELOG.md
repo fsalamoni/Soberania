@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v89 — 28/11/2026 · Dois modos de guerra naval para escolher (D-20 a D-23)
+
+- **Escolha na nova partida** (D-20): a tela inicial ganha a opção "Guerra naval", com **Travessias** (padrão) e **Esquadras**. O modo vale a partida inteira e fica no salvamento.
+- **Travessias pelos mares** (D-21, vale nos dois modos): qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar. No modo Travessias isso gasta 1 travessia do turno, como antes.
+- **Esquadras** (D-22): os navios (o mesmo total das travessias, por portos, navegação e estaleiros) ficam nos mares e aparecem no mapa com a cor da facção. Clique no nome de um mar ou numa esquadra para abrir o mar: quem está lá, navegar para um mar vizinho ou trazer navios para cá. Entrar onde há navios inimigos gera batalha naval (quem chega rola até 3 dados, quem está rola até 2 e vence o empate). Cada navio leva 1 desembarque ou travessia por turno a uma costa do seu mar ou de um mar vizinho, se a esquadra inimiga ali não for maior. Mais navios que o defensor no mar valem a vantagem de desembarque (D-17). Navio perdido volta, 1 por turno, no mar da capital ou de um porto. A barra do turno mostra os navios e o botão Frota; a aba Fronteiras mostra os mares do território.
+- **Bloqueio** (D-23, L-10): no modo Esquadras, território cujos mares têm todos mais navios inimigos perde metade do ouro.
+- **IA**: junta a frota no mar onde mais costas inimigas encontram as suas e ataca esquadras inimigas menores nos mares vizinhos. Em 7 partidas napoleônicas simuladas no modo Esquadras houve em média 23 batalhas navais por partida.
+- As ligações pelos mares valem só para atacar e remanejar (`G.AZ`). Fé, névoa, diplomacia, ameaça e o resto continuam com a vizinhança do mapa (`G.A`), para a fé não se espalhar mais rápido.
+- Equilíbrio (semente 65, modo Travessias): rodadas médias 32,1 → 30,7; vitórias por fé 37 → 38, por objetivo 33 → 39. Os vencedores ficaram mais variados (Sengoku e Crise do séc. III deixam de ter um favorito tão forte), mas nas Guerras Púnicas Cartago venceu as 5 partidas, e elas ficaram mais curtas (40,6 → 26,6 rodadas). Fica para o equilíbrio da v91.
+- Teste novo (v89) e `NV=esq` no `test3.js` para simular no modo Esquadras. O teste v77 passou a escolher o cais (não a estrada até ele).
+
 ## v88 — 28/11/2026 · Mares com nome em todos os mapas (M-27, M-28)
 
 - **Mares** (M-27): a água de cada um dos 11 mapas está dividida em zonas marítimas com nome (de 4 no Brasil de 1835 a 23 no mapa-múndi), como Canal da Mancha, Mar Báltico, Mar Interior de Seto ou Estreito do Farol. A divisão anda pela água a partir de pontos com nome (`maps/zonas-sementes.json`), por isso um mar não atravessa penínsulas. Cada território com costa pertence a um ou mais mares.

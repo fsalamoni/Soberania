@@ -19,21 +19,21 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await p.screenshot({ path: shot('setup') });
   console.log('semente', SEED, '(use SEED=' + SEED + ' para repetir)');
   const REP = +(process.env.REP || 1);
-  const res = await p.evaluate(async ([REP, ONLY, LEN, SEED]) => {
+  const res = await p.evaluate(async ([REP, ONLY, LEN, SEED, NV]) => {
     const S = window.__sob, out = [];
     for (const sc of S.SCEN.filter(s => !ONLY || s.id === ONLY)) for (const f of sc.f.filter(f => !f.late)) for (let k = 0; k < REP; k++) {
       try {
         window.__rs(SEED + [...(sc.id + f.id)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, k * 7919));
-        S.startScenario(sc.id, f.id, 1, true, LEN);
+        S.startScenario(sc.id, f.id, 1, true, LEN, 0, false, NV);
         const G = S.G; G.auto = true; G.fast = true;
         await S.loop();
         const cnt = re => G.log.filter(l => re.test(l[1])).length;
         const leg = G.order.map(x => window.__sob.G.F[x]).map(F => F.tech.length).reduce((a, b) => Math.max(a, b), 0);
-        out.push([sc.id, f.id, G.round, G.why, G.winner, G.order.reduce((s, x) => s + G.F[x].nB, 0), G.order.reduce((s, x) => s + G.F[x].tech.length, 0), cnt(/ por influência/), cnt(/declara campanha/), cnt(/ usa /), cnt(/bombardeia/), leg]);
+        out.push([sc.id, f.id, G.round, G.why, G.winner, G.order.reduce((s, x) => s + G.F[x].nB, 0), G.order.reduce((s, x) => s + G.F[x].tech.length, 0), cnt(/ por influência/), cnt(/declara campanha/), cnt(/ usa /), cnt(/bombardeia/), leg, G.navB || 0]);
       } catch (e) { out.push([sc.id, f.id, 'ERRO ' + e.message + ' ' + e.stack.split('\n')[1]]); }
     }
     return out;
-  }, [REP, process.env.ONLY || '', process.env.LEN || 'c', SEED]);
+  }, [REP, process.env.ONLY || '', process.env.LEN || 'c', SEED, process.env.NV || 'trv']); // NV=esq: partidas no modo Esquadras (v89)
   const by = {};
   for (const r of res) (by[r[0]] = by[r[0]] || []).push(r);
   for (const [k, v] of Object.entries(by)) {
@@ -42,7 +42,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     const rounds = v.map(r => r[2]), why = {}, win = {};
     v.forEach(r => { why[r[3]] = (why[r[3]] || 0) + 1; win[r[4]] = (win[r[4]] || 0) + 1; });
     const avg = c => (v.reduce((s, r) => s + r[c], 0) / v.length).toFixed(1);
-    console.log(k.padEnd(8), 'rodadas', Math.min(...rounds) + '-' + Math.max(...rounds), 'méd', avg(2), JSON.stringify(why), 'venc', JSON.stringify(win), '| por jogo: obras', avg(5), 'tec', avg(6), 'influ', avg(7), 'campanhas', avg(8), 'cartas', avg(9), 'ar', avg(10), 'maxTec', avg(11));
+    console.log(k.padEnd(8), 'rodadas', Math.min(...rounds) + '-' + Math.max(...rounds), 'méd', avg(2), JSON.stringify(why), 'venc', JSON.stringify(win), '| por jogo: obras', avg(5), 'tec', avg(6), 'influ', avg(7), 'campanhas', avg(8), 'cartas', avg(9), 'ar', avg(10), 'maxTec', avg(11), 'navais', avg(12));
   }
   // interface: Regências, jogador = Farrapos
   const clickT = async n => p.evaluate(n => { const G = window.__sob.G, i = G.ix[n]; const el = document.querySelector(`g.b[data-i="${i}"] .bc`); const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, n).then(([x, y]) => p.mouse.click(x, y)).then(() => p.evaluate(() => { window.__sob.G.tab = "imp"; window.__sob.render(); }));
@@ -120,7 +120,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await p.evaluate(() => { const G = window.__sob.G, i = G.A.findIndex((a, k) => a.some(j => !G.seaK.has(k * 1e4 + j))), j = G.A[i].find(j => !G.seaK.has(i * 1e4 + j)); return /^M[^C]+C/.test(roadD(i, j)) && Object.keys(RELIEF.japao.r).length > 40; }), 'estradas com traçado curvo (e contornando serras no Japão)');
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI; return !!document.querySelector(`g.b[data-i="${c}"] .sv .city`) && Object.keys(STRUCT).every(k => STRUCT[k].road || SV[svOf(k)]); }), 'construções desenhadas em volta da capital, todas com desenho');
   ok(await p.evaluate(() => { const G = window.__sob.G, c = G.F[G.player].capI, t = document.querySelectorAll('path.t')[c], ct = document.querySelector(`g.b[data-i="${c}"] .sv .city`); const r = [document.querySelector('#relc').style.display !== 'none', +t.getAttribute('fill-opacity') < .5, document.querySelector('#rib').style.display !== 'none', !ct.querySelector(':scope > ellipse[fill^="url"]'), ct.querySelectorAll('path').length > 20]; if (r.includes(false)) console.error('v75 ' + r.join()); return !r.includes(false); }), 'v75: cor da facção translúcida sobre o relevo e cidade assentada no terreno, sem prato');
-  ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, i = owned(me).find(j => coastPt(j)); if (i == null) return 'skip'; const b0 = G.bld[i]; G.bld[i] = [...b0, 'por', 'agr', 'min'].filter((k, n, a) => a.indexOf(k) === n); renderMap(); const c = document.querySelector(`g.b[data-i="${i}"] .cst`), pt = svg.createSVGPoint(); pt.x = +c.dataset.x; pt.y = +c.dataset.y; const sea = !P[i].isPointInFill(pt) && /translate/.test(c.getAttribute('transform') || ''); const t = G.m.terr[i], sc = Math.min(nnD()[i] / 100, Math.max(inR()[i] / 14, nnD()[i] / 210)); const land = [0, 1].map(s => { const [x, y] = svp(i, s); pt.x = t.x + x * sc; pt.y = t.y + y * sc; return P[i].isPointInFill(pt) || Math.hypot(x, y) < 14; }); G.bld[i] = b0; renderMap(); if (!sea || land.includes(false)) console.error('v77 ' + sea + ' ' + land.join()); return sea && !land.includes(false); }), 'v77: porto ancorado no mar junto à costa e obras rurais dentro do território');
+  ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, i = owned(me).find(j => coastPt(j)); if (i == null) return 'skip'; const b0 = G.bld[i]; G.bld[i] = [...b0, 'por', 'agr', 'min'].filter((k, n, a) => a.indexOf(k) === n); renderMap(); const c = document.querySelector(`g.b[data-i="${i}"] g.cst`), pt = svg.createSVGPoint(); pt.x = +c.dataset.x; pt.y = +c.dataset.y; const sea = !P[i].isPointInFill(pt) && /translate/.test(c.getAttribute('transform') || ''); const t = G.m.terr[i], sc = Math.min(nnD()[i] / 100, Math.max(inR()[i] / 14, nnD()[i] / 210)); const land = [0, 1].map(s => { const [x, y] = svp(i, s); pt.x = t.x + x * sc; pt.y = t.y + y * sc; return P[i].isPointInFill(pt) || Math.hypot(x, y) < 14; }); G.bld[i] = b0; renderMap(); if (!sea || land.includes(false)) console.error('v77 ' + sea + ' ' + land.join()); return sea && !land.includes(false); }), 'v77: porto ancorado no mar junto à costa e obras rurais dentro do território');
   { // v84: jazidas novas com posição real
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, bad = [];
@@ -174,6 +174,36 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       return bad.join('; ') || true;
     });
     ok(r === true || r === 'skip', 'v81: seis governadores com efeito e nível de veterano; todo líder da IA tem agenda visível' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
+  { // v89: os dois modos navais (Travessias e Esquadras)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me]; if (G.turnF !== me || G.busy || G.over) return 'skip';
+      const bad = [];
+      if (G.nvM !== 'trv' || !document.querySelector('#nvm')) bad.push('modo padrão ou opção na tela inicial');
+      const big = G.mz.find(z => z.t.length >= 3);
+      if (big) { const [a, b] = [big.t[0], big.t[big.t.length - 1]]; if (!isSea(a, b) || !G.AZ[a].includes(b)) bad.push('costas do mesmo mar sem ligação'); if (G.A.some((x, k) => x.length !== G.m.adj.filter(e => e.includes(k)).length) && !G.sc.civ) bad.push('vizinhança do mapa mudou'); }
+      // modo Esquadras, simulado na partida em curso
+      const o = G.order.find(x => x !== me && real(x) && Fa(x).alive), O = Fa(o), save = JSON.stringify({ sq: F.sq, sqI: F.sqI, sqMv: F.sqMv, osq: O.sq, osqMv: O.sqMv, zu: G.zUse, su: [...G.seaUsed], log: G.log.length });
+      const i = owned(me).find(k => G.zc[k].length && G.zc[k].some(z => G.mz[z].t.some(j => j !== k && isSea(k, j))));
+      G.nvM = 'esq'; F.sq = {}; delete F.sqI; F.sqMv = {}; O.sq = {}; G.zUse = {}; G.seaUsed = new Set();
+      try {
+        sqTurn(me); if (sqHome(me) != null && sqTot(me) !== navOf(me)) bad.push('frota inicial ' + sqTot(me) + '/' + navOf(me));
+        if (i != null) {
+          const z = G.zc[i].find(z => G.mz[z].t.some(j => j !== i && isSea(i, j))), js = G.mz[z].t.filter(j => j !== i && isSea(i, j));
+          F.sq = { [z]: 1 }; if (!seaOk(me, i, js[0])) bad.push('travessia com navio'); useSea(me, i, js[0]);
+          if (js[1] != null && zLink(i, js[1]).length === 1 && seaOk(me, i, js[1])) bad.push('um navio, duas travessias');
+          G.zUse = {}; G.seaUsed = new Set(); if (peace(me, o)) bad.push('skip-paz'); else { O.sq = { [z]: 2 }; if (seaOk(me, i, js[0]) && zLink(i, js[0]).every(y => sqFoe(me, y) > sqN(me, y))) bad.push('travessia com esquadra inimiga maior'); }
+          F.sq = {}; O.sq = {}; G.zc[i].forEach(y => O.sq[y] = 5); if (!peace(me, o)) { const L = []; yieldOf(i, L); if (!blk(i) || (L.some(x => x[0] === 'gold' && x[1] > 0) && !L.some(x => x[2] === 'Bloqueio naval'))) bad.push('bloqueio'); }
+          O.sq = {}; const nb2 = G.mz[z].a[0];
+          if (nb2 != null) { F.sq = { [z]: 4 }; O.sq = peace(me, o) ? {} : { [nb2]: 3 }; sqMove(me, z, nb2); if (sqN(me, z) || (!peace(me, o) && sqN(me, nb2) && sqN(o, nb2))) bad.push('navegar e batalha'); if (sqN(me, nb2) && !/Nenhuma esquadra pronta/.test(sqMove(me, nb2, z))) bad.push('navega duas vezes'); }
+          zoneModal(z); if (!document.querySelector('#modal h2') || !document.querySelector('#modal').textContent.includes(G.mz[z].n)) bad.push('janela do mar'); document.querySelector('#modal').hidden = true;
+        }
+      } finally {
+        const S = JSON.parse(save); G.nvM = 'trv'; F.sq = S.sq; F.sqI = S.sqI; F.sqMv = S.sqMv; O.sq = S.osq; O.sqMv = S.osqMv; G.zUse = S.zu; G.seaUsed = new Set(S.su); G.log.splice(0, G.log.length - S.log); render();
+      }
+      return bad.filter(x => x !== 'skip-paz').join(', ') || true;
+    });
+    ok(r === true || r === 'skip', 'v89: Travessias liga as costas de um mar; Esquadras com frota, travessia por navio, batalha, bloqueio e janela do mar' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
   { // v88: mares (zonas marítimas com nome) em todo mapa, lente Mares e litoral no painel
     const r = await p.evaluate(() => {
@@ -431,7 +461,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   ok(await p.evaluate(() => { const G = window.__sob.G, o = G.order.find(x => x !== G.player), h0 = G.F[o].hold; G.F[o].hold = 1; window.__sob.render(); const t = threatOf(o) && /segurando o objetivo/.test(document.querySelector('#facs').textContent); G.F[o].hold = h0; window.__sob.render(); return t; }), 'quem segura o objetivo aparece como ameaça no painel de facções');
   ok(await p.evaluate(() => document.querySelectorAll('#facs .pbar').length > 0 && !!document.querySelector('#facs .op')), 'painel de facções tem barra de poder e opinião');
   // v49: abas Império e Região, fronteiras com ações e motivo da recusa de influência
-  ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player; const r0 = G.F[me].reinf; G.F[me].reinf = 0; onTerr(G.F[me].capI); G.F[me].reinf = r0; const reg = document.querySelector('#side').classList.contains('t-reg') && document.querySelectorAll('#info .nbl li').length === G.A[G.sel].filter(j => G.own[j] !== 'off').length; const g = document.querySelector('#game'), open = !g.classList.contains('noside'); document.querySelector('#ptabs [data-a=side]').click(); const shut = g.classList.contains('noside'); document.querySelector('#actbar [data-a=tstep]').click(); return reg && open && shut && !g.classList.contains('noside') && document.querySelector('#side').classList.contains('t-imp'); }), 'clicar no mapa abre o painel do território com as fronteiras; o ✕ fecha e a barra reabre no turno (UI-39)');
+  ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player; const r0 = G.F[me].reinf; G.F[me].reinf = 0; onTerr(G.F[me].capI); G.F[me].reinf = r0; const reg = document.querySelector('#side').classList.contains('t-reg') && document.querySelectorAll('#info .nbl li').length === G.AZ[G.sel].filter(j => G.own[j] !== 'off').length; const g = document.querySelector('#game'), open = !g.classList.contains('noside'); document.querySelector('#ptabs [data-a=side]').click(); const shut = g.classList.contains('noside'); document.querySelector('#actbar [data-a=tstep]').click(); return reg && open && shut && !g.classList.contains('noside') && document.querySelector('#side').classList.contains('t-imp'); }), 'clicar no mapa abre o painel do território com as fronteiras; o ✕ fecha e a barra reabre no turno (UI-39)');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, T = owned(me), q0 = T.map(i => G.q[i]), f0 = G.foc; T.forEach(i => { G.q[i] = []; }); G.foc = {}; const i = T[0]; G.tab = 'obr'; G.osub = 'fil'; sideOpen(); render(); const W = document.querySelector('#works'), r = [!advice().some(x => x.k === 'works'), !document.querySelector('#cmd [data-g=obr] .cdot'), !/💤|A decidir|sem obra nem foco/i.test(W.innerText), !W.querySelector('[data-a=focoIdle]'), W.querySelectorAll(`.fpick [data-a=foco][data-i="${i}"]`).length === 5]; const bt = [...W.querySelectorAll(`.fpick [data-a=foco][data-i="${i}"]:not([disabled])`)].pop(); bt.click(); r.push(G.foc[i] === bt.dataset.k && focoOf(i) === bt.dataset.k); const b0 = G.bld[i]; G.bld[i] = b0.slice(); for (let g = 0; g < 400; g++) { const k = Object.keys(STRUCT).find(k => canQueue(me, k, i)); if (!k) break; G.bld[i].push(k); } G.sel = i; G.tab = 'reg'; G.rsub = 'obr'; render(); const t = document.querySelector('#info').innerText; r.push(!/Não quer construir|ocios|💤/i.test(t) && /está produzindo/.test(t) && !advice().some(x => x.k === 'works')); G.bld[i] = b0; T.forEach((j, n) => { G.q[j] = q0[n]; }); G.foc = f0; G.tab = 'imp'; render(); if (r.includes(false)) console.error('v76 ' + r.join()); return !r.includes(false); }), 'v76: fila vazia não é pendência; região sem obra ou toda construída só produz, com troca de foco na lista de Obras (P-14)');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, far = [...Array(G.N).keys()].find(j => G.own[j] === 'neu' && !G.A[j].some(i => G.own[i] === me)); return far == null || /fronteira/.test(inflWhy(me, far)); }), 'influência recusada diz que falta fronteira');
   ok(await p.evaluate(() => { const G = window.__sob.G, me = G.player, F = G.F[me], nb = owned(me).flatMap(i => G.A[i]).find(j => (G.own[j] === 'neu' || G.own[j] === 'reb') && !capOwner(j) && !csOf(j)); if (nb == null) return true; const p0 = F.pre; F.pre = 99; const ok = canInfl(me, nb); F.pre = 0; const w = inflWhy(me, nb); F.pre = p0; return ok && /Prestígio/.test(w); }), 'influência vale para qualquer neutro na fronteira e avisa quando falta prestígio');
