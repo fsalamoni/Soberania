@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v81 — 28/11/2026 · Governadores com carreira e rivais com agenda (F-06, F-07, IA-23)
+
+Parte 6 do plano da análise.
+
+- **Seis governadores** (eram três): entram o Comandante (+1 no maior dado de defesa do território), o Magistrado (corrupção do território pela metade) e o Erudito (+2 de saber por turno).
+- **Experiência.** Depois de 8 turnos no mesmo posto o governador vira veterano e o efeito cresce: obras 40% mais rápidas, +20 de estabilidade, +3 de ouro ou saber, território sem corrupção, e o Comandante passa a formar 1 tropa a cada 4 turnos. Trocar o tipo recomeça a contagem. A ficha diz quantos turnos faltam.
+- **Agenda para todo líder da IA**, em qualquer cenário (antes só no modo Civilização). São 8 agendas, 4 novas: valoriza parceiros de comércio, zela pela própria fé, desconfia de impérios em expansão e honra a palavra dada. A mesma pessoa tem sempre a mesma agenda, que aparece na lista de facções e nos motivos da relação.
+- A IA escolhe o governador pelo lugar: Comandante na fronteira, Magistrado longe da capital, Erudito onde há biblioteca ou universidade.
+- A escolha de líder já mostrava os líderes lado a lado com os números de cada poder (v40); não mudou.
+- Ficaram fora desta parte os recursos novos (urânio, alumínio, terras raras, gás, argila): eles pedem posição real em 348 territórios de 11 mapas e só pesam nos 3 cenários modernos. Seguem na lista de pendências.
+- Teste novo cobre os seis governadores, o nível de veterano e as agendas.
+
 ## v80 — 28/11/2026 · Mais escolha no governo, na fé e nos eventos (G-80 a G-105, E-50 a E-60)
 
 Parte 5 do plano da análise. A base de governo era boa, mas curta: a vaga religiosa tinha uma política só, toda fé acabava igual e só 2 eventos pediam decisão.
