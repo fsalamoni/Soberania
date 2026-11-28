@@ -1148,7 +1148,7 @@ Mundos inventados pelo próprio jogo. Mecânicas do gênero entram; nomes, mundo
 | ID | Sistema | Descrição | Estado |
 | --- | --- | --- | --- |
 | FN-01 | Revisão de originalidade do Trono de Cinzas (v94) | Saem três pontos parecidos demais com uma série conhecida: o casamento que vira massacre (agora "O Arauto Assassinado", na Ponte Velha), o rei-corsário das Ilhas de Ferro (agora a Almirante-Mercadora Ysmera Krag, da liga mercante do Arquipélago das Marés) e os ovos que eclodem em dragões no deserto (agora domadores amansam grifos; a arma aérea do cenário passa a se chamar Grifos). Os Andarilhos da Névoa viram Clãs da Geada. Regras e números não mudam | Feito |
-| FN-02 | A Era da Sombra (v95 a v97) | Continente de Ondaril: seis facções, magia em doze artes, a Sombra que se espalha de Escarnegra, seis artefatos nas ruínas e o Juramento | Planejado |
+| FN-02 | A Era da Sombra (v95 a v97) | Continente de Ondaril (`maps/fantasia.mjs`, 46 territórios, 7 mares, relevo): seis facções com dois líderes cada e seis eventos (v95). Faltam magia em doze artes, a Sombra que se espalha de Escarnegra, seis artefatos nas ruínas e o Juramento | Em andamento |
 | FN-03 | A Maré de Sal (v98 a v100) | Continente de Halvorn: seis casas, pretensão ao Trono de Sal, sucessão e casamentos, estações de tempestade e os Grandes Diques que seguram o mar na costa baixa. Substitui a ideia inicial de muralha de gelo e longa noite, parecida demais com uma série conhecida | Planejado |
 
 ## Roteiro de implementação por partes

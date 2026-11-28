@@ -64,6 +64,32 @@ const LEAD = {
       { n: 'Sábio Orren', y: 'Era das Runas', ab: 'carisma', d: 'Velho arquiteto das torres da Ordem.', fx: [['MV', 25], ['SB', 'all', 15]] },
     ],
   },
+  ondaril: { // FN-02
+    al: [
+      { n: 'Rainha Isaura de Alvenor', y: 'ano 1000', ab: 'carisma', d: 'Rainha das planícies que convocou o primeiro conselho contra a Sombra.', fx: [['DP', 10], ['ES', 'stab', 2]] },
+      { n: 'Condestável Rodrigo Valmar', y: 'ano 1000', ab: 'tatico', d: 'Comandante da cavalaria real e construtor de fortes na fronteira sul.', fx: [['RF', 1], ['CB', 'def', 'casa', 1]] },
+    ],
+    el: [
+      { n: 'Tecelã Ithriel', y: 'ano 1000', ab: 'espiao', d: 'Guardiã dos saberes de Elarion, que tece notícias de todo o continente nos fios do bosque.', fx: [['SB', 'all', 15], ['TR', 'f', 'prod', 1]] },
+      { n: 'Arqueira Saelith', y: 'ano 1000', ab: 'tenaz', d: 'Capitã dos arqueiros da Árvore-Mãe, que nunca deixou um invasor passar do riacho.', fx: [['CB', 'def', 'casa', 1], ['ES', 'stab', 2]] },
+    ],
+    gr: [
+      { n: 'Mestre-Forja Bram Duroferro', y: 'ano 1000', ab: 'tenaz', d: 'Senhor das forjas de Grannhal, cujos portões de pedra resistiram a três cercos.', fx: [['CB', 'def', 'hm', 1], ['TR', 'hm', 'prod', 1]] },
+      { n: 'Engenheira Hilda Picoalto', y: 'ano 1000', ab: 'recrutador', d: 'Construtora de túneis e salões, que ergue uma fortaleza em uma estação.', fx: [['OB', 1], ['MV', 25]] },
+    ],
+    rb: [
+      { n: 'Doge Aurelio Vasto', y: 'ano 1000', ab: 'almirante', d: 'Chefe eleito da Liga, que paga exércitos com o ouro das rotas do rio.', fx: [['RT', 1], ['OU', 'reg', 1]] },
+      { n: 'Capitã Mirela Foz', y: 'ano 1000', ab: 'tatico', d: 'Almirante das galés do rio, famosa por desembarques de surpresa.', fx: [['NV', 1], ['RF', 1]] },
+    ],
+    sa: [
+      { n: 'Khagan Toruk', y: 'ano 1000', ab: 'tatico', d: 'Chefe dos clãs da estepe, que ainda não decidiu de que lado cavalga.', fx: [['RF', 1], ['PR', 'conq', 1]] },
+      { n: 'Vidente Ashka', y: 'ano 1000', ab: 'carisma', d: 'Conselheira dos clãs, que lê o futuro na fumaça das fogueiras.', fx: [['ES', 'stab', 2], ['DP', 10]] },
+    ],
+    hs: [
+      { n: 'Rei de Brasa', y: 'ano 1000', ab: 'recrutador', d: 'Senhor da cratera, despertado pelo fogo da estrela caída.', fx: [['RF', 1], ['ES', 'ww', 50]] },
+      { n: 'Arauto Cinzento', y: 'ano 1000', ab: 'espiao', d: 'Voz do Rei de Brasa nas cortes, que compra juramentos com promessas de poder.', fx: [['OU', 'conq', 2], ['PR', 'conq', 1]] },
+    ],
+  },
   viking: {
     no: [
       { n: 'Haroldo Cabelo Belo', y: 'c. 850–c. 932', ab: 'almirante', d: 'Venceu em Hafrsfjord e reuniu a Noruega num só reino; quem não aceitou partiu pelo mar.', fx: [['NV', 1], ['PR', 'conq', 1]] },

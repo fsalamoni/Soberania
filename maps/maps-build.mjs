@@ -3,8 +3,9 @@
 import * as d3 from 'd3-geo';
 import * as topo from 'topojson-client';
 import fs from 'fs';
+import { W, H, clipHalf, area, inside, segDist, label, dstr, adjacency, finish } from './geom.mjs';
+import { FANT } from './fantasia.mjs';
 
-const W = 1000, H = 620;
 const world = JSON.parse(fs.readFileSync('world-atlas-2.0.2/package/countries-110m.json'));
 const us = JSON.parse(fs.readFileSync('us-atlas-3.0.1/package/states-albers-10m.json'));
 const byName = {}; world.objects.countries.geometries.forEach(g => byName[g.properties.name] = g);
@@ -16,15 +17,6 @@ const usByName = {}; us.objects.states.geometries.forEach(g => usByName[g.proper
 
 const B = (a, b, c, d) => [a, b, c, d];
 // ---------- recorte geográfico por caixas lon/lat ----------
-function clipHalf(ring, f) { // mantém f(p) <= 0, f linear
-  const out = [];
-  for (let i = 0; i < ring.length; i++) {
-    const A = ring[i], Bp = ring[(i + 1) % ring.length], da = f(A), db = f(Bp);
-    if (da <= 0) out.push(A);
-    if ((da <= 0) !== (db <= 0)) { const t = da / (da - db); out.push([A[0] + (Bp[0] - A[0]) * t, A[1] + (Bp[1] - A[1]) * t]); }
-  }
-  return out;
-}
 function clipBox(ring, [x0, x1, y0, y1]) {
   let r = ring.slice(0, -1).map(p => p.slice()); // anel GeoJSON é fechado
   for (let i = 1; i < r.length; i++) { // desfaz o salto no antimeridiano para o recorte plano
@@ -64,46 +56,6 @@ function ringsOf(geo, path) {
   const rings = []; let cur = null;
   const ctx = { moveTo(x, y) { cur = [[x, y]]; rings.push(cur); }, lineTo(x, y) { cur.push([x, y]); }, closePath() { }, arc() { } };
   path.context(ctx)(geo); return rings.filter(r => r.length > 2);
-}
-const area = r => { let a = 0; for (let i = 0; i < r.length; i++) { const [x0, y0] = r[i], [x1, y1] = r[(i + 1) % r.length]; a += x0 * y1 - x1 * y0; } return a / 2; };
-function inside(rings, x, y) { let c = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
-function segDist(px, py, [ax, ay], [bx, by]) { const dx = bx - ax, dy = by - ay; const l = dx * dx + dy * dy; let t = l ? ((px - ax) * dx + (py - ay) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - ax - t * dx, py - ay - t * dy); }
-function label(rings) {
-  const big = rings.slice().sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)))[0];
-  let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9]; big.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
-  let best = null, bd = -1; const N = 24;
-  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {
-    const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * j / N; if (!inside([big], x, y)) continue;
-    let d = 1e9; for (const r of rings) for (let k = 0; k < r.length; k++) d = Math.min(d, segDist(x, y, r[k], r[(k + 1) % r.length]));
-    if (d > bd) { bd = d; best = [x, y]; }
-  }
-  if (!best) { const m = big.reduce((a, p) => [a[0] + p[0] / big.length, a[1] + p[1] / big.length], [0, 0]); best = m; }
-  return best;
-}
-const dstr = rings => rings.filter(r => Math.abs(area(r)) > 0.6).map(r => 'M' + r.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z').join('');
-function adjacency(all, tol = 1.2) {
-  const grid = new Map(); const key = (x, y) => Math.round(x / tol) + ',' + Math.round(y / tol);
-  all.forEach((rings, i) => rings.forEach(r => r.forEach(([x, y]) => { const k = key(x, y); if (!grid.has(k)) grid.set(k, new Set()); grid.get(k).add(i); })));
-  const adj = new Set();
-  for (const [k, s] of grid) {
-    const [gx, gy] = k.split(',').map(Number);
-    const near = new Set(s);
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const o = grid.get((gx + dx) + ',' + (gy + dy)); if (o) o.forEach(v => near.add(v)); }
-    const arr = [...near]; for (const a of s) for (const b of arr) if (a !== b) adj.add(Math.min(a, b) + '-' + Math.max(a, b));
-  }
-  return [...adj].map(s => s.split('-').map(Number));
-}
-function finish(id, defs, allRings, bgD, opts = {}) {
-  const names = defs.map(d => d[0]);
-  const regions = [...new Set(defs.map(d => d[1]))];
-  const adj = adjacency(allRings, opts.tol);
-  const idx = n => { const i = names.indexOf(n); if (i < 0) throw new Error(id + ': território desconhecido ' + n); return i; };
-  const sea = (opts.sea || []).map(([a, b, w]) => [idx(a), idx(b), w ? 1 : 0]);
-  sea.forEach(([a, b]) => { if (!adj.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) adj.push([a, b]); });
-  const terr = defs.map((d, i) => { const [x, y] = label(allRings[i]); return { n: d[0], r: regions.indexOf(d[1]), d: dstr(allRings[i]), x: +x.toFixed(1), y: +y.toFixed(1) }; });
-  const lonely = terr.map((t, i) => i).filter(i => !adj.some(([a, b]) => a === i || b === i));
-  if (lonely.length) console.warn(id, 'sem vizinhos:', lonely.map(i => names[i]));
-  return { w: W, h: H, bg: bgD, regions, terr, adj, sea: sea.map(s => s) , credit: opts.credit };
 }
 function geoMap(id, defs, projection, opts) {
   const path = d3.geoPath(projection);
@@ -302,56 +254,8 @@ out.europa1914 = geoMap('europa1914', EU1914, euProj(-11, 52, 22, 63), { sea: [[
   out.brasil1835 = finish('brasil1835', D, all, dstr(rings.ac.map(tf)), { tol: 2.5, credit: 'Mapa: @svg-maps/brazil (CC-BY-4.0), estados atuais agrupados em províncias aproximadas.', sea: [['Corte (Rio de Janeiro)', 'Bahia'], ['Corte (Rio de Janeiro)', 'Santa Catarina'], ['Corte (Rio de Janeiro)', 'Grão-Pará'], ['Bahia', 'Pernambuco']] });
 }
 
-// ============ FANTASIA (continentes gerados) ============
-function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// regions: [{n, names}]; as primeiras (regions.length - ilhas) ficam no continente principal, em sentido horário a partir do norte; cada ilha vira uma região.
-function fantasy(id, seed, regions, blobs, N, lakes) {
-  const rnd = mulberry(seed);
-  const blob = ([cx, cy, rx, ry, ph]) => { const r = []; for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; const k = 1 + .09 * Math.sin(3 * a + ph) + .06 * Math.sin(5 * a + ph * 2) + .03 * Math.sin(11 * a + ph); r.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]); } return r; };
-  const lands = blobs.map(blob);
-  const inPoly = (r, x, y) => inside([r], x, y);
-  const landOfPt = (x, y) => lands.findIndex(l => inPoly(l, x, y));
-  const sites = []; let md = 70, tries = 0;
-  while (sites.length < N + lakes) { tries++; if (tries > 6000) { md -= 4; tries = 0; } const x = rnd() * W, y = rnd() * H; if (landOfPt(x, y) < 0) continue; if (sites.every(s => Math.hypot(s[0] - x, s[1] - y) > md)) sites.push([x, y]); }
-  const cellOf = i => { let p = [[0, 0], [W, 0], [W, H], [0, H]]; const s = sites[i]; sites.forEach((o, j) => { if (i === j) return; const mx = (s[0] + o[0]) / 2, my = (s[1] + o[1]) / 2, nx = o[0] - s[0], ny = o[1] - s[1]; p = clipHalf(p, q => (q[0] - mx) * nx + (q[1] - my) * ny); }); return p; };
-  const cells = sites.map((_, i) => cellOf(i));
-  const [bx, by] = blobs[0];
-  const order = sites.map((s, i) => i).filter(i => landOfPt(...sites[i]) === 0).sort((a, b) => Math.hypot(sites[a][0] - bx, sites[a][1] - by) - Math.hypot(sites[b][0] - bx, sites[b][1] - by));
-  const lakeIdx = new Set(order.slice(2, 2 + lakes));
-  const keep = sites.map((s, i) => i).filter(i => !lakeIdx.has(i));
-  const ringsAll = keep.map(i => lands.map(l => { let r = l; const c = cells[i]; for (let k = 0; k < c.length; k++) { const A = c[k], Bq = c[(k + 1) % c.length]; const nx = Bq[1] - A[1], ny = -(Bq[0] - A[0]); const sg = ((sites[i][0] - A[0]) * nx + (sites[i][1] - A[1]) * ny) > 0 ? -1 : 1; r = clipHalf(r, q => sg * ((q[0] - A[0]) * nx + (q[1] - A[1]) * ny)); if (r.length < 3) break; } return r.length >= 3 ? r : null; }).filter(Boolean));
-  const pts = keep.map(i => sites[i]); const land = pts.map(p => landOfPt(p[0], p[1]));
-  const islands = blobs.length - 1, K = regions.length - islands;
-  // setores angulares no continente principal (horário a partir do norte)
-  const ang = p => (Math.atan2(p[0] - bx, -(p[1] - by)) + Math.PI * 2) % (Math.PI * 2);
-  const mainIdx = pts.map((p, i) => i).filter(i => land[i] === 0).sort((a, b) => ang(pts[a]) - ang(pts[b]));
-  const reg = [];
-  mainIdx.forEach((i, k) => reg[i] = Math.min(K - 1, Math.floor(k * K / mainIdx.length)));
-  pts.forEach((p, i) => { if (land[i] > 0) reg[i] = K + land[i] - 1; });
-  const used = regions.map(() => 0);
-  const defs = pts.map((p, i) => { const R = regions[reg[i]]; const n = R.names[used[reg[i]]++] || R.n + ' ' + used[reg[i]]; return [n, R.n]; });
-  const sea = [];
-  for (let a = 0; a < lands.length; a++) for (let b = a + 1; b < lands.length; b++) {
-    const pairs = []; pts.forEach((p, i) => pts.forEach((q, j) => { if (land[i] === a && land[j] === b) pairs.push([Math.hypot(p[0] - q[0], p[1] - q[1]), i, j]); }));
-    pairs.sort((x, y) => x[0] - y[0]); const u = new Set(); let n = 0; for (const [, i, j] of pairs) { if (n >= 2) break; if (u.has(i) || u.has(j)) continue; u.add(i); u.add(j); sea.push([defs[i][0], defs[j][0]]); n++; }
-  }
-  return finish(id, defs, ringsAll, '', { tol: 2, sea, credit: 'Mapa original gerado para o jogo.' });
-}
-out.cinzas = fantasy('cinzas', 1835, [
-  { n: 'Norte Gelado', names: ['Fortenorte', 'Gelo-Fundo', 'Torre do Lobo', 'Bruma Alta', 'Vau dos Corvos', 'Pedra-Alva', 'Escarpa Branca'] },
-  { n: 'Terras da Coroa', names: ['Trono de Cinzas', 'Porto Régio', 'Colina dos Reis', 'Sete Sinos', 'Ponte Velha', 'Muralha Real', 'Passo do Falcão'] },
-  { n: 'Sul Dourado', names: ['Dunas de Âmbar', 'Oásis Partido', 'Salinas Negras', 'Cabo Serpente', 'Vinhedo Real', 'Campos de Ouro', 'Palmeiral'] },
-  { n: 'Vale Fértil', names: ['Vale Rubro', 'Lago Prata', 'Bosque Sombrio', 'Matagal', 'Garganta', 'Moinhos', 'Pomar Antigo'] },
-  { n: 'Arquipélago das Marés', names: ['Rochedo', 'Ilha Tormenta', 'Recife Sangrento', 'Farol Quebrado', 'Baía das Velas', 'Ilha do Sal', 'Marisma'] },
-], [[410, 320, 300, 270, 1.2], [895, 300, 72, 200, 2.5]], 32, 2);
-out.runas = fantasy('runas', 777, [
-  { n: 'Florestas Élficas', names: ['Sylvaren', 'Folha-Lua', 'Bosque Eterno', 'Clareira Prata', 'Lago dos Espelhos', 'Vale dos Ecos', 'Copa Alta'] },
-  { n: 'Montanhas Anãs', names: ['Pedrafunda', 'Martelo Alto', 'Forja Rubra', 'Minas Fundas', 'Passo dos Gigantes', 'Pico do Dragão', 'Salão de Granito'] },
-  { n: 'Ermos Orcs', names: ['Garra Rubra', 'Ermo Cinzento', 'Fosso dos Ossos', 'Planície Uivante', 'Charneca', 'Fenda Escura', 'Totem Negro'] },
-  { n: 'Reinos Humanos', names: ['Altamar', 'Porto Claro', 'Campos de Trigo', 'Muralha Branca', 'Templo Solar', 'Brejo das Almas', 'Vila Coroada'] },
-  { n: 'Ilha Arcana', names: ['Torre Velada', 'Cidadela das Runas', 'Ilha das Névoas', 'Círculo de Pedra', 'Jardim Astral'] },
-  { n: 'Ilhas do Poente', names: ['Ilha Âmbar', 'Coroa do Mar', 'Recife Prateado', 'Dunas Sussurrantes', 'Cinzas Antigas'] },
-], [[400, 330, 330, 260, 0.4], [880, 170, 90, 120, 3.1], [870, 480, 90, 100, 5.0]], 32, 2);
+// ============ FANTASIA: maps/fantasia.mjs ============
+for (const [id, f] of Object.entries(FANT)) out[id] = f();
 
 // ============ MEDITERRÂNEO (Antiguidade e Cruzadas) ============
 {

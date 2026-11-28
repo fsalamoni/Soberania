@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v95 — 28/11/2026 · A Era da Sombra: o mapa de Ondaril (FN-02)
+
+- **Cenário novo, A Era da Sombra** (FN-02): no continente inventado de Ondaril, uma estrela caiu há mil anos e abriu a cratera de Escarnegra, de onde desperta o Rei de Brasa. São 46 territórios em 7 regiões, 7 mares com nome (um lago no meio da cordilheira), relevo, estradas e cidades.
+- **Seis facções jogáveis**, cada uma com dois líderes para escolher: Reino de Alvenor (planícies do norte), Elarion (bosques do noroeste), Fortalezas de Grannhal (cordilheira no centro), Liga de Ribamar (rio e portos do oeste), Cavaleiros de Sarn (estepe do leste) e a Hoste de Escarnegra (cratera do sul). As Ilhas do Ocaso começam neutras.
+- **Seis eventos**: o Despertar, o Conselho de Ribamar, a Passagem Cai, a Traição na Estepe, o Dragão de Brasa e o Pacto das Cinco Coroas.
+- Nesta parte o cenário usa as regras de sempre. Magia (v96), Sombra, artefatos e Juramento (v97) chegam nas próximas versões.
+- **Ferramenta**: os mapas inventados saíram de `maps/maps-build.mjs` para `maps/fantasia.mjs`, com a geometria comum em `maps/geom.mjs`. `node maps/fantasia.mjs ondaril` refaz só esse mapa sem as fontes reais e guarda os mares já calculados. Trono de Cinzas e Terra das Runas saem idênticos. Uma região pode ser o miolo do continente (`core`), como a cordilheira de Grannhal.
+
 ## v94 — 28/11/2026 · Trono de Cinzas mais original (FN-01)
 
 - **Revisão de originalidade** (FN-01): o Trono de Cinzas tinha três pontos parecidos demais com uma série conhecida e eles saem.

@@ -471,6 +471,20 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     if (r === 'skip') console.log('v91 pulado');
     ok(r === true || r === 'skip', 'v91: mísseis por alcance, hangar, centro de comando e campo minado' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v95 (FN-02): Ondaril, mapa inventado com terreno, mares, relevo, seis facções e líderes
+    const r = await p.evaluate(() => {
+      const bad = [], m = MAPS.ondaril, sc = window.__sob.SCEN.find(s => s.id === 'ondaril');
+      if (!m || !sc) return 'sem mapa ou cenário';
+      if (m.terr.length < 40) bad.push('territórios ' + m.terr.length);
+      const sem = m.terr.filter(t => !GEO.ondaril[t.n]).map(t => t.n); if (sem.length) bad.push('sem terreno: ' + sem.join(', '));
+      if ((m.zones || []).length < 6) bad.push('mares');
+      if (!RELIEF.ondaril || !RELIEF.ondaril.s) bad.push('relevo');
+      if (sc.f.length !== 6 || sc.f.some(f => !(LEAD.ondaril[f.id] || []).length)) bad.push('facções e líderes');
+      for (const f of sc.f) if (!m.terr.some(t => t.n === f.cap)) bad.push('capital ' + f.cap);
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v95: Ondaril com terreno, mares, relevo, facções e líderes' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

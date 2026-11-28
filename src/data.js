@@ -171,4 +171,26 @@ const SCEN = [
       { t: 11, n: 'Maré das Névoas', d: 'Espíritos do mar tomam uma das ilhas arcanas.', fx: [['rebels', 'Ilha das Névoas', 5, 'Espíritos do Mar'], ['stab', 'ar', -10]] },
     ],
   },
+  {
+    // FN-02 (v95): o mapa e as seis facções; magia, Sombra e artefatos chegam nas v96 e v97
+    id: 'ondaril', map: 'ondaril', era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
+    d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
+    neu: 3,
+    f: [
+      { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 3, st: 65, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 14 } },
+      { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 75, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
+      { id: 'gr', n: 'Fortalezas de Grannhal', c: '#9c7448', L: 'Mestre-Forja Bram Duroferro', ab: 'tenaz', cap: 'Grannhal', tr: 3, st: 70, t: ['@Cordilheira de Grannhal'], obj: { hold: ['Escarnegra'], n: 14 } },
+      { id: 'rb', nav: 2, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 60, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 14 } },
+      { id: 'sa', n: 'Cavaleiros de Sarn', c: '#d0453a', L: 'Khagan Toruk', ab: 'tatico', cap: 'Sarn', tr: 3, st: 50, t: ['@Estepes de Sarn'], obj: { n: 16 } },
+      { id: 'hs', n: 'Hoste de Escarnegra', c: '#8a2d9c', L: 'Rei de Brasa', ab: 'recrutador', cap: 'Escarnegra', tr: 4, st: 45, t: ['@Terras de Escarnegra'], obj: { n: 20 } },
+    ],
+    ev: [
+      { t: 2, n: 'O Despertar', d: 'A cratera de Escarnegra volta a arder e o Rei de Brasa chama suas legiões. A Hoste ganha tropas, e um medo antigo percorre os reinos.', fx: [['addcap', 'hs', 4], ['stab', '*', -5]] },
+      { t: 3, n: 'O Conselho de Ribamar', d: 'Alvenor, Elarion, Grannhal e Ribamar se reúnem na cidade do rio e firmam trégua entre si.', fx: [['truce', 'al', 'el'], ['truce', 'al', 'gr'], ['truce', 'al', 'rb'], ['truce', 'el', 'gr'], ['truce', 'el', 'rb'], ['truce', 'gr', 'rb']] },
+      { t: 5, n: 'A Passagem Cai', d: 'Crias da cratera tomam o Passo do Martelo e cortam a cordilheira ao meio.', fx: [['rebels', 'Passo do Martelo', 6, 'Crias da Cratera'], ['stab', 'gr', -10]] },
+      { t: 7, n: 'Traição na Estepe', d: 'Emissários de brasa compram chefes de Sarn. Os clãs se dividem e a Hoste recebe reforços.', fx: [['stab', 'sa', -15], ['addcap', 'hs', 3]] },
+      { t: 9, n: 'O Dragão de Brasa', d: 'Um dragão nascido do fogo da estrela pousa no Pico Cinzento e expulsa quem estiver lá.', fx: [['rebels', 'Pico Cinzento', 8, 'Dragão de Brasa']] },
+      { t: 11, n: 'O Pacto das Cinco Coroas', d: 'Diante da Sombra, as cinco coroas juram lutar juntas até a queda de Escarnegra.', fx: [['truce', 'sa', 'al'], ['truce', 'sa', 'el'], ['truce', 'sa', 'gr'], ['truce', 'sa', 'rb'], ['stab', 'al', 5], ['stab', 'el', 5], ['stab', 'gr', 5], ['stab', 'rb', 5], ['stab', 'sa', 5]] },
+    ],
+  },
 ];
