@@ -999,7 +999,7 @@ Object.assign(STRUCT, {
   // militar
   bae: { pc: 12, up: 1, need: 'qua', tech: 'voo', good: ['cmb'], air: 1, rf: 1, ic: '🛩', fx: 'Base aérea (C-107): +1 tropa de reforço; +1 unidade aérea nas eras com aviação.', n: 'Base Aérea' },
   aaa: { pc: 8, tech: 'radr', def: 1, ic: '📡', fx: 'Antiaéreo e radar (C-108): +1 no maior dado de defesa.', n: 'Antiaéreo' },
-  sil: { pc: 16, up: 2, need: 'qua', tech: 'msg', good: ['elt'], ic: '🎯', fx: 'Silo de mísseis (C-109): uma vez por turno, ataque à distância (até 3 territórios) mata 2 tropas inimigas. Custa 5 ouro.', n: 'Silo de Mísseis' },
+  sil: { pc: 16, up: 2, need: 'qua', tech: 'msg', good: ['elt'], ic: '🎯', fx: 'Silo de mísseis (C-109, A-66): uma vez por turno, ataque a até 4 passos (8 com Satélites) mata 2 tropas inimigas, 1 na metade final do alcance. Custa 5 ouro.', n: 'Silo de Mísseis' },
   // energia (exigem zona energética no território)
   tcv: { pc: 10, need: 'zen', tech: 'ele', good: ['car'], mk: 'ene', plu: 2, ic: '🏭', fx: 'Termelétrica a carvão (C-110): energia, +2 de poluição.', n: 'Termelétrica a Carvão' },
   hid: { pc: 14, need: 'zen', needA: 'rep', tech: 'ele', rioReq: 1, mk: 'ene', y: { prod: 1 }, ic: '💧', fx: 'Hidrelétrica (C-111): energia limpa e +1 produção. Exige rio e uma Represa no território.', n: 'Hidrelétrica' },
@@ -1036,6 +1036,11 @@ Object.assign(STRUCT, {
   tvg: { pc: 5, up: 1, tech: 'alv', def: 1, defMin: 3, ag: .3, ic: '🗼', fx: 'Torre de vigia (C-146): +1 no maior dado de defesa com 3 ou mais tropas no território.', n: { ant: 'Torre de Vigia', med: 'Torre de Vigia', pol: 'Posto de Observação', mod: 'Posto de Observação', fan: 'Torre de Vigia' } },
   rdr: { pc: 12, up: 1, need: 'aer', tech: 'radr', def: 1, ag: .3, ic: '📡', fx: 'Estação de radar (C-147): alerta antecipado, +1 no maior dado de defesa. Exige aeródromo.', n: 'Estação de Radar' },
   abg: { pc: 8, up: 1, tech: 'avi', lv: 2, hl: 1, y: { stab: 1 }, ag: .3, ic: '🛡', fx: 'Abrigo antiaéreo (C-148): +1 saúde e +1 estabilidade.', n: 'Abrigo Antiaéreo' },
+  // v91: obras militares do alcance e do mar (C-153 a C-156)
+  hng: { pc: 10, up: 1, need: 'aer', tech: 'avi', ag: .4, ic: '🛬', fx: 'Hangar (C-153): +1 unidade aérea por turno, e os aviões que saem daqui alcançam 1 passo a mais. Exige aeródromo.', n: 'Hangar' },
+  bnv: { pc: 12, up: 1, need: 'por', tech: 'vap', coast: 1, nav: 1, ag: .4, ic: '⛴', fx: 'Base naval (C-154): +1 travessia ou navio por turno, e suas esquadras nos mares desta costa somam +1 no maior dado ao defender. Exige porto.', n: 'Base Naval' },
+  ccm: { pc: 14, up: 1, need: 'qua', tech: 'radr', lv: 2, ag: .3, ic: '🎖', fx: 'Centro de comando (C-155): +1 passo de alcance para todos os seus aviões e mísseis (vale um por facção). Exige quartel.', n: 'Centro de Comando' },
+  cmn: { pc: 6, tech: 'din', coast: 1, ag: .3, ic: '💣', fx: 'Campo minado (C-156): desembarque inimigo pelo mar neste território perde 1 tropa antes da batalha.', n: 'Campo Minado' },
   mem: { pc: 10, need: 'qua', tech: 'arqe', lv: 2, y: { pre: 1, stab: 1 }, ic: '🕯', fx: 'Memorial de guerra (C-149): +1 prestígio e +1 estabilidade. Exige quartel.', n: 'Memorial de Guerra' },
   // maravilhas industriais e modernas (C-210 a C-215)
   gcn: { pc: 50, ww: 1, tech: 'din', coast: 1, nav: 1, y: { gold: 3 }, ic: '🌊', fx: 'Grande Canal Marítimo (C-210): +1 travessia e +3 ouro.', n: 'Grande Canal Marítimo' },
@@ -2175,7 +2180,7 @@ const zFree = (f, z) => sqN(f, z) - (G.zUse[f + ':' + z] || 0);
 const zOpen = (f, i, j) => zLink(i, j).filter(z => zFree(f, z) > 0 && sqN(f, z) >= sqFoe(f, z));
 const esq = f => G.nvM === 'esq' && real(f);
 const seaOk = (f, i, j) => !isSea(i, j) || G.seaUsed.has(tk(i, j)) || (esq(f) ? zOpen(f, i, j).length > 0 : Fa(f).navLeft > 0);
-function useSea(f, i, j) { if (!isSea(i, j) || G.seaUsed.has(tk(i, j))) return; if (esq(f)) { const z = zOpen(f, i, j)[0]; if (z != null) G.zUse[f + ':' + z] = (G.zUse[f + ':' + z] || 0) + 1; } else Fa(f).navLeft--; G.seaUsed.add(tk(i, j)); }
+function useSea(f, i, j) { if (!isSea(i, j) || G.seaUsed.has(tk(i, j))) return; if (nb(j, 'cmn') && hostile(f, j) && G.tr[i] > 2) { G.tr[i]--; log(f, `Campo minado em ${tname(j)}: o desembarque de ${fname(f)} perde 1 tropa.`); } if (esq(f)) { const z = zOpen(f, i, j)[0]; if (z != null) G.zUse[f + ':' + z] = (G.zUse[f + ':' + z] || 0) + 1; } else Fa(f).navLeft--; G.seaUsed.add(tk(i, j)); }
 const seaNo = () => G.nvM === 'esq' ? 'Travessia por mar: nenhuma esquadra sua com navio livre num mar desta costa, ou a esquadra inimiga lá é maior.' : 'Travessia por mar: a frota não tem mais travessias neste turno. Portos e navegação dão mais.';
 // bloqueio: todo mar do litoral de i tem mais navios inimigos que do dono
 const blk = i => G.nvM === 'esq' && real(G.own[i]) && G.zc[i].length > 0 && G.zc[i].every(z => sqFoe(G.own[i], z) > sqN(G.own[i], z));
@@ -2189,8 +2194,8 @@ function sqTurn(f) {
 }
 // batalha naval: quem chega rola até 3 dados, quem está rola até 2 e vence o empate, até um lado afundar
 function seaBattle(f, o, z) {
-  let a = sqN(f, z), d = sqN(o, z); const a0 = a, d0 = d;
-  while (a > 0 && d > 0) { const ra = Array.from({ length: Math.min(3, a) }, d6).sort((x, y) => y - x), rd = Array.from({ length: Math.min(2, d) }, d6).sort((x, y) => y - x); for (let k = 0; k < Math.min(ra.length, rd.length); k++) if (ra[k] > rd[k]) d--; else a--; }
+  let a = sqN(f, z), d = sqN(o, z); const a0 = a, d0 = d, bnv = G.mz[z].t.some(i => G.own[i] === o && nb(i, 'bnv'));
+  while (a > 0 && d > 0) { const ra = Array.from({ length: Math.min(3, a) }, d6).sort((x, y) => y - x), rd = Array.from({ length: Math.min(2, d) }, d6).sort((x, y) => y - x); if (bnv) rd[0]++; for (let k = 0; k < Math.min(ra.length, rd.length); k++) if (ra[k] > rd[k]) d--; else a--; }
   if (a) Fa(f).sq[z] = a; else delete Fa(f).sq[z]; if (d) Fa(o).sq[z] = d; else delete Fa(o).sq[z];
   G.navB = (G.navB || 0) + 1; const t = `Batalha naval em ${G.mz[z].n}: ${fname(f)} perde ${a0 - a} navio(s), ${fname(o)} perde ${d0 - d}.`; log(f, t); return t;
 }
@@ -2271,7 +2276,7 @@ function reinfOf(f) {
   if (F.stab < 15) { r = Math.ceil(r / 2); parts.push(['instabilidade: metade', 0]); }
   return { r, parts };
 }
-const planesOf = f => (G.air ? (G.air.per ?? 1) * capsHeld(f) + countB(f, 'aer') + countB(f, 'bae') + (armyOf(f).includes('pta') ? 1 : 0) : 0) + Fa(f).airX; // C-107, A-28
+const planesOf = f => (G.air ? (G.air.per ?? 1) * capsHeld(f) + countB(f, 'aer') + countB(f, 'bae') + countB(f, 'hng') + (armyOf(f).includes('pta') ? 1 : 0) : 0) + Fa(f).airX; // C-107, A-28
 const navOf = f => { const F = Fa(f); return F.nav + (F.ab === 'almirante' ? 1 : 0) + countB(f, 'por') + (has(f, 'nav') ? 1 : 0) + (real(f) && has(f, 'oce') ? 1 : 0) + (real(f) && has(f, 'vap') ? 1 : 0) + sumB(f, 'nav') + ldv(f, 'NV') + (pol(f, 'cor') ? 1 : 0); }; // K-60
 function objDone(f) {
   const F = Fa(f), o = F.obj;
@@ -3022,17 +3027,25 @@ function openCorp(f, i) {
   if (!spend(f)) return 'Sem pontos de ação.';
   F.gold -= 5; G.corp.push({ f, i }); remember(o, f, 'suas empresas investem aqui', 5); log(f, `${fname(f)} abre uma filial em ${tname(i)}.`); return '';
 }
-// A-29: mísseis de um silo, até 3 territórios por terra; o Congresso pode proibir
-function missile(f, j) {
-  const F = Fa(f);
+// A-29, v91 (A-66, A-67): mísseis de um silo, alcance em passos como o ar: 4 com Mísseis guiados, 8 com Satélites
+// (foguetes intercontinentais). Metade final do alcance: −1 tropa em vez de 2. Radar no caminho ou no alvo pode derrubar
+// (6 no dado). Sobrevoo sem permissão: mesmo preço do ar. O Congresso pode proibir
+function missile(f, j, lv) {
+  const F = Fa(f), I = airInfo(f, j, 'm');
   if (G.banMis >= G.round) return 'O Congresso Mundial proibiu os mísseis.';
   if (F.mslT === G.round) return 'Só um lançamento por turno.';
   if (!hostile(f, j) || !real(G.own[j])) return 'Escolha um alvo inimigo.';
   if (F.gold < 5) return 'Ouro insuficiente.';
-  const s = owned(f).find(i => nb(i, 'sil') && landSteps(i, j, 3, () => true) < 99); if (s == null) return 'Nenhum silo a até 3 territórios.';
-  F.gold -= 5; F.mslT = G.round; const k = Math.min(2, G.tr[j] - 1); G.tr[j] -= k; remember(G.own[j], f, 'nos atacou com mísseis', -15);
-  log(f, `${fname(f)} lança mísseis de ${tname(s)} contra ${tname(j)}: −${k} tropa(s).`); return '';
+  if (!I.ok && !(lv && I.viaBan)) return I.viaBan ? 'Só passando sobre quem não autorizou.' : `Nenhum silo a até ${I.R} passos.`;
+  F.gold -= 5; F.mslT = G.round; warOn(f); G.mslN = (G.mslN || 0) + 1;
+  for (const o of I.bad) { G.cb.add(o + '>' + f); remember(o, f, 'mísseis cruzaram nosso território sem permissão', -30); }
+  remember(G.own[j], f, 'nos atacou com mísseis', -15);
+  if (Array.from({ length: I.icp }, d6).some(x => x === 6)) { log(f, `Mísseis de ${fname(f)} contra ${tname(j)} são derrubados pelo radar.`); return 'Mísseis derrubados pelo radar inimigo.'; }
+  const k = Math.max(0, Math.min(I.red ? 1 : 2, G.tr[j] - 1)); G.tr[j] -= k;
+  log(f, `${fname(f)} lança mísseis contra ${tname(j)}: −${k} tropa(s).`); return '';
 }
+const msR = f => (has(f, 'sat') ? 8 : 4) + (countB(f, 'ccm') ? 1 : 0);
+const msTargs = f => countB(f, 'sil') && G.banMis < G.round ? [...Array(G.N).keys()].filter(j => hostile(f, j) && real(G.own[j]) && airInfo(f, j, 'm').ok) : [];
 // DP-40 a DP-42: Congresso Mundial
 const votes = f => 1 + Object.keys(G.cs).filter(i => suz(+i) === f).length + (hasW(f, 'sdn') ? 2 : 0);
 const CRES = {
@@ -3097,7 +3110,7 @@ function climate() {
 function aiEra12(f) {
   const F = Fa(f);
   if (corpsOf(f).length < corpMax(f) && F.gold >= 10 && F.pa > 0) { const i = G.own.map((o, i) => i).find(i => real(G.own[i]) && G.own[i] !== f && peace(f, G.own[i]) && nb(i, 'mer') && !G.corp.some(c => c.f === f && c.i === i)); if (i != null) openCorp(f, i); }
-  if (countB(f, 'sil') && F.gold >= 8) { const j = owned(f).flatMap(i => G.A[i]).filter(j => hostile(f, j) && real(G.own[j]) && G.tr[j] >= 3).sort((a, b) => G.tr[b] - G.tr[a])[0]; if (j != null) missile(f, j); }
+  if (countB(f, 'sil') && F.gold >= 8 && F.mslT !== G.round) { const j = msTargs(f).filter(j => G.tr[j] >= 3).sort((a, b) => G.tr[b] - G.tr[a])[0]; if (j != null) missile(f, j); }
 }
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
@@ -4090,22 +4103,24 @@ const airBases = f => owned(f).filter(i => G.order.some(o => Fa(o).capI === i) |
 const airBan = (f, n) => n < G.N && real(G.own[n]) && G.own[n] !== f && peace(f, G.own[n]) && !allied(f, G.own[n]) && !pact(f, G.own[n], 'pas');
 const airNb = n => n < G.N ? G.A[n].concat(G.zc[n].map(z => G.N + z)) : G.mz[n - G.N].a.map(z => G.N + z).concat(G.mz[n - G.N].t);
 // busca em largura a partir das bases; livre = pode passar por cima de quem não autorizou
-function airBfs(f, free) {
-  const M = G.N + G.mz.length, d = Array(M).fill(99), p = Array(M).fill(-1), q = airBases(f), R = airR(); q.forEach(i => d[i] = 0);
+const rngOf = (f, m) => m === 'm' ? msR(f) : airR() + (airR() && countB(f, 'ccm') ? 1 : 0); // v91: centro de comando +1
+function airBfs(f, free, m = 'a') {
+  const M = G.N + G.mz.length, d = Array(M).fill(99), p = Array(M).fill(-1), q = m === 'm' ? owned(f).filter(i => nb(i, 'sil')) : airBases(f), R = rngOf(f, m); q.forEach(i => d[i] = m !== 'm' && nb(i, 'hng') ? -1 : 0);
   for (let h = 0; h < q.length; h++) { const x = q[h]; if (d[x] >= R || (d[x] > 0 && !free && airBan(f, x))) continue; for (const y of airNb(x)) if (d[y] > d[x] + 1) { d[y] = d[x] + 1; p[y] = x; q.push(y); } }
   return { d, p };
 }
 // guardado por rodada, vez e registro (toda conquista entra no registro e muda as bases)
 const AIRC = new Map(); let airK = '';
-const airD = (f, free) => { const k = [G.round, G.turnF, G.logN, G.ally && G.ally.size, G.truce && G.truce.size, G.pacts.length].join('|'); if (k !== airK) { AIRC.clear(); airK = k; } const c = f + (free ? '+' : ''); if (!AIRC.has(c)) AIRC.set(c, airBfs(f, free)); return AIRC.get(c); };
-function airInfo(f, j) {
-  const c = { s: airD(f, false), l: airD(f, true) };
-  const R = airR(), ok = c.s.d[j] <= R, viaBan = !ok && c.l.d[j] <= R, T = ok ? c.s : c.l, path = [];
-  if (ok || viaBan) for (let x = T.p[j]; x >= 0 && T.d[x] > 0; x = T.p[x]) path.unshift(x);
+const airD = (f, free, m = 'a') => { const k = [G.round, G.turnF, G.logN, G.ally && G.ally.size, G.truce && G.truce.size, G.pacts.length].join('|'); if (k !== airK) { AIRC.clear(); airK = k; } const c = f + m + (free ? '+' : ''); if (!AIRC.has(c)) AIRC.set(c, airBfs(f, free, m)); return AIRC.get(c); };
+function airInfo(f, j, m = 'a') {
+  const c = { s: airD(f, false, m), l: airD(f, true, m) };
+  const R = rngOf(f, m), ok = c.s.d[j] <= R, viaBan = !ok && c.l.d[j] <= R, T = ok ? c.s : c.l, path = [];
+  if (ok || viaBan) for (let x = T.p[j]; x >= 0 && T.p[x] >= 0; x = T.p[x]) path.unshift(x);
+  if (m === 'm') { const bad = [...new Set(path.filter(n => airBan(f, n)).map(n => G.own[n]))]; return { d: Math.max(0, T.d[j]), R, ok, viaBan, path, bad, icp: path.concat(j).filter(n => n < G.N && real(G.own[n]) && G.own[n] !== f && !peace(f, G.own[n]) && nb(n, 'rdr')).length, red: T.d[j] > Math.ceil(R / 2) }; }
   const bad = [...new Set(path.filter(n => airBan(f, n)).map(n => G.own[n]))];
   const icp = path.filter(n => n < G.N && hostile(f, n) && real(G.own[n]) && ['aaa', 'aer', 'bae'].some(k => nb(n, k))).length
     + G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).pat && !peace(f, o) && airD(o, false).d[j] <= R).length;
-  return { d: T.d[j], R, ok, viaBan, path, bad, icp, red: T.d[j] > Math.ceil(R / 2) };
+  return { d: Math.max(0, T.d[j]), R, ok, viaBan, path, bad, icp, red: T.d[j] > Math.ceil(R / 2) };
 }
 // quatro missões (A-62 a A-65)
 const AIRM = {
@@ -4918,7 +4933,7 @@ const SV = {
   won: SHD + bx(-5.6, 4.2, 8.4, 1.8, 3, '#d9ae42', '#f6da78', '#a8842a') + bx(-4, 2.6, 5.8, 1.8, 2.4, '#e0b84a', '#f8e08a', '#b08a2a') + bx(-2.4, 1, 3.2, 1.8, 1.8, '#e6c052', '#fbe79a', '#b8922e') + bx(-.9, -.6, 1, 3.6, .8, '#f0cf6a', '#fff2b8', '#c09a34') + '<path d="M-.1 -6.2l.5 1.2l1.3 .1l-1 .8l.3 1.3l-1.1 -.7l-1.1 .7l.3 -1.3l-1 -.8l1.3 -.1z" fill="#fff6c8" stroke="#b08a2a" stroke-width=".25"/>',
 };
 const SVN = { farm: 'Agricultura', past: 'Pecuária', fish: 'Pesca', wood: 'Floresta', mine: 'Mineração', ind: 'Indústria e ofícios', mkt: 'Comércio', port: 'Porto', tmpl: 'Fé e cultura', civ: 'Obras públicas', sci: 'Saber', mil: 'Exército', fort: 'Defesa', cult: 'Espetáculos', air: 'Aviação', won: 'Maravilha' };
-const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt rdg efv ola', mkt: 'mer car ban bol arm', port: 'por stl cia frl acn cfl pct', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm pco acq rsa rep ete pnt tun', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil dps fmu hml mem aaa', fort: 'for pal cas fab bkr btc tvg rdr', cult: 'anf tea etd', air: 'aer apt' };
+const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt rdg efv ola', mkt: 'mer car ban bol arm', port: 'por stl cia frl acn cfl pct bnv', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm pco acq rsa rep ete pnt tun', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil dps fmu hml mem aaa ccm hng', fort: 'for pal cas fab bkr btc tvg rdr cmn', cult: 'anf tea etd', air: 'aer apt' };
 const SVZ = { agr: 'farm', pec: 'past', pes: 'fish', flo: 'wood', min: 'mine', com: 'mkt', por: 'port', rel: 'tmpl', mil: 'mil', sci: 'sci' };
 const SVY = { food: 'farm', prod: 'ind', gold: 'mkt', sci: 'sci', pre: 'tmpl', stab: 'civ' };
 const svOf = k => { const S = STRUCT[k]; if (!S || S.road) return null; if (S.wonder) return 'won'; for (const c in SVK) if (SVK[c].split(' ').includes(k)) return c; return S.def ? 'fort' : S.air ? 'air' : S.rf || S.atk ? 'mil' : S.nav ? 'port' : SVZ[S.z] || SVY[Object.keys(S.y || {})[0]] || 'ind'; };
@@ -5539,7 +5554,7 @@ function sCat(k) {
   const S = STRUCT[k], y = S.y || {};
   if (S.ww || S.wonder) return 'won';
   if (S.road || S.nav || S.z === 'por' || k === 'est' || k === 'pav' || k === 'stl') return 'log';
-  if (S.def || S.defMin || S.tie || S.atk || S.rf || S.air || S.z === 'mil' || ['for', 'pal', 'cas', 'fab', 'bkr', 'ars', 'pov', 'har', 'acm', 'dps', 'btc', 'hml'].includes(k)) return 'war';
+  if (S.def || S.defMin || S.tie || S.atk || S.rf || S.air || S.z === 'mil' || ['for', 'pal', 'cas', 'fab', 'bkr', 'ars', 'pov', 'har', 'acm', 'dps', 'btc', 'hml', 'hng', 'ccm', 'cmn'].includes(k)) return 'war';
   if (['agr', 'pec', 'pes', 'flo', 'min'].includes(S.z)) return 'zona';
   if (y.sci) return 'sci';
   if (y.gold > 0) return 'gold';
@@ -5697,7 +5712,7 @@ function renderSide() {
     if (G.nvM === 'esq' && G.zc[i].length) fro += '<p class="hint">⚓ ' + G.zc[i].map(k => `<button class="lnk" data-a="zona" data-zk="${k}" title="Abrir o mar: esquadras e ordens">${esc(G.mz[k].n)}${sqN(me, k) ? ' · seus ' + sqN(me, k) : ''}${sqFoe(me, k) ? ' · inimigos ' + sqFoe(me, k) : ''}</button>`).join(' · ') + (blk(i) ? ' · <b>bloqueado: metade do ouro</b>' : '') + '</p>'; // v89
     if (my && has(me, 'esc') && (o === me || real(o))) fro += agHtml(i); // v86
     if (my && real(o) && o !== me && corpMax(me)) fro += `<p class="hint">Filiais ${corpsOf(me).length}/${corpMax(me)} <button class="mini" data-a="corp" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 5 ? '' : 'disabled'}>Abrir filial (5💰)</button></p>`;
-    if (my && countB(me, 'sil') && hostile(me, i) && real(o)) fro += `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 ? '' : 'disabled'}>Lançar mísseis (5💰)</button> mata até 2 tropas, alvo a até 3 territórios de um silo</p>`;
+    if (my && countB(me, 'sil') && hostile(me, i) && real(o)) { const I = airInfo(me, i, 'm'); fro += I.ok || I.viaBan ? `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 && Fa(me).mslT !== G.round ? '' : 'disabled'}>Lançar mísseis (5💰)</button> ${I.d} de ${I.R} passos: ${I.red ? 'metade final, −1 tropa' : '−2 tropas'}${I.icp ? ` · ${I.icp} radar(es) podem derrubar (1 em 6 cada)` : ''}${I.bad.length ? ` · <b class="warn">passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo: motivo de guerra e −30 de opinião</b>` : ''}</p>` : `<p class="hint">Mísseis: fora do alcance (${I.R} passos dos silos).</p>`; }
     if (G.sc.civ && (G.ruin.has(i) || G.nat.has(i))) fro += `<p class="hint">${G.ruin.has(i) ? '🏚 Ruínas: quem chegar primeiro ganha um prêmio. ' : ''}${G.nat.has(i) ? '🌋 Maravilha natural: +2 ouro e +1 prestígio a quem a tiver.' : ''}</p>`;
     if (my && G.sc.civ && o === 'neu' && !csOf(i) && !G.tr[i] && G.A[i].some(j => G.own[j] === me)) fro += `<p class="hint">Ermo vazio. <button class="mini pri" data-a="fund" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me) ? '' : 'disabled'}>Fundar aldeia (${fundCost(me)}💰, 1 nível de uma vila vizinha)</button> <button class="mini" data-a="post" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me, 1) ? '' : 'disabled'}>Posto avançado (${fundCost(me, 1)}💰)</button></p>`;
     if (csOf(i)) { const c = G.cs[i], s = suz(i); fro += `<p class="hint">Cidade-estado ${CS[c.t][0]} (${CS[c.t][1]} ao suserano) · suserano ${s ? esc(fname(s)) : 'nenhum'} · sua influência ${c.inf[me] || 0} · missão: ${MIS[c.mis]}</p>${my ? `<button class="mini" data-a="env" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 2 ? '' : 'disabled'}>Enviado (2💰)</button>` : ''}`; }
@@ -5809,6 +5824,7 @@ function rules() {
   </ul>
   <p><b>Combate.</b> Como nos jogos clássicos de conquista: ataque e defesa rolam até 3 dados, compara-se do maior para o menor e o empate fica com a defesa. Ao vencer, você move até o número de dados da última rolagem. Fortificações, capitais, colinas, montanhas e florestas com 3+ tropas somam +1 ao maior dado da defesa; em montanha o empate é sempre da defesa, e quem ataca um pântano usa 1 dado a menos. Cada facção conquista no máximo 1 território por turno (2 com a doutrina militar).</p>
   <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
+  <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>
@@ -6115,7 +6131,7 @@ document.addEventListener('click', e => {
   else if (a === 'guidex') { guideSet(GUIDE.length); render(); }
   else if (a === 'buy') { toast(buyGood(G.player, el.dataset.d) || 'Bem comprado por 5 turnos.'); render(); routesModal(); }
   else if (a === 'corp') { if (G.turnF !== G.player) return; toast(openCorp(G.player, +el.dataset.i) || 'Filial aberta.'); render(); }
-  else if (a === 'msl') { if (G.turnF !== G.player) return; toast(missile(G.player, +el.dataset.i) || 'Mísseis lançados.'); render(); }
+  else if (a === 'msl') { if (G.turnF !== G.player) return; toast(missile(G.player, +el.dataset.i, true) || 'Mísseis lançados.'); render(); }
   else if (a === 'vote') { G.cong.pv[el.dataset.k] = el.dataset.v === '1'; diploModal(); }
   else if (a === 'env') { const e = envoy(G.player, +el.dataset.i); toast(e || 'Enviado recebido.'); render(); }
   else if (a === 'dpro') dipl(el.dataset.f, 'pro'); else if (a === 'dbrk') dipl(el.dataset.f, 'brk'); else if (a === 'dok') dipl(el.dataset.f, 'ok'); else if (a === 'dno') dipl(null, 'no');

@@ -444,6 +444,33 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     if (r === 'skip') console.log('v90 pulado');
     ok(r === true || r === 'skip', 'v90: alcance aéreo em passos, cartão do alvo, apoio aéreo, patrulha e sobrevoo' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
   }
+  { // v91: mísseis por alcance, hangar, centro de comando e campo minado
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = 'uk', F = G.F[me]; if (!G.air || G.turnF !== me || G.over) return 'skip';
+      const bad = [], c = F.capI, sv = { bld: G.bld.map(b => [...b]), tr: [...G.tr], gold: F.gold, tech: [...F.tech], log: G.log.length, nl: F.navLeft, su: new Set(G.seaUsed), ban: G.banMis, mt: F.mslT, cb: new Set(G.cb) };
+      try {
+        G.banMis = -1; G.bld[c].push('sil'); AIRC.clear();
+        if (msR(me) !== 4) bad.push('alcance 4');
+        F.tech.push('sat'); if (msR(me) !== 8) bad.push('alcance 8 com Satélites'); F.tech.pop(); AIRC.clear();
+        const ts = msTargs(me); if (!ts.length) bad.push('sem alvo de míssil');
+        else {
+          const j = ts.find(j => !nb(j, 'rdr')) ?? ts[0], I = airInfo(me, j, 'm'); G.tr[j] = 6; F.gold = 20; F.mslT = null;
+          if (I.d > 4 || I.path.includes(c)) bad.push('caminho do míssil');
+          const e = missile(me, j); if (!I.icp && (e || G.tr[j] !== 6 - (I.red ? 1 : 2))) bad.push('efeito do míssil ' + e);
+          if (missile(me, j) !== 'Só um lançamento por turno.') bad.push('um por turno');
+        }
+        G.bld[c].push('ccm'); AIRC.clear(); if (rngOf(me, 'm') !== 5 || rngOf(me, 'a') !== airR() + 1) bad.push('centro de comando');
+        const p0 = planesOf(me); if (!G.bld[c].includes('aer')) G.bld[c].push('aer'); const p1 = planesOf(me); G.bld[c].push('hng'); AIRC.clear();
+        if (planesOf(me) !== p1 + 1 || airD(me, false).d[c] !== -1) bad.push('hangar');
+        let pr = null; for (const i of owned(me)) { const j = G.AZ[i].find(j => isSea(i, j) && hostile(me, j)); if (j != null) { pr = [i, j]; break; } }
+        if (pr) { const [i, j] = pr; G.bld[j].push('cmn'); G.tr[i] = 5; G.seaUsed.delete(tk(i, j)); F.navLeft = 5; useSea(me, i, j); if (G.tr[i] !== 4) bad.push('campo minado'); }
+        if (!STRUCT.hng || !STRUCT.bnv || !STRUCT.ccm || !STRUCT.cmn) bad.push('obras novas');
+      } finally { G.bld = sv.bld; G.tr = sv.tr; F.gold = sv.gold; F.tech = sv.tech; G.log.splice(0, G.log.length - sv.log); F.navLeft = sv.nl; G.seaUsed = sv.su; G.banMis = sv.ban; F.mslT = sv.mt; G.cb = sv.cb; AIRC.clear(); render(); }
+      return bad.join(', ') || true;
+    });
+    if (r === 'skip') console.log('v91 pulado');
+    ok(r === true || r === 'skip', 'v91: mísseis por alcance, hangar, centro de comando e campo minado' + (r === true || r === 'skip' ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

@@ -470,6 +470,10 @@ A infraestrutura faz três coisas: **liga** territórios numa rede (os bens circ
 | C-150 | Olaria (v84) | Argila explorada |  |  | +1 produção, +1 ouro |
 | C-151 | Agência de inteligência (v87) | Rádio; nível 2 |  |  | +1 agente (até 2) |
 | C-152 | Centro de criptografia (v87) | Computação; nível 2 |  |  | +1 contra espiões no território e nos seus a até 2 passos |
+| C-153 | Hangar (v91) | Aviação; exige aeródromo |  |  | +1 unidade aérea por turno; aviões que saem dali alcançam 1 passo a mais |
+| C-154 | Base naval (v91) | Vapor; exige porto e litoral |  |  | +1 travessia ou navio por turno; esquadras suas nos mares da costa +1 no maior dado ao defender |
+| C-155 | Centro de comando (v91) | Radar; exige quartel; nível 2 |  |  | +1 passo de alcance para todos os aviões e mísseis da facção |
+| C-156 | Campo minado (v91) | Dinamite; litoral |  |  | Desembarque inimigo pelo mar perde 1 tropa antes da batalha |
 
 ### Regras de rede e movimento
 
@@ -725,6 +729,8 @@ O combate continua sendo o do War: dados de ataque contra dados de defesa, perda
 | A-63 | Bombardeio estratégico (v90) | A obra do topo da fila perde 1 turno de produção; sem fila, as obras de defesa param por 2 turnos | Missão aérea |
 | A-64 | Apoio aéreo (v90) | +1 no maior dado dos seus ataques contra o alvo neste turno | Missão aérea |
 | A-65 | Patrulha (v90) | Aviões em alerta até o seu próximo turno: ataque aéreo inimigo ao alcance rola interceptação | Missão aérea |
+| A-66 | Mísseis por alcance (v91) | Silo alcança 4 passos (8 com Satélites) pelo caminho do ar; −2 tropas, −1 na metade final; 1 por turno, 5 ouro; sobrevoo sem permissão com o preço do ar | Míssil |
+| A-67 | Defesa antimíssil (v91) | Cada radar inimigo no caminho ou no alvo derruba o míssil com 6 no dado | Míssil |
 
 ## População, crescimento, felicidade, saúde e estabilidade
 

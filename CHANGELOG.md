@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## v91 — 28/11/2026 · Mísseis por alcance e obras militares do mar e do ar (A-66, A-67, C-153 a C-156)
+
+- **Mísseis por alcance** (A-66): o silo alcança 4 passos, ou 8 com Satélites, pelo mesmo caminho do ar (territórios e mares). Mata 2 tropas, 1 na metade final do alcance; continua 1 lançamento por turno por 5 ouro, e o Congresso ainda pode proibir. Passar sobre quem está em paz sem acordo custa motivo de guerra e 30 de opinião, com aviso no botão. Antes o alcance era 3 territórios por terra em qualquer era.
+- **Defesa antimíssil** (A-67): cada radar inimigo no caminho ou no alvo derruba o míssil com 6 no dado.
+- **Obras novas**: Hangar (C-153, +1 avião e +1 passo saindo dali), Base naval (C-154, +1 travessia ou navio e +1 no maior dado das suas esquadras defendendo nos mares da costa), Centro de comando (C-155, +1 passo para todos os aviões e mísseis) e Campo minado (C-156, desembarque inimigo perde 1 tropa).
+- O painel do território mostra a distância do silo, o efeito e os radares no caminho. A IA mira o alvo com mais tropas dentro do alcance.
+- **Equilíbrio com duas sementes**: na semente 65 nada mudou de forma relevante contra a v90. Na semente 66, contra a v89, a Alemanha não venceu nenhuma Grande Guerra e os Estados Unidos venceram 3 de 5 Guerras Frias nas duas versões; o "5 de 5" da v90 era da semente. Cartago vence de 3 a 4 Guerras Púnicas desde antes da v89, quase sempre pela fé. Uma Roma com 5 tropas iniciais piorou isso (5 de 5) e foi desfeita.
+
 ## v90 — 28/11/2026 · Ataque aéreo por alcance e quatro missões (A-60 a A-65)
 
 - **Alcance em passos** (A-60): um passo é um território ou um mar. Alcance 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria (fantasia mantém o seu). Bases: capitais que você controla, aeródromos, bases aéreas e, com porta-aviões, os portos. Na metade final do alcance o ataque acerta com 1 a menos no dado.

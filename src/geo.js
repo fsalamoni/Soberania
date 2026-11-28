@@ -265,7 +265,7 @@ Object.assign(STRUCT, {
   // militar
   bae: { pc: 12, up: 1, need: 'qua', tech: 'voo', good: ['cmb'], air: 1, rf: 1, ic: '🛩', fx: 'Base aérea (C-107): +1 tropa de reforço; +1 unidade aérea nas eras com aviação.', n: 'Base Aérea' },
   aaa: { pc: 8, tech: 'radr', def: 1, ic: '📡', fx: 'Antiaéreo e radar (C-108): +1 no maior dado de defesa.', n: 'Antiaéreo' },
-  sil: { pc: 16, up: 2, need: 'qua', tech: 'msg', good: ['elt'], ic: '🎯', fx: 'Silo de mísseis (C-109): uma vez por turno, ataque à distância (até 3 territórios) mata 2 tropas inimigas. Custa 5 ouro.', n: 'Silo de Mísseis' },
+  sil: { pc: 16, up: 2, need: 'qua', tech: 'msg', good: ['elt'], ic: '🎯', fx: 'Silo de mísseis (C-109, A-66): uma vez por turno, ataque a até 4 passos (8 com Satélites) mata 2 tropas inimigas, 1 na metade final do alcance. Custa 5 ouro.', n: 'Silo de Mísseis' },
   // energia (exigem zona energética no território)
   tcv: { pc: 10, need: 'zen', tech: 'ele', good: ['car'], mk: 'ene', plu: 2, ic: '🏭', fx: 'Termelétrica a carvão (C-110): energia, +2 de poluição.', n: 'Termelétrica a Carvão' },
   hid: { pc: 14, need: 'zen', needA: 'rep', tech: 'ele', rioReq: 1, mk: 'ene', y: { prod: 1 }, ic: '💧', fx: 'Hidrelétrica (C-111): energia limpa e +1 produção. Exige rio e uma Represa no território.', n: 'Hidrelétrica' },
@@ -302,6 +302,11 @@ Object.assign(STRUCT, {
   tvg: { pc: 5, up: 1, tech: 'alv', def: 1, defMin: 3, ag: .3, ic: '🗼', fx: 'Torre de vigia (C-146): +1 no maior dado de defesa com 3 ou mais tropas no território.', n: { ant: 'Torre de Vigia', med: 'Torre de Vigia', pol: 'Posto de Observação', mod: 'Posto de Observação', fan: 'Torre de Vigia' } },
   rdr: { pc: 12, up: 1, need: 'aer', tech: 'radr', def: 1, ag: .3, ic: '📡', fx: 'Estação de radar (C-147): alerta antecipado, +1 no maior dado de defesa. Exige aeródromo.', n: 'Estação de Radar' },
   abg: { pc: 8, up: 1, tech: 'avi', lv: 2, hl: 1, y: { stab: 1 }, ag: .3, ic: '🛡', fx: 'Abrigo antiaéreo (C-148): +1 saúde e +1 estabilidade.', n: 'Abrigo Antiaéreo' },
+  // v91: obras militares do alcance e do mar (C-153 a C-156)
+  hng: { pc: 10, up: 1, need: 'aer', tech: 'avi', ag: .4, ic: '🛬', fx: 'Hangar (C-153): +1 unidade aérea por turno, e os aviões que saem daqui alcançam 1 passo a mais. Exige aeródromo.', n: 'Hangar' },
+  bnv: { pc: 12, up: 1, need: 'por', tech: 'vap', coast: 1, nav: 1, ag: .4, ic: '⛴', fx: 'Base naval (C-154): +1 travessia ou navio por turno, e suas esquadras nos mares desta costa somam +1 no maior dado ao defender. Exige porto.', n: 'Base Naval' },
+  ccm: { pc: 14, up: 1, need: 'qua', tech: 'radr', lv: 2, ag: .3, ic: '🎖', fx: 'Centro de comando (C-155): +1 passo de alcance para todos os seus aviões e mísseis (vale um por facção). Exige quartel.', n: 'Centro de Comando' },
+  cmn: { pc: 6, tech: 'din', coast: 1, ag: .3, ic: '💣', fx: 'Campo minado (C-156): desembarque inimigo pelo mar neste território perde 1 tropa antes da batalha.', n: 'Campo Minado' },
   mem: { pc: 10, need: 'qua', tech: 'arqe', lv: 2, y: { pre: 1, stab: 1 }, ic: '🕯', fx: 'Memorial de guerra (C-149): +1 prestígio e +1 estabilidade. Exige quartel.', n: 'Memorial de Guerra' },
   // maravilhas industriais e modernas (C-210 a C-215)
   gcn: { pc: 50, ww: 1, tech: 'din', coast: 1, nav: 1, y: { gold: 3 }, ic: '🌊', fx: 'Grande Canal Marítimo (C-210): +1 travessia e +3 ouro.', n: 'Grande Canal Marítimo' },
