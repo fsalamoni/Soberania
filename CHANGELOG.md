@@ -1,5 +1,22 @@
 # Histórico de versões
 
+## v97 — 29/11/2026 · A Sombra e os artefatos em A Era da Sombra (FN-02)
+
+- **Sombra** (FN-02): as terras da Hoste de Escarnegra estão sempre na Sombra, e no turno da Hoste ela se espalha para os vizinhos (6% por vizinho, 30% disso perto de um Santuário da Luz).
+  - Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade.
+  - Território vizinho da Hoste, na Sombra e com 2 tropas ou menos pode ceder e passar para a Hoste (4% por turno). Capitais e territórios com Santuário da Luz nunca cedem.
+  - Como limpar: o Santuário da Luz limpa o território, a Luz Sagrada limpa 20% por turno, e tomar um território da Hoste o limpa na hora.
+  - A Hoste ganha uma vitória própria, **Sombra**, ao cobrir 60% do mundo.
+- **Artefatos** (FN-02): seis relíquias em territórios fixos, marcadas com ◆ no mapa. Quem controla o território tem o poder:
+  - Coroa do Primeiro Rei: +2 estabilidade e +1 prestígio.
+  - Lâmina do Alvorecer: +1 no maior dado de ataque.
+  - Cálice das Marés: +1 travessia e +1 ouro por rota.
+  - Martelo das Fundações: +1 produção em cada território com obra na fila.
+  - Semente da Árvore-Mãe: crescimento com 20% menos comida.
+  - Olho da Estrela: +15% de saber.
+- Nova lente **Sombra** e ícone ☁ nos territórios cobertos. O painel do território explica a Sombra e o artefato.
+- O Juramento previsto no plano fica para depois.
+
 ## v96 — 29/11/2026 · Magia em A Era da Sombra (FN-02)
 
 - **Magia** (FN-02): nos cenários com magia (por enquanto só A Era da Sombra), a janela de tecnologias ganha a seção **Magia** com doze artes em três círculos de quatro, cada uma exigindo a anterior.

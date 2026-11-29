@@ -176,6 +176,15 @@ const SCEN = [
     id: 'ondaril', map: 'ondaril', magic: 1, era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
     d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
     neu: 3,
+    shadow: { f: 'hs', ch: .06, flip: .04, win: .6 }, // v97
+    arts: [ // v97: artefatos; poderes no formato dos líderes (src/leaders.js)
+      { n: 'Coroa do Primeiro Rei', t: 'Colina das Bandeiras', d: '+2 estabilidade e +1 prestígio por turno.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
+      { n: 'Lâmina do Alvorecer', t: 'Ilha da Bruma', d: '+1 no maior dado de ataque.', fx: [['CB', 'atk', '', 1]] },
+      { n: 'Cálice das Marés', t: 'Farol do Ocaso', d: '+1 travessia por turno e +1 ouro por rota comercial.', fx: [['NV', 1], ['RT', 1]] },
+      { n: 'Martelo das Fundações', t: 'Salão das Runas', d: '+1 produção em cada território com obra na fila.', fx: [['OB', 1]] },
+      { n: 'Semente da Árvore-Mãe', t: 'Árvore-Mãe', d: 'territórios crescem com 20% menos comida.', fx: [['CR', 20]] },
+      { n: 'Olho da Estrela', t: 'Campo de Vidro', d: '+15% de saber.', fx: [['SB', 'all', 15]] },
+    ],
     f: [
       { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 3, st: 65, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 14 } },
       { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 75, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },

@@ -500,6 +500,22 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v96: magia em doze artes, só nos cenários com magia' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v97 (FN-02): Sombra e artefatos (montados sobre a partida em curso e desfeitos no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me], bad = [], sh = G.sc.shadow, ar = G.sc.arts, sv = { shd: [...G.shd], fx: F.fx, stab: F.stab };
+      const SC = window.__sob.SCEN.find(s => s.id === 'ondaril'), m = MAPS.ondaril;
+      try {
+        if (!SC.shadow || (SC.arts || []).length !== 6 || SC.arts.some(a => !m.terr.some(t => t.n === a.t))) bad.push('cenário');
+        if (VIC.sha.p(me) !== 0 || vicOn('sha')) bad.push('vitória da Sombra fora de Ondaril');
+        const i = F.capI, y0 = yieldOf(i); G.sc.shadow = { f: '_x', ch: 1, flip: 0, win: .6 }; G.shd[i] = 1;
+        const y1 = yieldOf(i); if (y1.food !== y0.food - 1 || y1.stab !== y0.stab - 1 || !shaded(i)) bad.push('efeito da Sombra');
+        G.bld[i].push('slz'); shadowTurn(me); G.bld[i].pop(); if (G.shd[i]) bad.push('Santuário da Luz não limpou');
+        G.sc.arts = [{ n: 'X', t: G.m.terr[i].n, d: '', fx: [['RF', 3]] }]; if (ldv(me, 'RF') !== (F.fx || []).filter(x => x[0] === 'RF').reduce((s, x) => s + x[1], 0) + 3) bad.push('artefato');
+      } finally { G.sc.shadow = sh; G.sc.arts = ar; G.shd = sv.shd; F.stab = sv.stab; }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v97: Sombra (efeito, Santuário da Luz) e artefatos' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

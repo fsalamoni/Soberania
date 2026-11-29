@@ -397,7 +397,7 @@ details.pw summary{cursor:pointer;font-size:12.5px;color:var(--brass);margin-top
 <div id="game" hidden>
   <header id="top"><div id="res" role="group" aria-label="Indicadores do império"></div><h1>SOBERANIA</h1><span id="scT"></span><span id="round"></span><span id="turn"></span><span class="sp"></span><label class="chk"><input type="checkbox" id="fast"> IA rápida</label><button data-a="keys" title="Atalhos de teclado (?)" aria-label="Atalhos de teclado">⌨</button><button data-a="tut" title="Tutorial guiado: passa por toda a tela, uma função de cada vez">Tutorial</button><button data-a="rules">Regras</button><button data-a="save">Salvar</button><button data-a="menu">Menu</button></header>
   <main id="mapw"><svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-    <div id="lens" role="group" aria-label="Lentes do mapa"><button data-a="lens" data-l="own">Dono</button><button data-a="lens" data-l="rel" title="Relevo: terreno desenhado; impérios só pela faixa da fronteira">Relevo</button><button data-a="lens" data-l="ter">Terreno</button><button data-a="lens" data-l="zon">Zonas</button><button data-a="lens" data-l="res">Recursos</button><button data-a="lens" data-l="mar" title="Mares: as zonas marítimas com nome e o litoral de cada uma">Mares</button><button data-a="lens" data-l="net">Rede</button></div>
+    <div id="lens" role="group" aria-label="Lentes do mapa"><button data-a="lens" data-l="own">Dono</button><button data-a="lens" data-l="rel" title="Relevo: terreno desenhado; impérios só pela faixa da fronteira">Relevo</button><button data-a="lens" data-l="ter">Terreno</button><button data-a="lens" data-l="zon">Zonas</button><button data-a="lens" data-l="res">Recursos</button><button data-a="lens" data-l="mar" title="Mares: as zonas marítimas com nome e o litoral de cada uma">Mares</button><button data-a="lens" data-l="net">Rede</button><button data-a="lens" data-l="sha" title="Sombra: territórios cobertos pela Sombra" hidden>Sombra</button></div>
     <div id="lgd" hidden></div>
     <div id="zoom"><button data-a="zin" aria-label="Aproximar">+</button><button data-a="zout" aria-label="Afastar">−</button><button data-a="zfit" aria-label="Mapa inteiro">⤢</button><button data-a="side" class="sdt" aria-label="Esconder ou mostrar o painel lateral" title="Esconde ou mostra o painel lateral. Ele reabre quando você escolhe algo na barra ou um território.">◨</button></div>
     <div id="cmd" aria-label="Barra de comandos"></div><div id="toast" hidden></div><div id="battle" hidden></div></main>
@@ -1404,6 +1404,15 @@ const SCEN = [
     id: 'ondaril', map: 'ondaril', magic: 1, era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
     d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
     neu: 3,
+    shadow: { f: 'hs', ch: .06, flip: .04, win: .6 }, // v97
+    arts: [ // v97: artefatos; poderes no formato dos líderes (src/leaders.js)
+      { n: 'Coroa do Primeiro Rei', t: 'Colina das Bandeiras', d: '+2 estabilidade e +1 prestígio por turno.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
+      { n: 'Lâmina do Alvorecer', t: 'Ilha da Bruma', d: '+1 no maior dado de ataque.', fx: [['CB', 'atk', '', 1]] },
+      { n: 'Cálice das Marés', t: 'Farol do Ocaso', d: '+1 travessia por turno e +1 ouro por rota comercial.', fx: [['NV', 1], ['RT', 1]] },
+      { n: 'Martelo das Fundações', t: 'Salão das Runas', d: '+1 produção em cada território com obra na fila.', fx: [['OB', 1]] },
+      { n: 'Semente da Árvore-Mãe', t: 'Árvore-Mãe', d: 'territórios crescem com 20% menos comida.', fx: [['CR', 20]] },
+      { n: 'Olho da Estrela', t: 'Campo de Vidro', d: '+15% de saber.', fx: [['SB', 'all', 15]] },
+    ],
     f: [
       { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 3, st: 65, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 14 } },
       { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 75, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
@@ -2217,6 +2226,7 @@ function newGame(sc, player, diff, len, nv) {
   g.lv = Array(N).fill(1); g.food = Array(N).fill(0);
   g.routes = []; g.emb = new Set(); // parte 6
   g.fai = Array(N).fill(null); g.faiths = {}; // parte 10
+  g.shd = Array(N).fill(0); // v97: Sombra (FN-02), além dos territórios da própria facção da Sombra
   g.gvr = {}; g.gfc = {}; g.genA = {}; g.evq = []; // parte 11
   g.corp = []; g.cong = { on: false, res: [], pv: {} }; g.banMis = 0; g.polLim = 0; // parte 12
   g.pacts = []; g.ally = new Set(); g.mem = {}; g.cb = new Set(); g.truceT = {}; g.offers = []; g.dem = null; g.cs = {}; // parte 9
@@ -2447,6 +2457,7 @@ function yieldOf(i, L) {
   A('gold', (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN); A('sci', (lv >= 3 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN);
   if (subOf(i)) { const n = 'Porte: ' + pName(i).toLowerCase(); A('prod', 1, n); A('gold', 1, n); if (lv >= 4) A('sci', 1, n); }
   if (real(f)) A('gold', -jobless(i), 'Desemprego');
+  if (G.shd[i] && G.sc.shadow && f !== G.sc.shadow.f) { A('food', -1, 'Sombra'); A('stab', -1, 'Sombra'); } // v97
   for (const k of G.bld[i]) {
     const S = STRUCT[k], n = sName(k); if (!nb(i, k)) continue; if (S.sciLv) A('sci', lv, n + ' (pelo porte)'); if (real(f)) for (const t of TBY[k] || []) if (has(f, t.k)) A(t.by[1], t.by[2], n + ' · ' + tName(t.k)); /* v38: KN-01 a KN-20 */ if (!S.y) continue;
     if ((k === 'ztc' || k === 'zae') && real(f) && has(f, 'sat')) A('sci', 1, n + ' · ' + tName('sat')); // K-113
@@ -2679,6 +2690,7 @@ function govTurn(f) {
     G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && !shut(j) && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
     for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
+  if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
   const ci = cultureInc(f);
   for (const i of owned(f)) for (const j of G.A[i]) {
@@ -3207,7 +3219,7 @@ function aiEra12(f) {
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
 const vicMin = () => Math.ceil(G.rounds / 2); // vitórias novas só da metade da partida em diante
-const vicOn = k => !G.sc.vic || G.sc.vic.includes(k);
+const vicOn = k => k === 'sha' ? !!G.sc.shadow : !G.sc.vic || G.sc.vic.includes(k);
 const rivals = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o));
 // V-04: turismo acumulado contra a cultura acumulada de cada rival
 const tourInc = f => anar(f) ? 0 : Math.round(cultureInc(f) / 4 + 2 * wwCount(f) + countB(f, 'mus') + countB(f, 'ztu') + countB(f, 'pqn') + (Fa(f).gamesT >= G.round ? 3 : 0));
@@ -3219,8 +3231,26 @@ const VIC = {
   dip: { n: 'Diplomacia', fx: '20 pontos de favor no Congresso Mundial (votar com a maioria, sediar jogos, proteger cidades-estado)', p: f => Math.min(1, (Fa(f).fav || 0) / 20) },
   eco: { n: 'Economia', fx: 'metade do ouro do mundo (reservas e filiais, mín. 120) por 10 turnos, ou 4 monopólios', p: f => Math.max(monoOf(f).length / 4, Math.min(1, (Fa(f).ecoT || 0) / 10)) },
   rel: { n: 'Fé', fx: 'sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo', p: f => { if (!G.faiths[f]) return 0; const fs = G.order.filter(o => Fa(o).alive && Fa(o).entered && owned(o).length); return fs.filter(o => { const T = owned(o); return G.fai.filter((x, i) => x === f && G.own[i] === o).length * 2 > T.length; }).length / Math.max(1, fs.length) * Math.min(1, G.fai.filter((x, i) => x === f && real(G.own[i])).length / Math.max(1, .8 * G.own.filter(real).length)); } },
+  sha: { n: 'Sombra', fx: 'a Sombra cobre 60% dos territórios do mundo', p: f => G.sc.shadow && f === G.sc.shadow.f ? Math.min(1, shadeN() / (G.sc.shadow.win * G.own.filter(o => o !== 'off').length)) : 0 }, // v97
   eco2: { n: 'Ecológica', fx: 'mundo com pouca poluição por 20 turnos e você liderando as energias limpas (mín. 2)', p: f => (G.green || 0) >= 1 && greenLead() === f ? Math.min(1, G.green / 20) : 0 },
 };
+// v97 (FN-02): a Sombra. sc.shadow = { f: facção, ch: chance de avançar por vizinho, flip: chance de um território mal guardado virar, win: fração do mundo para vencer }
+const shaded = i => !!G.sc.shadow && G.own[i] !== 'off' && (!!G.shd[i] || G.own[i] === G.sc.shadow.f);
+const shadeN = () => G.own.filter((o, i) => shaded(i)).length;
+function shadowTurn(f) {
+  const S = G.sc.shadow;
+  if (f === S.f) {
+    const src = G.own.map((o, i) => i).filter(shaded);
+    for (const i of src) for (const j of G.A[i]) if (G.own[j] !== 'off' && !shaded(j) && rnd() < S.ch * (nb(j, 'slz') ? .3 : 1)) G.shd[j] = 1;
+    if (!Fa(f).alive) return;
+    for (let j = 0; j < G.N; j++) {
+      const o = G.own[j]; if (!G.shd[j] || o === f || o === 'off' || (real(o) && Fa(o).capI === j) || G.tr[j] > 2 || nb(j, 'slz') || !G.A[j].some(i => G.own[i] === f) || rnd() > S.flip) continue;
+      G.own[j] = f; G.tr[j] = 2; G.q[j] = []; log(f, `${tname(j)} cede à Sombra e passa para ${fname(f)}.`);
+    }
+  } else for (const i of owned(f)) if (G.shd[i] && (nb(i, 'slz') || (has(f, 'mal') && rnd() < .2))) G.shd[i] = 0; // Santuário da Luz limpa; com Luz Sagrada, 20% por turno
+}
+// v97: artefatos (sc.arts): quem controla o território tem o poder, no formato dos poderes de líder
+const artsOf = f => (G.sc.arts || []).filter(a => G.own[G.ix[a.t]] === f);
 const clean = f => countB(f, 'sol') + countB(f, 'hid') + countB(f, 'rsv');
 const greenLead = () => { const a = G.order.filter(f => Fa(f).alive && real(f)).sort((x, y) => clean(y) - clean(x)); return a[0] && clean(a[0]) >= 2 && (!a[1] || clean(a[0]) > clean(a[1])) ? a[0] : null; };
 // fim de cada turno da facção: acumula turismo, cultura total, economia; confere vitórias e ameaças
@@ -4162,6 +4192,7 @@ function eliminate(d, a) {
 const agitHit = (o, n) => { const O = Fa(o); O.stab = Math.max(0, O.stab - (O.agR === G.round ? Math.ceil(n / 3) : n)); O.agR = G.round; };
 const blitzCost = f => Math.max(0, Fa(f).cq + 1 - ECON.blitz) * ECON.blitzS;
 function conquer(i, j, n) {
+  if (G.sc.shadow) G.shd[j] = G.own[i] === G.sc.shadow.f ? 1 : 0; // v97: quem toma da Sombra limpa o território
   if (G.foc) delete G.foc[j]; // v74: território que troca de dono volta a pedir a decisão de obra ou foco
   const a = G.own[i], d = G.own[j];
   const bc = real(a) ? blitzCost(a) : 0;
@@ -4259,7 +4290,7 @@ function airCard(j) {
 // ---------- turnos ----------
 // ---------- v40 (L1): líderes da partida inteira, com poderes da biblioteca LD (src/leaders.js) ----------
 const leadersOf = (sid, d) => (sid === 'civ' && civLeaders(d)) || (LEAD[sid] && LEAD[sid][d.id]) || [{ n: d.L, ab: d.ab, y: '', d: '', fx: [] }];
-const lfx = (f, c) => { const F = Fa(f); return F && F.fx ? F.fx.filter(x => x[0] === c) : []; };
+const lfx = (f, c) => { const F = Fa(f); return F && F.fx ? [...F.fx, ...artsOf(f).flatMap(a => a.fx)].filter(x => x[0] === c) : []; }; // v97: artefatos somam aos poderes do líder
 const ldv = (f, c, m) => lfx(f, c).reduce((s, x) => s + (m == null || x[1] === m ? x[x.length - 1] : 0), 0);
 const ldCB = (f, j, m) => lfx(f, 'CB').reduce((s, x) => s + (x[1] === m && (!x[2] || (x[2] === 'hm' ? ['h', 'm'].includes(TERR[G.ter[j]].def) : G.cul[j] === f)) ? x[3] : 0), 0);
 const RN = { food: 'comida', prod: 'produção', gold: 'ouro', sci: 'saber', pre: 'prestígio', stab: 'estabilidade' };
@@ -4456,7 +4487,7 @@ function endGame(w, why) {
 const SLOT = n => SAVE + '-' + n;
 function snapshot() {
   const F = {}; G.order.forEach(f => { const X = Fa(f); F[f] = Object.fromEntries(Object.entries(X).filter(([k]) => !['tS', 'tN', 'tSet'].includes(k))); });
-  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
+  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
 }
 function save() { try { G.snap = snapshot(); localStorage.setItem(SAVE, G.snap); } catch (e) { } }
 function loadSave(k = SAVE) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -4464,7 +4495,7 @@ function restore(s) {
   if (s && s.civ) civSetup(s.civ); // MC-08: o mundo volta pela semente
   const sc = s && s.v === 5 && SCEN.find(x => x.id === s.sc); if (!sc) return false;
   startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv);
-  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
+  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
   for (const [f, v] of Object.entries(s.F)) Object.assign(G.F[f], v);
   G.sub = s.sub || G.sub;
   render(); loop(); return true;
@@ -5262,11 +5293,12 @@ function renderMap() {
   { const rv = $('#rivers'); if (rv) rv.style.display = G.lens === 'rel' || G.lens === 'ter' ? '' : 'none'; }
   { const sz = $('#seaz'); if (sz) { sz.toggleAttribute('hidden', G.lens !== 'mar' && G.nvM !== 'esq'); sz.querySelectorAll('text').forEach(t => t.style.display = !G.seen || G.mz[+t.dataset.zk].t.some(i => G.seen.has(i)) ? '' : 'none'); } } // v88
   { const fl = $('#fleets'), k = G.nvM === 'esq' ? JSON.stringify(G.order.map(o => Fa(o).sq || 0)) + (G.seen ? G.seen.size : '') : ''; if (fl && fl.dataset.k !== k) { fl.dataset.k = k; fl.innerHTML = !k ? '' : G.mz.map((z, k) => { const s = G.order.filter(o => real(o) && sqN(o, k)); if (!s.length || (G.seen && !z.t.some(i => G.seen.has(i)))) return ''; return `<g class="fz" data-zk="${k}" transform="translate(${z.x} ${z.y + 15})"><title>${esc(z.n)}: ${s.map(o => esc(fname(o)) + ' ' + sqN(o, k)).join(', ')}</title>` + s.map((o, n) => `<g transform="translate(${(n - (s.length - 1) / 2) * 30} 0)"><rect x="-14" y="-8" width="28" height="15" rx="4" fill="${Fa(o).c}"/><text y="4" fill="${light(Fa(o).c) ? '#111' : '#fff'}">⚓${sqN(o, k)}</text></g>`).join('') + '</g>'; }).join(''); } } // v89 // v69: rios só nas lentes de relevo e terreno
+  { const b = $('#lens [data-l="sha"]'); if (b) b.hidden = !G.sc.shadow; }
   const hasRL = !!$('#relc'), own = (G.lens || 'own') === 'own', relOn = hasRL && (G.lens === 'rel' || own); if (hasRL) { $('#relc').style.display = relOn ? '' : 'none'; $('#relS').style.display = relOn ? 'none' : ''; } // v75 (UI-40): na lente Dono o relevo colorido fica à mostra sob a cor da facção
   for (let i = 0; i < G.N; i++) {
     const o = G.own[i], F = Fa(o);
     const L = o === 'off' ? 'own' : G.lens || 'own', z = zonesAt(i)[0];
-    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'mar' ? (G.zc[i].length > 1 ? '#3f7fb8' : G.zc[i].length ? '#2f5f8a' : '#2a323d') : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
+    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'sha' ? (shaded(i) ? '#4a1a52' : '#2a323d') : L === 'mar' ? (G.zc[i].length > 1 ? '#3f7fb8' : G.zc[i].length ? '#2f5f8a' : '#2a323d') : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
     const fog = !!G.seen && !G.seen.has(i); if (fog) P[i].setAttribute('fill', '#161b22'); // MC-11
     const tint = hasRL && L === 'own' && o !== 'off' && !fog; P[i].setAttribute('fill-opacity', tint ? (o === 'neu' ? .16 : o === 'reb' ? .5 : .36) : 1); P[i].classList.toggle('tint', tint);
     P[i].setAttribute('stroke', (L === 'rel' || tint) && !fog ? (hasRL ? '#0000' : TERR[G.ter[i]].c) : P[i].getAttribute('fill')); // fecha as frestas entre partes do mesmo território
@@ -5279,7 +5311,7 @@ function renderMap() {
     const drawn = !['res', 'zon', 'ter'].includes(L), sv = drawn ? svHtml(i) : '', sg = g.querySelector('.sv'); if (sg.dataset.k !== sv) { sg.innerHTML = sv; sg.dataset.k = sv; g._cst = [...sg.querySelectorAll('.cst')]; if (g._cst.length) cstNew = true; } // v29
     const ics = L === 'res' ? depSeen(i).map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
     if (L === 'ter') ics.unshift(TERR[G.ter[i]].ic + (G.riv[i] ? '〰' : ''), LEVEL[G.lv[i]].ic);
-    g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
+    g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ((G.sc.arts || []).some(a => G.ix[a.t] === i) ? '◆' : '') + (G.sc.shadow && G.shd[i] && G.lens !== 'sha' ? '☁' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
     g.classList.toggle('lightbg', light(F.c));
   }
   // parte 5: estradas entre vizinhos que têm estrada (do mesmo dono), com traçado de verdade (roadD); v28
@@ -5311,6 +5343,7 @@ function legend(net) {
   if (L === 'ter') h = [...new Set(vis.map(i => G.ter[i]))].map(k => it(TERR[k].c, TERR[k].ic + ' ' + TERR[k].n)).join('');
   else if (L === 'zon') { const zs = [...new Set(vis.flatMap(i => zonesAt(i).map(k => STRUCT[k].z)))]; h = zs.length ? zs.map(z => it(ZC[z], ZONE[z])).join('') : '<span>Nenhuma zona construída ainda: obras como fazendas, minas e mercados criam zonas.</span>'; }
   else if (L === 'mar') h = it('#3f7fb8', 'Costa em 2+ mares') + it('#2f5f8a', 'Costa em 1 mar') + it('#2a323d', 'Sem costa') + '<span>Nomes: os mares do mapa</span>';
+  else if (L === 'sha') h = it('#4a1a52', 'Na Sombra: −1 comida e −1 estabilidade') + it('#2a323d', 'Livre') + `<span>${shadeN()} de ${vis.length} territórios</span>`;
   else if (L === 'res') h = it('#6d4f86', 'Tem luxo') + it('#4f5d6e', 'Só jazidas comuns') + it('#2a323d', 'Sem jazidas') + '<span>Ícones: jazidas do território</span>';
   else if (L === 'net') h = it('#c9a227', 'Núcleo da sua rede') + it('#7d6a2a', 'Ligado à rede') + it('#5b3a34', 'Seu, fora da rede') + it('#2a323d', 'Outros');
   el.hidden = !h; el.innerHTML = h ? '<b>' + $('#lens button.on').textContent + '</b>' + h : '';
@@ -5805,6 +5838,8 @@ function renderSide() {
     if (my && has(me, 'esc') && (o === me || real(o))) fro += agHtml(i); // v86
     if (my && real(o) && o !== me && corpMax(me)) fro += `<p class="hint">Filiais ${corpsOf(me).length}/${corpMax(me)} <button class="mini" data-a="corp" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 5 ? '' : 'disabled'}>Abrir filial (5💰)</button></p>`;
     if (my && countB(me, 'sil') && hostile(me, i) && real(o)) { const I = airInfo(me, i, 'm'); fro += I.ok || I.viaBan ? `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 && Fa(me).mslT !== G.round ? '' : 'disabled'}>Lançar mísseis (5💰)</button> ${I.d} de ${I.R} passos: ${I.red ? 'metade final, −1 tropa' : '−2 tropas'}${I.icp ? ` · ${I.icp} radar(es) podem derrubar (1 em 6 cada)` : ''}${I.bad.length ? ` · <b class="warn">passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo: motivo de guerra e −30 de opinião</b>` : ''}</p>` : `<p class="hint">Mísseis: fora do alcance (${I.R} passos dos silos).</p>`; }
+    for (const a of (G.sc.arts || []).filter(a => G.ix[a.t] === i)) fro += `<p class="hint">◆ <b>${esc(a.n)}</b>: ${esc(a.d)} Quem controla este território tem o poder.</p>`; // v97
+    if (shaded(i)) fro += `<p class="hint">☁ Na Sombra: −1 comida e −1 estabilidade${G.own[i] === G.sc.shadow.f ? ' (para quem tomar)' : ''}. Santuário da Luz e conquista limpam; com até 2 tropas, vizinho da ${esc(fname(G.sc.shadow.f))}, pode ceder a ela.</p>`;
     if (G.sc.civ && (G.ruin.has(i) || G.nat.has(i))) fro += `<p class="hint">${G.ruin.has(i) ? '🏚 Ruínas: quem chegar primeiro ganha um prêmio. ' : ''}${G.nat.has(i) ? '🌋 Maravilha natural: +2 ouro e +1 prestígio a quem a tiver.' : ''}</p>`;
     if (my && G.sc.civ && o === 'neu' && !csOf(i) && !G.tr[i] && G.A[i].some(j => G.own[j] === me)) fro += `<p class="hint">Ermo vazio. <button class="mini pri" data-a="fund" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me) ? '' : 'disabled'}>Fundar aldeia (${fundCost(me)}💰, 1 nível de uma vila vizinha)</button> <button class="mini" data-a="post" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me, 1) ? '' : 'disabled'}>Posto avançado (${fundCost(me, 1)}💰)</button></p>`;
     if (csOf(i)) { const c = G.cs[i], s = suz(i); fro += `<p class="hint">Cidade-estado ${CS[c.t][0]} (${CS[c.t][1]} ao suserano) · suserano ${s ? esc(fname(s)) : 'nenhum'} · sua influência ${c.inf[me] || 0} · missão: ${MIS[c.mis]}</p>${my ? `<button class="mini" data-a="env" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 2 ? '' : 'disabled'}>Enviado (2💰)</button>` : ''}`; }
@@ -5918,6 +5953,7 @@ function rules() {
   <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
+  <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A Hoste vence se a Sombra cobrir 60% do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>
