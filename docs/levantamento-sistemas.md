@@ -62,7 +62,12 @@ Hoje as partidas acabam entre a 5ª e a 10ª rodada porque o objetivo pede pouco
 | D-15 | Cansaço do invadido limitado (v46) | Império atacado em várias frentes não desmorona em 2 rodadas | Perder territórios soma cansaço de guerra só uma vez por rodada (antes, +2 por território) |
 | D-16 | Agitação saturada (v46) | Rivais somados não zeram a estabilidade de uma vez | Na mesma rodada, só a primeira agitação (ação ou carta) contra uma facção vale inteira; as seguintes valem 1/3 |
 | D-18 | Abertura protegida (v55) | `openR()` = mín(8, teto(rodadas ÷ 15)): capitais de facções não podem ser atacadas até o fim dessa rodada (4 na curta, 8 na média e na longa). Vale para jogador e IA via `canAtk`; `atkWhy` explica. Substitui a proteção só da 1ª rodada. | Feito |
+| D-19 | Turno livre e campanha automática (v62) | Para o jogador, a etapa militar acompanha os reforços: `render()` mantém `G.phase` em `ref` enquanto houver reforços e em `atk` depois, até o jogador remanejar (`mov`). A gestão (obras, pesquisa, governo, diplomacia, comércio, recrutamento, influência) vale em qualquer etapa. Não existe mais a ação de declarar campanha: `warOn()` põe a facção em campanha no primeiro ataque ou bombardeio do turno, e só então o turno soma cansaço de guerra. `atkWhy()` explica toda recusa; `brk()` identifica trégua ou aliança e `warModal()` mostra as consequências antes de `betray()`. Encerrar o turno exige reforços distribuídos. A IA segue declarando campanha como antes. | Feito |
 | D-17 | Supremacia naval (v50) | Frota = travessias por turno. Desembarque rola no máximo 2 dados, salvo porto na origem, navegação, almirante ou frota pelo menos 2 acima da do defensor. Se a frota do defensor for maior que a do atacante, ele ganha +1 no maior dado contra desembarques | Dá peso à marinha dos dois lados |
+| D-20 | Modo naval na nova partida (v89) | Opção "Guerra naval" na tela inicial: Travessias (padrão) ou Esquadras. Vale a partida inteira e fica no salvamento | O jogador testa e escolhe |
+| D-21 | Travessias pelos mares (v89) | Duas costas do mesmo mar (M-27) ficam ligadas pelo mar: ataque ou remanejamento entre elas gasta 1 travessia do turno (D-17) | Vale nos dois modos |
+| D-22 | Esquadras nos mares (v89) | Navios (total = frota de D-17) ficam nos mares e aparecem no mapa. Navegam 1 mar vizinho por turno (M-28); entrar onde há navios inimigos gera batalha naval (quem chega até 3 dados, quem está até 2 e vence o empate). Cada navio leva 1 travessia por turno a uma costa do seu mar ou de mar vizinho, se a esquadra inimiga ali não for maior. Superioridade do D-17 conta os navios do mar. Navio perdido volta 1 por turno no mar da capital ou de um porto | Modo Esquadras |
+| D-23 | Bloqueio por esquadra (v89) | No modo Esquadras, território cujos mares têm todos mais navios inimigos que do dono perde metade do ouro (L-10) | Modo Esquadras |
 
 **Sugestão de alvo:** cenários históricos com 30 a 40 rodadas na velocidade Normal, cerca de 2 a 3 horas de jogo. O Modo Civilização fica com 200 a 300 rodadas, jogável em várias sessões.
 
@@ -97,6 +102,8 @@ Cada território passa a ter um terreno principal, até dois traços geográfico
 | M-24 | Passo de montanha | Defesa dobrada no maior dado contra quem vem de fora | Fortaleza de passo |
 | M-25 | Estreito ou canal | Controla uma travessia marítima | Canal (Suez, Panamá), pedágio |
 | M-26 | Ilha | Só se chega pelo mar ou pelo ar | Bases navais |
+| M-27 | Mar (zona marítima com nome) | Cada mapa divide a água em mares com nome; um território com costa pertence a um ou mais mares (v88) | Esquadras, bloqueio, desembarque (v89) |
+| M-28 | Vizinhança entre mares | Mares que se tocam formam o caminho das frotas; no mapa-múndi o Pacífico liga as duas bordas (v88) | Rotas navais, estreitos |
 
 ### Jazidas
 
@@ -168,6 +175,11 @@ Os recursos se dividem em dois grupos com regras diferentes. **Rendimentos** sã
 | R-60 | Pedras preciosas | Luxo | Antiguidade | Montanha, selva | Mina | Felicidade, ouro alto |
 | R-61 | Corantes | Luxo e insumo | Antiguidade | Selva, litoral | Plantação | Felicidade, tecidos finos |
 | R-62 | Cavalos | Estratégico | Antiguidade | Pradaria, estepe | Haras | Cavalaria e carros de guerra; correio rápido |
+| R-63 | Argila (v84) | Em todos os mapas; libera a Olaria (C-150) e barateia oficina, celeiro e aqueduto. | Feito |
+| R-64 | Gás natural (v84) | Mundo e Europa 1914; revelado por Refino; abastece a termelétrica a gás. | Feito |
+| R-65 | Urânio (v84) | Revelado por Fissão; usina nuclear 25% mais barata. | Feito |
+| R-66 | Bauxita (alumínio) (v84) | Revelada por Voo motorizado; base aérea 25% mais barata. | Feito |
+| R-67 | Terras raras (v84) | Reveladas por Semicondutores; fábrica de chips e parque solar 25% mais baratos. | Feito |
 
 ### Bens manufaturados (cadeias de produção)
 
@@ -411,6 +423,7 @@ Hoje uma construção fica pronta na hora. A proposta é que cada território te
 | P-11 | Manutenção | Cada construção custa 0 a 3 ouro por turno; sem ouro, a mais cara desativa | Impede construir tudo em todo lugar e dá peso à economia |
 | P-12 | Demolição | Desfazer uma construção devolve 25% do custo em produção e libera a vaga da zona | Permite reconverter uma região (ex.: fim de uma mina esgotada) |
 | P-13 | Esgotamento | Minas e poços têm reserva (ex.: 30 turnos); o garimpo esgota mais rápido | Gera expansão, guerra por jazidas e reconversão |
+| P-14 | Foco de produção (v63) | Com a fila vazia, `produce()` chama `focoApply()`: a produção ⚒ do território vira comida (÷3), ouro (÷4, Comércio), saber (÷5, Escrita), cultura (÷4, Alvenaria) ou estabilidade (÷6, Construção civil, teto de +3 por turno). Escolha por território em `G.foc`; vale para o jogador e, no Difícil, também para a IA (v64) Na v76 a fila vazia deixou de gerar qualquer aviso (UI-41). Desde a v74 o foco escolhido pelo jogador é decisão tomada: `semObra()` só conta território com fila vazia, obra possível e sem foco em `G.foc`; o aviso do conselheiro, o ponto da barra e o destaque nas filas somem, e `focoOff` desfaz. Conquistar um território apaga o foco dele | Acaba com a produção desperdiçada e com o pedido de obra quando nada pode ser construído ou quando o jogador prefere só produzir |
 
 ### Fila na tela
 
@@ -434,6 +447,33 @@ A infraestrutura faz três coisas: **liga** territórios numa rede (os bens circ
 | C-127 | Estaleiro | Porto + madeira (aço depois da era industrial) | 4 | — | Constrói navios; +1 travessia por turno | Navios de elite; reparo de frota |
 | C-128 | Canal | Engenharia hidráulica; liga dois mares ou rios | 6 | Une duas redes marítimas | Navios atravessam o território | Pedágio: +1 ouro por rota alheia que passa |
 | C-129 | Aeroporto | Aviação + combustível | 5 | Liga bens leves e eletrônicos a outros aeroportos | Ponte aérea: até 3 tropas entre aeroportos por turno | +2 turismo, +1 ouro; +1 alcance aéreo |
+| C-130 | Poço (v65) | Mineração; território sem rio |  |  |  | +1 saúde; protege da seca |
+| C-131 | Açude (v65) | Irrigação; fazenda; sem rio |  |  |  | +2 comida; protege da seca |
+| C-132 | Reservatório (v65) | Engenharia; vila |  |  |  | +1 comida, +1 saúde; protege da seca |
+| C-133 | Roda d'água (v65) | Rodas d'água; oficina; rio |  |  |  | +2 produção |
+| C-134 | Represa (v65) | Dinamite; rio |  |  |  | +1 comida; impede enchente; exigida pela Hidrelétrica (C-111) |
+| C-135 | Estação de tratamento (v65) | Ecologia; saneamento; cidade |  |  |  | +1 saúde, −2 poluição |
+| C-136 | Depósito de suprimentos (v66) | Roda |  |  | base de suprimento (D-07) |
+| C-137 | Bateria costeira (v66) | Artilharia; litoral |  |  | +1 defesa contra ataque pelo mar |
+| C-138 | Fábrica de munições (v66) | Rifles; distrito industrial; aço |  |  | +1 ataque saindo do território |
+| C-139 | Academia naval (v66) | Hidrografia; estaleiro |  |  | +1 travessia, +1 prestígio |
+| C-140 | Hospital militar (v66) | Medicina; quartel |  |  | +1 saúde, +1 estabilidade |
+| C-141 | Cais fluvial (v67) | Pesca e barcos; rio |  |  | +1 ouro; hidrovia: entra na rede de bens junto com os outros cais fluviais e portos |
+| C-142 | Ponte (v68) | Construção civil; estrada; rio |  |  | +1 ouro; +1 território de alcance no remanejamento saindo daqui |
+| C-143 | Túnel (v68) | Dinamite; estrada; colina ou montanha |  |  | +1 ouro; tira o custo extra de relevo (L-11) das obras do território |
+| C-144 | Estação ferroviária (v68) | Ferrovia; ferrovia no território; nível 2 |  |  | +2 ouro; base de suprimento |
+| C-145 | Porto de contêineres (v68) | Computadores; porto; nível 3 |  |  | +3 ouro, +1 produção |
+| C-146 | Torre de vigia (v70) | Alvenaria |  |  | +1 defesa com 3 ou mais tropas |
+| C-147 | Estação de radar (v70) | Radar; aeródromo |  |  | +1 defesa |
+| C-148 | Abrigo antiaéreo (v70) | Aviação; nível 2 |  |  | +1 saúde, +1 estabilidade |
+| C-149 | Memorial de guerra (v70) | Arqueologia; quartel; nível 2 |  |  | +1 prestígio, +1 estabilidade |
+| C-150 | Olaria (v84) | Argila explorada |  |  | +1 produção, +1 ouro |
+| C-151 | Agência de inteligência (v87) | Rádio; nível 2 |  |  | +1 agente (até 2) |
+| C-152 | Centro de criptografia (v87) | Computação; nível 2 |  |  | +1 contra espiões no território e nos seus a até 2 passos |
+| C-153 | Hangar (v91) | Aviação; exige aeródromo |  |  | +1 unidade aérea por turno; aviões que saem dali alcançam 1 passo a mais |
+| C-154 | Base naval (v91) | Vapor; exige porto e litoral |  |  | +1 travessia ou navio por turno; esquadras suas nos mares da costa +1 no maior dado ao defender |
+| C-155 | Centro de comando (v91) | Radar; exige quartel; nível 2 |  |  | +1 passo de alcance para todos os aviões e mísseis da facção |
+| C-156 | Campo minado (v91) | Dinamite; litoral |  |  | Desembarque inimigo pelo mar perde 1 tropa antes da batalha |
 
 ### Regras de rede e movimento
 
@@ -683,6 +723,14 @@ O combate continua sendo o do War: dados de ataque contra dados de defesa, perda
 | A-49 | Cansaço de guerra | Cada turno em guerra ofensiva dá −1 estabilidade; perder territórios, −3; propaganda e vitórias reduzem | Freia a bola de neve e alonga o jogo |
 | A-50 | Pilhagem | Ao conquistar, escolher entre ocupar (mantém construções) e saquear (ouro agora, construções destruídas, −relações) | Decisão moral e econômica |
 | A-51 | Guerrilha | Território recém-conquistado com estabilidade baixa pode gerar 1 a 2 tropas rebeldes por turno | Conquista não é o fim; ocupar custa |
+| A-60 | Alcance aéreo em passos (v90) | Um passo é um território ou um mar (M-27). Alcance 2 na Grande Guerra, 4 na Segunda, 6 na Guerra Fria. Bases: capitais controladas, aeródromos, bases aéreas e, com porta-aviões, portos. Na metade final do alcance o acerto pede 1 a mais no dado | Ar sem linha fixa |
+| A-61 | Sobrevoo e passagem (v90) | O caminho evita facção em paz sem aliança nem acordo de passagem; se só houver esse caminho, o cartão avisa e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho rolam interceptação | Diplomacia pesa no ar |
+| A-62 | Bombardear tropas (v90) | Mata 1 tropa (a missão que já existia) | Missão aérea |
+| A-63 | Bombardeio estratégico (v90) | A obra do topo da fila perde 1 turno de produção; sem fila, as obras de defesa param por 2 turnos | Missão aérea |
+| A-64 | Apoio aéreo (v90) | +1 no maior dado dos seus ataques contra o alvo neste turno | Missão aérea |
+| A-65 | Patrulha (v90) | Aviões em alerta até o seu próximo turno: ataque aéreo inimigo ao alcance rola interceptação | Missão aérea |
+| A-66 | Mísseis por alcance (v91) | Silo alcança 4 passos (8 com Satélites) pelo caminho do ar; −2 tropas, −1 na metade final; 1 por turno, 5 ouro; sobrevoo sem permissão com o preço do ar | Míssil |
+| A-67 | Defesa antimíssil (v91) | Cada radar inimigo no caminho ou no alvo derruba o míssil com 6 no dado | Míssil |
 
 ## População, crescimento, felicidade, saúde e estabilidade
 
@@ -872,6 +920,18 @@ Cada tipo acumula pontos com as construções da zona certa. Quem chega primeiro
 | F-36 | Propaganda | Rádio | Transfere lealdade (S-14) do território para você | Médio |
 | F-37 | Contraespionagem | Polícia (C-95) | Espião seu protege um território próprio; +2 na defesa contra espiões | — |
 | F-38 | Ser pego | — | Espião capturado: −20 de relação, motivo de guerra para o alvo | — |
+| F-40 | Agentes (v86) | Escrita | 1 agente, mais 1 a cada 6 cívicas (`agMax`, `agents`) | 1 ouro por turno em campo |
+| F-41 | Níveis do agente (v86) | — | Novato, experiente (2 missões) e mestre (5); baixa o risco (`agLv`) | — |
+| F-42 | Rede no alvo (v86) | — | Instala em 1 a 3 turnos; rede 1 a 3, +1 a cada 3 turnos (`agNet`); missão pede rede mínima (`SPY[k].r`) | — |
+| F-43 | Embaixada (v86) | Acordo comercial | Agente na capital do parceiro chega na hora com rede 2; ser pego rompe o acordo e dobra a perda de opinião | — |
+| F-44 | Chances visíveis (v86) | — | `spyOdds`: sucesso, falha sem rastro e ser pego, em %, no botão da missão | — |
+| F-45 | Custo do agente (v86) | — | 1 ouro por turno por agente fora da reserva (`agTurn`) | — |
+| F-46 | Contraespionagem com agente (v86) | — | Agente em casa: +2 no território e nos vizinhos (`homeDef`); 15% por turno de desmontar rede rival | — |
+| F-47 | Agente virado (v86) | — | 30% dos casos de ser pego: por 5 turnos o alvo tem +3 de defesa contra você | — |
+| F-48 | Aba Espiões (v86) | — | Personagens > Espiões; bloco de espionagem na aba Fronteiras (`agHtml`) | — |
+| F-50 a F-61 | Missões novas (v87) | Tecnologia ou cívica de quem espiona (`SPY[k].t`, `SPY[k].c`, `spyReq`) | Mapear defesas, Interceptar planos, Falsificar moeda, Subornar governador, Sabotar defesas, Incitar greve, Vazamento, Destruir estrutura, Desacreditar líder, Envenenar suprimentos, Sabotar base, Ciberataque. Efeitos com prazo em `G.spf` e `spOff` (dentro de `nb`) | Rede 1 a 3 |
+| F-62 | Agente por tecnologia (v87) | Imprensa | +1 agente | — |
+| F-63 | Caçar espiões (v87) | Agente em casa | `agHunt`: 50% (+10% por nível) de capturar cada agente rival no território e vizinhos; motivo de guerra contra o dono | 3 ouro |
 
 Os agitadores do v4 viram a missão F-35, e a ação atual de influenciar neutros vira o enviado diplomático (DP-31).
 
@@ -940,7 +1000,7 @@ Várias vitórias ao mesmo tempo fazem cada facção ter um plano diferente, e o
 | V-04 | Cultura | Seu turismo supera a cultura acumulada de cada rival | Museus e cultura própria; fechar fronteiras; censura | Não |
 | V-05 | Diplomática | Acumular 20 pontos de favor no Congresso Mundial com votos, missões e ajuda | Votar contra; tomar cidades-estado | Não |
 | V-06 | Econômica | Ter 50% do ouro mundial em reservas e corporações por 5 turnos, ou controlar 3 monopólios | Embargos; nacionalização de corporações | Não |
-| V-07 | Religiosa | Sua fé é a maioria em todas as facções vivas | Inquisição, fé própria | Não |
+| V-07 | Religiosa | Sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo (v92; era 70%) | Inquisição, fé própria | Não |
 | V-08 | Legado | Pontos de legado (tecnologias, construções, maravilhas, eras de ouro) acima da meta | Corrida por maravilhas | Sim (30 pontos) |
 | V-09 | Pontos no limite de turnos | Se ninguém vencer, ganha quem tem mais pontos: territórios, população, tecnologias, maravilhas, cultura, crescimento | — | Sim (por crescimento) |
 | V-10 | Ecológica (opcional) | Mundo com poluição abaixo do limite por 20 turnos e você liderando as renováveis | Indústria suja dos rivais | Não |
@@ -962,7 +1022,7 @@ Um modo novo, ao lado dos cenários. Cada facção começa com uma aldeia e um c
 | MC-02 | Tipo de mundo | Continentes, Pangeia, Arquipélago, Mar interior, Terra-espelho (formas inspiradas na Terra, sem ser cópia) |
 | MC-03 | Territórios | Polígonos gerados a partir de pontos espalhados (diagrama de Voronoi) e agrupados em regiões de 4 a 8, como os continentes do War. Fronteiras seguem rios e montanhas quando possível |
 | MC-04 | Clima e terreno | Latitude e distância do mar definem o clima: tundra nos polos, desertos nas faixas secas, floresta tropical no equador, planícies e colinas no meio. Cordilheiras ao longo de "placas" sorteadas |
-| MC-05 | Rios e traços | Rios descem das montanhas ao mar e dão os traços M-20 a M-26 (delta, passo, estreito, ilha) |
+| MC-05 | Rios e traços | Rios descem das montanhas ao mar e dão os traços M-20 a M-26 (delta, passo, estreito, ilha). Desde a v72 o mapa mostra os rios reais em todos os territórios: o traçado vem da Natural Earth (rios 1:10 milhões, domínio público) e, onde ela não tem rio na escala do território, do escoamento calculado na elevação real (v71). `maps/rios.js` grava `maps/relevo/<mapa>-v.json`. Deserto e gelo ficam sem rio. O `r` de GEO é a regra: só esses territórios têm os bônus e as obras de rio. Desde a v73 o `r` marca os territórios cortados por rio de grande porte real: escala da Natural Earth até 2 no mapa-múndi, até 3 no mapa das Américas e até 4 nos mapas regionais, com comprimento dentro do território igual ou maior que o mínimo do desenho. São 148 de 348 territórios (eram 68). Os 68 antigos continuam marcados. Aparece nas lentes Relevo e Terreno (v69). Nos mapas sem relevo vale o traçado aproximado da v67: nasce na divisa com o vizinho mais alto, passa ao lado da cidade e deságua no litoral |
 | MC-06 | Jazidas | Distribuídas por terreno com regra de equilíbrio: cada facção tem a até 3 territórios ao menos um luxo, um estratégico antigo e terra boa |
 | MC-07 | Maravilhas naturais | 4 a 8 pontos especiais (grande cachoeira, vulcão sagrado, recife) com bônus |
 | MC-08 | Semente | Todo mapa tem um código; digitar o mesmo código gera o mesmo mapa (para jogar de novo ou dividir com amigos) |
@@ -1049,12 +1109,56 @@ Com muito mais sistemas, o risco é o jogador se perder. A interface tem que res
 | UI-33 | Tecnologias conhecidas recolhidas (v58) | Em `techModal()`, cada era lista primeiro o que é pesquisável e as silhuetas; as já conhecidas vão para `details.known`. | Feito |
 | UI-34 | Abertura do turno (v58) | Em `loop0`, da 2ª rodada em diante a vez do jogador abre em Império > Ações; no celular rola até `.rep`. | Feito |
 | UI-35 | Barra de comandos (v60) | `#cmd` sobreposta à base do mapa. `cmdGroups()` devolve os 7 temas; os que têm itens abrem o menu `.cmdm` (`cmdOpen`), os demais agem direto (`cmdObr`, `techs`, `vicm`). Cada item traz nome, custo, descrição e `why` (motivo de estar indisponível: fase, ouro, prestígio, já usado). `renderCmd(adv)` roda no fim de `renderSide` e marca com ponto os temas com pendência do conselheiro. Os itens reutilizam `data-a="act"` e as janelas existentes. Saíram do painel a fileira `.nav` e o bloco de ações da fase. | Feito |
+| UI-36 | Barra de comandos: estado, pendências, busca e teclado (v61) | Cada tema de `cmdGroups()` ganha estado curto (`.cs` na barra do computador, cabeçalho do menu em qualquer tela), a lista de chaves do conselheiro que lhe pertencem e a tecla de atalho. O menu aberto mostra no alto as pendências do conselheiro daquele tema (`.cmp`, com o mesmo botão `data-a="adv"`). Busca `#cmq` (lupa, B ou /): `cmdFind()` filtra todos os comandos por nome, descrição e palavras-chave (`CMDKW`), sem acento; Enter aciona o primeiro. Teclas M e E abrem Militar e Economia; setas andam pelos itens; Esc devolve o foco. Itens indisponíveis usam `aria-disabled` para receber foco e serem lidos. | Feito |
+| UI-37 | Etapas do turno na barra inferior (v62) | `#actbar` passa a ser a faixa `.cturn` dentro de `#cmd`: Distribuir, Atacar, Remanejar (`.ts`, com estado atual, feito ou bloqueado) e Encerrar turno, mais uma linha de orientação. `data-a="tstep"` abre os detalhes da etapa em Império, Ações (`#phase`), que na etapa Atacar lista as frentes abertas com `odds()`. No computador o mapa termina acima da barra; no celular `#cmd` é fixa no rodapé. `#game.noside` recolhe o painel (`data-a="side"`); `sideOpen()` reabre ao escolher algo na barra ou um território. `endAsk()` confirma o fim do turno com pesquisa parada ou proposta pendente. | Feito |
+| UI-39 | Gestão do turno pela barra (v74; avisos de obra revistos na v76, ver UI-41) | O painel lateral começa fechado (`#game.noside`) e abre só a pedido: toque num território, etapas do turno, Obras, Império (objetivo, facções, crônica) ou cartas, sempre pela barra de baixo; título e ✕ no lugar das três abas. Os seis indicadores do império saem do painel e ficam numa faixa no topo (`#res`). A barra mostra novidades e pendências também no celular e o atalho de pôr todos os reforços no território selecionado. Fichas de obra recolhidas em uma linha, foco recolhido quando há fila. Três formatos: celular (até 599 px), tablet em pé (600 a 820 px, mapa em 50% da altura) e deitado (821 a 1180 px, cabeçalho em uma linha), e computador | Uma informação em um lugar só; o mapa ocupa a tela; menos rolagem no computador e no celular |
+| UI-40 | Cidade no relevo e facção translúcida (v75) | Na lente Dono, nos mapas com relevo, o relevo colorido (`#relc`) fica visível e o território recebe a cor do dono com `fill-opacity` (.36; neutro .16; rebelde .5), mais a faixa de fronteira (`ribbons()`). `cityHtml()` desenha mancha urbana irregular, vias, quarteirões, arrabaldes, hortas e arvoredo por terreno (`CTREE`, `CPLOT`) e muralha poligonal; `cityR()` dá o raio. Sem prato oval. | Feito |
+| UI-41 | Fila vazia sem pendência e obras rurais no terreno (v76) | Fila vazia não gera aviso nem pendência (P-14): o conselheiro não lista território sem obra, a barra mostra "só produzindo" e a lista de Obras traz a troca de foco por região (`.fpick`). Saem `semObra`, `focoSet`, `focoIdle` e `focoOff`. Fazenda, floresta e mina redesenhadas como parcelas (`SV`, `rt`), posições variadas por território (`svp`) e cidade limitada pelo raio livre do território (`inR`). | Feito |
+| UI-42 | Obras de costa no mar e rurais em terra (v77) | `coastPt(i)` acha o ponto de mar junto à costa mais perto do centro (amostra o contorno e testa `isPointInFill` no território e nos vizinhos); porto e pesca (`SVC`) são desenhados ali e reposicionados a cada zoom por `cstPlace`. `svp(i, s)` recua a obra rural para dentro do território quando a posição cairia fora. | Feito |
+| UI-43 | Ataque direto pelo território (v78) | Clique em território seu e no vizinho inimigo abre a batalha (D-19). Com reforços por distribuir, `tryAttack()` pergunta se põe todos no território de origem e segue; `atkWhy(f, i, j, soft)` ignora os reforços pendentes para liberar os botões de ataque e a lista de frentes. Sem botão nem etapa de declarar. | Feito |
+| CT-20 a CT-31 | Cartas de gestão (v79) | Índices 12 a 23 de `CARDS.efx`, com nomes por era. `drawCard(0)` compra de guerra (conquista), `drawCard(1)` de gestão (`gainCard()` em cívica adotada e maravilha concluída). Efeitos em `cardMgmt()`, que devolve o motivo quando a carta não cabe; alvo da IA em `aiMgmtT()`; mercenários saem por `mercsLeave()`. Ajustes: carta 4 tira no máximo 3 tropas; carta 11 exige estabilidade abaixo de 50 no alvo. | Feito |
+| G-80 a G-82 | Governos novos (v80) | Oligarquia (`oli`), Império (`imp`) e Monarquia constitucional (`mcn`) em `GOV` (geo.js). Efeitos em `routeGold`, `corrupt`, `income` e `govTurn`. A IA segue `GOV_RANK`. | Feito |
+| G-83 a G-86 | Cívicas de ramo (v80) | `c_cid`, `c_dma`, `c_suf`, `c_amb`: liberam governos e políticas, e nenhuma outra cívica as exige. | Feito |
+| G-87 a G-95 | Políticas novas (v80) | `obr`, `our`, `ver`, `smp`, `cor`, `tol`, `inq`, `agr`, `cen`. Toda vaga com 3 opções ou mais; todas em `POL_AI`. | Feito |
+| G-96 a G-105 | Panteões e princípios novos (v80) | Panteões `mtn`, `rio`, `cmr`, `grr`; princípios de fundador `esm`, `scr`, `rlq` e de seguidor `tdv`, `esg`, `prt`. Fundar a fé por duas listas (`feA`, `feB`). | Feito |
+| G-106 | Movimento operário (v85) | Cívica `c_ope`, exige Nacionalismo; libera Socialismo, Coletivização e Bem-estar social. | Feito |
+| G-107 a G-111 | Governos do século XX (v85) | `jun` Junta militar, `soc` Socialismo, `fun` Fundamentalismo religioso, `sdm` Social-democracia, `ddi` Democracia direta. `ppu` passa a se chamar Nacionalismo e `pce`, Comunismo. | Feito |
+| G-112 a G-117 | Políticas novas (v85) | `col` Coletivização, `bes` Bem-estar social, `cul` Culto ao líder, `lrl` Lei religiosa, `sin` Serviço de inteligência, `mob` Mobilização total; todas em `POL_AI`. | Feito |
+| G-118 | Blocos ideológicos (v85) | `BLOC`: socialista, nacionalista e liberal. Mesmo bloco +10 de relação, blocos rivais −10 (`relOf`). A IA sorteia um bloco por facção (`F.ide`) e escolhe governos dele. | Feito |
+| E-50 a E-60 | Eventos com escolha (v80) | `epi`, `inc`, `saf`, `jaz`, `her`, `gre`, `com`, `emb`, `pir`, `fug`, `fin` em `CHOICE`. A IA fica com a primeira opção; opção paga sem ouro cai na segunda (`payG`). Chance por turno 16%. | Feito |
+| F-06, F-07 | Governadores novos e experiência (v81) | `GOVR` com 6 tipos e 3 textos (nome, efeito, efeito de veterano). `G.gvr[i].r` guarda a rodada da nomeação; `govrLv(i)` vira 2 depois de `GOVR_XP` (8) turnos. Efeitos em `prodOf`, `tStab`, `corrupt`, `defBonus` e `govTurn`. | Feito |
+| IA-23 | Agenda de todo líder da IA (v81) | `AGENDA` com 8 entradas; `agendaOf(nome)` dá sempre a mesma agenda à mesma pessoa; `ldSetup` atribui fora do modo Civilização; `relOf` soma o motivo; a lista de facções mostra a agenda (`.agd`). | Feito |
+| UI-60 | Regras e tutorial cobrindo as partes 5 e 6 (v82) | Cinco parágrafos em `rules()` (governo, fé, governadores, eventos, agenda) e dois passos do tutorial atualizados. | Feito |
+| UI-61 | Agenda dos rivais legível (v82) | `.fn .agd` usa `--text` (estava `--ink`, a cor do fundo). `test3.js` confere a cor. | Feito |
+| UI-62 | Pasto no terreno e estrada até o cais (v83) | `SV.past` redesenhado; `svHtml` põe um `path.svr.cst` do portão ao cais, refeito em `cstPlace`. | Feito |
+| UI-63 | Relevo nos mapas inventados (v93) | `node maps/relevo.js <mapa> fant <exagero> [semente]` cria elevação sintética a partir do terreno de cada território (GEO): base por terreno, cordilheiras por ruído em crista, colinas onduladas e queda até a costa. A divisa entre terrenos segue um ruído, não a reta do polígono. Grava sombreado, cor e estradas como nos mapas reais. Trono de Cinzas e Terra das Runas já têm. | Feito |
+| UI-38 | Mapa incorporado ao relevo (v67 a v71) | Rios desenhados por `drawRivers()` sob o sombreado do relevo, com traçado calculado da elevação real (v71), visíveis nas lentes Relevo e Terreno. O chão da cidade usa um degradê radial (`cg_<estilo>`) que se desfaz no terreno, sem disco nem sombra de peça |
 | IA-20 | Coalizão contra a potência dominante (v59) | `hegemon()`: após `openR()`, com 3+ facções vivas, quem tem ≥ 18% do mapa e ≥ 1,35× os territórios do segundo. `hegCheck()` grava `G.heg`, registra na crônica e avisa. `hegB()` soma 4 ao valor do alvo em `bestAttack` e na escolha do ponto de concentração; `aiDiplo` procura trégua entre não dominantes (60% em vez de 25%) e `accept` soma 0,25; `aiBreakTruces` rompe trégua de 5+ rodadas com a dominante (15% por turno). Aviso fixo em `reportHtml()`. | Feito |
 | IA-21 | Guarda da capital (v59) | Em `aiTurn`, se a capital é fronteira e a ameaça vizinha supera a guarnição, ela recebe 60% dos reforços. | Feito |
+| IA-22 | Simulações com semente (v64) | `test3.js` troca `Math.random` por um gerador com semente antes de o jogo carregar e reinicia a semente a cada partida simulada (`SEED=n`) | Permite comparar equilíbrio antes e depois de uma mudança sem o ruído entre rodadas |
 | UI-29 | Relatório da rodada (v55) | `repMark()` guarda um retrato ao encerrar o turno (territórios, contagem por facção, vivos, posição na crônica `G.logN`); `repBuild()` monta `G.rep` quando a vez volta (perdidos, ganhos, linhas do jogador, linhas contra o jogador, saldo dos rivais, eliminados) e `G.chg` (territórios que mudaram de mãos, que pulsam no mapa); `reportHtml()` mostra no topo das ações. | Feito |
 | UI-28 | Placa da cidade, obras urbanas e caminhos (v54) | A placa `.pl` de cada território traz nome e porte por extenso (`pName`, mais "crescendo" quando há `subOf`), substituindo os pontinhos `.lvp`. Classes em `URB` (templo, feira, oficina, quartel, cívica, saber, cultura, maravilha) são desenhadas dentro de `cityHtml`; as rurais ficam nos espaços `SVP`, ligadas ao portão por caminhos `.svr`. | Feito |
 | UI-27 | Cidades e paisagem em volume (v53) | `cityHtml(i, lv, wall, cap)` gera a cidade de cada território (3, 6, 10 ou 15 prédios conforme o porte), com estilo por `G.sc.tech` (`CITY`: anc, med, jp, gun, ind, mod), marco central, muralha (porte 3+ até a era da pólvora, ou construção defensiva) e bandeira na capital. Melhorias são maquetes em `SV` (projeção oblíqua, `bx`/`hs`/`pg`). Escala por território: distância ao vizinho mais próximo (`nnD`); zoom máximo `zMax()` de 10 a 16 vezes. | Feito |
 | UI-26 | Chance e risco nas fronteiras (v52) | Cada botão de ataque mostra a chance de vencer atacando até o fim; cada vizinho inimigo mostra o risco de ele tomar o território; o cartão do território ganha a etiqueta "em risco". O painel de batalha diz quantas tropas sobram em média. A diplomacia descreve por escrito cada proposta e o motivo da recusa |
+
+## Cenários de fantasia originais
+
+Mundos inventados pelo próprio jogo. Mecânicas do gênero entram; nomes, mundos, personagens e cenas marcantes de outras obras, não. Cada nome novo é conferido contra obras conhecidas antes de entrar.
+
+| ID | Sistema | Descrição | Estado |
+| --- | --- | --- | --- |
+| FN-01 | Revisão de originalidade do Trono de Cinzas (v94) | Saem três pontos parecidos demais com uma série conhecida: o casamento que vira massacre (agora "O Arauto Assassinado", na Ponte Velha), o rei-corsário das Ilhas de Ferro (agora a Almirante-Mercadora Ysmera Krag, da liga mercante do Arquipélago das Marés) e os ovos que eclodem em dragões no deserto (agora domadores amansam grifos; a arma aérea do cenário passa a se chamar Grifos). Os Andarilhos da Névoa viram Clãs da Geada. Regras e números não mudam | Feito |
+| FN-02 | A Era da Sombra (v95 a v97) | Continente de Ondaril desenhado à mão (`maps/desenho.mjs` e `maps/fantasia.mjs`, 47 territórios, 9 mares, relevo): seis facções com dois líderes cada e seis eventos (v95, mapa refeito na v96). Magia (v96): doze artes `mg` em três círculos (Runas, Natureza, Arcano), ligadas por `magic: 1` no cenário, com Torre de Magos, Santuário da Luz, Círculo de Pedra e as tropas golens, arqueiros da floresta e dragões de brasa. Sombra (v97, `sc.shadow`): parte das terras da Hoste e se espalha a cada turno. Tira 1 de comida e 1 de estabilidade de quem não é da Hoste e pode fazer territórios fracos vizinhos da Hoste mudarem de lado. Dá +1 reforço à Hoste a cada 4 territórios alheios cobertos e a vitória "Sombra" quando cobre metade do mundo (v97.1). O Santuário da Luz freia e limpa, a Luz Sagrada limpa aos poucos e quem toma um território da Hoste o limpa. Tem lente própria. Artefatos (v97, `sc.arts`): seis relíquias em territórios fixos, com poder para quem os controla. O Juramento fica para depois | Em andamento |
+| FN-03 | A Maré de Sal (v98 a v100) | Continente de Halvorn: seis casas, pretensão ao Trono de Sal, sucessão e casamentos, estações de tempestade e os Grandes Diques que seguram o mar na costa baixa. Substitui a ideia inicial de muralha de gelo e longa noite, parecida demais com uma série conhecida. Mapa (v98): desenhado à mão (`maps/desenho.mjs`, `HALVORN` em `maps/fantasia.mjs`), com 45 territórios em 7 regiões, 9 mares e relevo. Tem seis casas jogáveis com dois líderes cada (`LEAD.halvorn`), as Terras dos Diques neutras, seis eventos e Trabucos como ataque de alcance. Trono, sucessão e casamentos (v99):
+- `sc.throne`: vitória `tro`, por segurar Vasteira e ser reconhecido por 3 casas. O reconhecimento vem de aliança, casamento, ou trégua com relação de 20 ou mais (`recog`, `recN`).
+- `sc.wed`: pacto `cas`, com até 2 por casa. Dá +1 estabilidade e sucessão garantida; rompê-lo pesa em `betray`. O evento `wed` casa duas casas.
+- `sc.heirs`: idade e morte do líder em `houseTurn`. O primeiro herdeiro é o outro líder da casa; depois vem um herdeiro sem poderes. Sem casamento, pretendentes rivais se rebelam.
+- `sc.truces`: a paz do rei inicial.
+
+Estações e Diques (v100):
+- `sc.seasons`: o ciclo do ano (`season()`), com comida no verão e no inverno, celeiro rendendo ouro e o frio levando tropas em `seasonTurn`.
+- `sc.wall`: a tempestade de cada outono (`storm`). Rompe os diques mal guarnecidos, alaga a região (`G.fld`) e solta o Povo das Marés. Guarnecer um dique dá prestígio.
+Equilíbrio e tutorial (v101): passo próprio no tutorial e ajuste das casas pelas partidas simuladas. Na v102, a vitória por Ciência (programa espacial) deixa de valer nos cenários de fantasia. | Feito |
 
 ## Roteiro de implementação por partes
 

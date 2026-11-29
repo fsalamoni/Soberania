@@ -135,20 +135,20 @@ const SCEN = [
     ],
   },
   {
-    id: 'cinzas', map: 'cinzas', era: 'Fantasia', y: 'Ano 299', n: 'O Trono de Cinzas', tech: 'fan', yr: 9000, air: { n: 'Dragões', r: 3, hit: 3, aa: 6, per: 0 }, turns: 16,
-    d: 'Cinco casas nobres disputam o trono enquanto o inverno avança do norte e corsários atacam das ilhas. Um mundo original no espírito das sagas de intriga e guerra.',
+    id: 'cinzas', map: 'cinzas', era: 'Fantasia', y: 'Ano 299', n: 'O Trono de Cinzas', tech: 'fan', yr: 9000, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 16,
+    d: 'Cinco casas nobres disputam o trono enquanto o inverno avança do norte e a liga mercante das ilhas cobra pedágio de todo navio. Um mundo original no espírito das sagas de intriga e guerra.',
     neu: 3, rebels: [['Escarpa Branca', 4, 'Clãs Selvagens']],
     f: [
       { id: 'va', n: 'Casa Valkor', c: '#8fa9c7', L: 'Lorde Edrik Valkor', ab: 'tenaz', cap: 'Fortenorte', tr: 3, st: 70, t: ['Fortenorte', 'Gelo-Fundo', 'Torre do Lobo', 'Bruma Alta', 'Vau dos Corvos', 'Pedra-Alva'], obj: { hold: ['Trono de Cinzas'], n: 13 } },
       { id: 'au', n: 'Casa Aurelian', c: '#d9a441', L: 'Rainha Severa Aurelian', ab: 'espiao', cap: 'Trono de Cinzas', tr: 3, st: 45, t: ['Trono de Cinzas', 'Porto Régio', 'Colina dos Reis', 'Sete Sinos', 'Ponte Velha', 'Muralha Real', 'Passo do Falcão'], obj: { n: 15 } },
       { id: 'so', n: 'Casa Solvar', c: '#e07a3a', L: 'Príncipe Taren Solvar', ab: 'carisma', cap: 'Dunas de Âmbar', tr: 3, st: 65, t: ['@Sul Dourado'], obj: { hold: ['Trono de Cinzas'], n: 13 } },
       { id: 'mo', n: 'Casa Morvane', c: '#5fa36a', L: 'Lady Isolde Morvane', ab: 'recrutador', cap: 'Vale Rubro', tr: 3, st: 60, t: ['@Vale Fértil'], obj: { hold: ['Trono de Cinzas'], n: 13 } },
-      { id: 'kr', nav: 3, n: 'Casa Krag', c: '#3e8e9e', L: 'Rei-Corsário Drogan Krag', ab: 'almirante', cap: 'Rochedo', tr: 4, st: 65, t: ['@Ilhas de Ferro'], obj: { hold: ['Porto Régio', 'Cabo Serpente', 'Fortenorte'] } },
+      { id: 'kr', nav: 3, n: 'Casa Krag', c: '#3e8e9e', L: 'Almirante-Mercadora Ysmera Krag', ab: 'almirante', cap: 'Rochedo', tr: 4, st: 65, t: ['@Arquipélago das Marés'], obj: { hold: ['Porto Régio', 'Cabo Serpente', 'Fortenorte'] } },
     ],
     ev: [
-      { t: 3, n: 'Um dragão no deserto', d: 'Ovos de pedra eclodem nas Dunas de Âmbar. A Casa Solvar ganha dois dragões, que atacam à distância todo turno.', fx: [['addcap', 'so', 5], ['stab', 'so', 10], ['air', 'so', 2]] },
-      { t: 5, n: 'As Bodas Rubras', d: 'Um casamento termina em massacre no Vale. A confiança entre as casas desaba.', fx: [['stab', '*', -10], ['stab', 'mo', -10]] },
-      { t: 7, n: 'O Longo Inverno', d: 'A névoa gelada desce do norte. Exércitos de fora do Norte perdem metade das tropas na neve, e os Andarilhos da Névoa despertam.', fx: [['attrit', '@Norte Gelado', 'va'], ['rebels', 'Escarpa Branca', 9, 'Andarilhos da Névoa']] },
+      { t: 3, n: 'Os Grifos das Dunas', d: 'Domadores das Dunas de Âmbar amansam um bando de grifos selvagens. A Casa Solvar ganha dois grifos, que atacam à distância todo turno.', fx: [['addcap', 'so', 5], ['stab', 'so', 10], ['air', 'so', 2]] },
+      { t: 5, n: 'O Arauto Assassinado', d: 'O arauto que levava uma proposta de paz é morto na Ponte Velha, e cada casa culpa a outra. A confiança entre elas desaba.', fx: [['stab', '*', -10], ['stab', 'mo', -10]] },
+      { t: 7, n: 'O Longo Inverno', d: 'A névoa gelada desce do norte. Exércitos de fora do Norte perdem metade das tropas na neve, e os Clãs da Geada descem das montanhas.', fx: [['attrit', '@Norte Gelado', 'va'], ['rebels', 'Escarpa Branca', 9, 'Clãs da Geada']] },
       { t: 10, n: 'Conspiração na Corte', d: 'Nobres insatisfeitos tomam o porto da capital.', fx: [['rebels', 'Porto Régio', 4, 'Conspiradores'], ['stab', 'au', -10]] },
     ],
   },
@@ -169,6 +169,62 @@ const SCEN = [
       { t: 7, n: 'Eclipse Sombrio', d: 'O sol escurece e as hordas ganham força.', fx: [['addcap', 'or', 8], ['stab', '*', -5]] },
       { t: 9, n: 'O pacto se rompe', d: 'Uma emboscada na fronteira encerra a Antiga Aliança.', fx: [['endtruce', 'el', 'hu'], ['endtruce', 'el', 'an'], ['endtruce', 'an', 'hu']] },
       { t: 11, n: 'Maré das Névoas', d: 'Espíritos do mar tomam uma das ilhas arcanas.', fx: [['rebels', 'Ilha das Névoas', 5, 'Espíritos do Mar'], ['stab', 'ar', -10]] },
+    ],
+  },
+  {
+    // FN-02 (v95): o mapa e as seis facções; magia na v96; Sombra e artefatos chegam na v97
+    id: 'ondaril', map: 'ondaril', magic: 1, era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
+    d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
+    neu: 3,
+    shadow: { f: 'hs', ch: .10, flip: .08, win: .5 }, // v97
+    arts: [ // v97: artefatos; poderes no formato dos líderes (src/leaders.js)
+      { n: 'Coroa do Primeiro Rei', t: 'Colina das Bandeiras', d: '+2 estabilidade e +1 prestígio por turno.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
+      { n: 'Lâmina do Alvorecer', t: 'Ilha da Bruma', d: '+1 no maior dado de ataque.', fx: [['CB', 'atk', '', 1]] },
+      { n: 'Cálice das Marés', t: 'Farol do Ocaso', d: '+1 travessia por turno e +1 ouro por rota comercial.', fx: [['NV', 1], ['RT', 1]] },
+      { n: 'Martelo das Fundações', t: 'Salão das Runas', d: '+1 produção em cada território com obra na fila.', fx: [['OB', 1]] },
+      { n: 'Semente da Árvore-Mãe', t: 'Árvore-Mãe', d: 'territórios crescem com 20% menos comida.', fx: [['CR', 20]] },
+      { n: 'Olho da Estrela', t: 'Campo de Vidro', d: '+15% de saber.', fx: [['SB', 'all', 15]] },
+    ],
+    f: [
+      { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 4, st: 70, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 12 } },
+      { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 65, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
+      { id: 'gr', n: 'Fortalezas de Grannhal', c: '#9c7448', L: 'Mestre-Forja Bram Duroferro', ab: 'tenaz', cap: 'Grannhal', tr: 3, st: 70, t: ['@Cordilheira de Grannhal'], obj: { hold: ['Escarnegra'], n: 14 } },
+      { id: 'rb', nav: 1, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 45, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 21 } },
+      { id: 'sa', n: 'Cavaleiros de Sarn', c: '#d0453a', L: 'Khagan Toruk', ab: 'tatico', cap: 'Sarn', tr: 3, st: 50, t: ['@Estepes de Sarn'], obj: { n: 16 } },
+      { id: 'hs', n: 'Hoste de Escarnegra', c: '#8a2d9c', L: 'Rei de Brasa', ab: 'recrutador', cap: 'Escarnegra', tr: 4, st: 45, t: ['@Terras de Escarnegra'], obj: { n: 20 } },
+    ],
+    ev: [
+      { t: 2, n: 'O Despertar', d: 'A cratera de Escarnegra volta a arder e o Rei de Brasa chama suas legiões. A Hoste ganha tropas, e um medo antigo percorre os reinos.', fx: [['addcap', 'hs', 4], ['stab', '*', -5]] },
+      { t: 3, n: 'O Conselho de Ribamar', d: 'Alvenor, Elarion, Grannhal e Ribamar se reúnem na cidade do rio e firmam trégua entre si.', fx: [['truce', 'al', 'el'], ['truce', 'al', 'gr'], ['truce', 'al', 'rb'], ['truce', 'el', 'gr'], ['truce', 'el', 'rb'], ['truce', 'gr', 'rb']] },
+      { t: 5, n: 'A Passagem Cai', d: 'Crias da cratera tomam o Passo do Martelo e cortam a cordilheira ao meio.', fx: [['rebels', 'Passo do Martelo', 6, 'Crias da Cratera'], ['stab', 'gr', -10]] },
+      { t: 7, n: 'Traição na Estepe', d: 'Emissários de brasa compram chefes de Sarn. Os clãs se dividem e a Hoste recebe reforços.', fx: [['stab', 'sa', -15], ['addcap', 'hs', 3]] },
+      { t: 9, n: 'O Dragão de Brasa', d: 'Um dragão nascido do fogo da estrela pousa no Pico Cinzento e expulsa quem estiver lá.', fx: [['rebels', 'Pico Cinzento', 8, 'Dragão de Brasa']] },
+      { t: 11, n: 'O Pacto das Cinco Coroas', d: 'Diante da Sombra, as cinco coroas juram lutar juntas até a queda de Escarnegra.', fx: [['truce', 'sa', 'al'], ['truce', 'sa', 'el'], ['truce', 'sa', 'gr'], ['truce', 'sa', 'rb'], ['stab', 'al', 5], ['stab', 'el', 5], ['stab', 'gr', 5], ['stab', 'rb', 5], ['stab', 'sa', 5]] },
+    ],
+  },
+  {
+    id: 'halvorn', map: 'halvorn', era: 'Fantasia', y: 'Ano 412 do Sal', n: 'A Maré de Sal', tech: 'fan', yr: 9003, air: { n: 'Trabucos', r: 2, hit: 4, aa: 6, per: 1 }, turns: 18,
+    d: 'O rei de Halvorn morreu sem herdeiro. Seis casas disputam o Trono de Sal em Vasteira enquanto as tempestades crescem e os Grandes Diques da costa baixa pedem braços. Um mundo original de intriga feudal.',
+    neu: 3, // v98: as Terras dos Diques começam neutras
+    seasons: { cyc: [['Verão', 4, '☀', 'ver'], ['Outono', 2, '🍂', 'out'], ['Inverno', 3, '❄', 'inv'], ['Primavera', 2, '🌱', 'pri']], cold: ['t', 'm'] }, // v100
+    wall: { dikes: ['Dique Norte', 'Grande Dique', 'Dique Sul'], need: 4, reg: 'Terras dos Diques' }, // v100
+    throne: { cap: 'Vasteira', n: 3 }, heirs: 1, wed: 1, // v99
+    truces: [['va', 'os'], ['va', 'ca'], ['va', 'so'], ['va', 'dr'], ['va', 've'], ['os', 'ca'], ['os', 'so'], ['os', 'dr'], ['os', 've'], ['ca', 'so'], ['ca', 'dr'], ['ca', 've'], ['so', 'dr'], ['so', 've'], ['dr', 've']], // v99: a paz do rei, que as casas podem romper
+    f: [
+      { id: 'va', n: 'Casa Varn', c: '#4f7fd6', L: 'Senhora Ingra Varn', ab: 'tenaz', cap: 'Invernal', tr: 3, st: 70, t: ['@Norte de Varn'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'os', n: 'Casa Ostrel', c: '#5fae6a', L: 'Senhor Aldo Ostrel', ab: 'carisma', cap: 'Ostrelha', tr: 3, st: 65, t: ['@Vales de Ostrel'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 6, st: 75, t: ['@Colinas de Calder'], obj: { n: 12 } },
+      { id: 'so', n: 'Casa Solenne', c: '#d0453a', L: 'Senhora Ilária Solenne', ab: 'tatico', cap: 'Solenne', tr: 2, st: 45, t: ['@Sul de Solenne'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'dr', nav: 3, n: 'Casa Draemar', c: '#2f8f9a', L: 'Capitão Oren Draemar', ab: 'almirante', cap: 'Draemar', tr: 5, st: 70, t: ['@Ilhas de Draemar'], obj: { n: 9 } },
+      { id: 've', n: 'Regentes de Vasteira', c: '#8a2d9c', L: 'Regente Teodora Valcourt', ab: 'espiao', cap: 'Vasteira', tr: 4, st: 45, t: ['@Vasteira'], obj: { n: 12 } },
+    ],
+    ev: [
+      { t: 2, n: 'O Rei Morto', d: 'O rei Aldemar morre sem herdeiro. O conselho de regência fecha os portões de Vasteira e as casas afiam as pretensões.', fx: [['stab', '*', -5], ['addcap', 've', 3]] },
+      { t: 3, n: 'O Torneio de Vasteira', d: 'Os regentes chamam as casas para um torneio na capital e arrancam tréguas de Ostrel e de Calder.', fx: [['truce', 've', 'os'], ['truce', 've', 'ca'], ['stab', 've', 5]] },
+      { t: 5, n: 'O Casamento Proposto', d: 'O herdeiro de Ostrel pede a mão da filha de Calder. As duas casas se unem em casamento.', fx: [['wed', 'os', 'ca'], ['stab', 'os', 5], ['stab', 'ca', 5]] },
+      { t: 7, n: 'A Dívida Cobrada', d: 'Calder cobra o ouro emprestado à coroa morta. Os regentes empenham a prata dos templos e Calder contrata companhias livres.', fx: [['stab', 've', -10], ['addcap', 'ca', 3]] },
+      { t: 9, n: 'O Inverno Longo', d: 'A neve fecha os passos do norte por semanas. Varn, acostumada ao frio, recruta enquanto as outras casas racionam.', fx: [['addcap', 'va', 2], ['stab', '*', -5]] },
+      { t: 11, n: 'O Dique Rompido', d: 'O Grande Dique se rompe numa noite de lua cheia. A água chega aos vales e o medo chega a todas as casas.', fx: [['rebels', 'Grande Dique', 8, 'Povo das Marés'], ['stab', '*', -5]] },
     ],
   },
 ];

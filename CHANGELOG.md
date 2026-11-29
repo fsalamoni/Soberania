@@ -1,5 +1,475 @@
 # Histórico de versões
 
+## v102 — 29/11/2026 · Fantasia sem programa espacial e equilíbrio final (FN-02, FN-03)
+
+- **Vitória por Ciência fora da fantasia**: o programa espacial não faz sentido nos quatro cenários de fantasia (O Trono de Cinzas, Crônicas das Runas, A Era da Sombra e A Maré de Sal). Ali a vitória por Ciência deixa de existir e some da janela de vitórias. Nos demais cenários, nada muda.
+- **Ondaril**: Ribamar vencia pelo objetivo (14 de 72) e pela fé (13).
+  - O objetivo da Liga passa a pedir 21 territórios, e não 18.
+  - O Doge Aurelio Vasto perde o ouro extra por região e mantém o ouro das rotas.
+  - As tropas iniciais voltam a 3.
+  - Vitórias em 72 partidas (semente 65): Elarion 22, Ribamar 20, Alvenor 9, Grannhal 9, Sarn 7, Hoste 5. Na v101: Ribamar 25, Elarion 20, Hoste 11, Grannhal 6, Sarn 6, Alvenor 4.
+- **Halvorn**: Calder começa com 6 tropas e 75 de estabilidade. Vitórias: Ostrel 22, Regentes de Vasteira 16, Varn 13, Solenne 10, Calder 7, Draemar 4. Na v101: Solenne 21, Ostrel 15, Varn 14, Regentes 11, Draemar 7, Calder 4.
+- Ferramenta: `XW=1` no `test3.js` mostra quem venceu por qual caminho (por exemplo, `rb:rel` para Ribamar pela fé).
+- Teste: a vitória por Ciência existe fora da fantasia e não existe dentro dela.
+
+## v101 — 29/11/2026 · Equilíbrio dos cenários de fantasia e tutorial (FN-02, FN-03)
+
+- **Tutorial**: em A Era da Sombra e em A Maré de Sal, o tutorial ganha um passo próprio antes de "Como vencer", que explica as regras do cenário (Sombra, magia e artefatos; estações, diques, Trono e casamento).
+- **Equilíbrio de Halvorn** (72 partidas simuladas, semente 65). Antes, Solenne e os Regentes de Vasteira venciam quase metade, e Draemar quase nunca.
+  - Calder ficou com mais tropas e estabilidade (5 e 70), e o objetivo virou só território, sem exigir Vasteira.
+  - Draemar ficou com mais tropas, frota e estabilidade (5, 3 e 70), e o objetivo virou só território.
+  - Solenne começa com 2 tropas, e os Regentes de Vasteira com 45 de estabilidade.
+  - Vitórias por casa: Solenne 21, Ostrel 15, Varn 14, Regentes de Vasteira 11, Draemar 7, Calder 4. Antes era 23, 10, 14, 22, 1 e 2.
+- **Equilíbrio de Ondaril**: Ribamar perde frota (1) e estabilidade (45); Alvenor ganha tropas e estabilidade (4 e 70). Ribamar caiu de 39 para 25 vitórias em 72; Elarion 20, Hoste 11, Grimm 6, Sarn 6, Alvenor 4.
+- **Revisão de usabilidade** (jogada no PC, 1366×768, e no celular, 390×844):
+  - Esc na tela de abertura agora começa a partida. Antes ele apertava o último botão, "Como jogar", e abria as regras.
+  - A abertura diz "Líder: …" em vez de "liderado por …", que saía no gênero errado para casas e ligas.
+  - Em A Maré de Sal e em A Era da Sombra, a abertura explica em uma linha a vitória própria do cenário (Trono ou Sombra) e aponta o tutorial.
+  - Na janela de vitórias, as vitórias próprias do cenário (Trono, Sombra) aparecem primeiro, e não no fim da lista.
+- Observação: o número de territórios do objetivo tem um piso (o território inicial mais 20% do mapa), por isso baixar esse número quase não muda nada. Ribamar segue o mais forte de Ondaril, e Calder o mais fraco de Halvorn.
+
+## v100 — 29/11/2026 · Estações e os Grandes Diques (FN-03)
+
+- **Estações** (FN-03, `sc.seasons`): em A Maré de Sal o ano tem verão (4 rodadas), outono (2), inverno (3) e primavera (2). A estação aparece ao lado da rodada, e o registro avisa quando uma começa.
+  - Verão: +1 comida em cada território.
+  - Inverno: −1 comida em cada território, ou −2 na tundra e nas montanhas. O celeiro rende +1 ouro. Tropas acima de 4 acampadas no frio perdem 1 por turno.
+- **Grandes Diques** (`sc.wall`): Dique Norte, Grande Dique e Dique Sul.
+  - No começo de cada outono vem a tempestade. Um dique com menos tropas que o necessário pode romper (60% de chance). O necessário é 4 no primeiro ano, mais 1 a cada ano.
+  - O dique rompido vira rebeldes do Povo das Marés (4 tropas, mais 2 por ano). A costa baixa vizinha fica alagada por 3 rodadas (−2 comida).
+  - Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.
+- O evento "A Primeira Grande Tempestade" vira "O Inverno Longo", porque as tempestades agora vêm do calendário.
+- Regras ganham o parágrafo "Estações e Diques". O teste cobre o ciclo do ano, a comida do inverno, o prestígio do dique e a tempestade.
+
+## v99 — 29/11/2026 · O Trono de Sal, a sucessão e os casamentos (FN-03)
+
+- **Vitória do Trono** (FN-03, `sc.throne`): vence quem segura Vasteira e é reconhecido por 3 casas vivas, ou por todas as que restarem se forem menos de 3. Uma casa reconhece a outra se as duas forem:
+  - aliadas;
+  - casadas;
+  - ou estiverem em trégua com relação de 20 ou mais.
+  A janela de vitórias mostra o progresso.
+- **Casamento** (`sc.wed`): acordo novo de diplomacia, só em Halvorn, com até 2 por casa.
+  - As duas casas se reconhecem para o Trono e ganham +1 estabilidade por turno.
+  - A sucessão fica garantida.
+  - Romper um casamento custa 10 de estabilidade e relação com todas as casas.
+  - A IA propõe casamentos antes dos outros acordos. O evento "O Casamento Proposto" agora casa Ostrel e Calder.
+- **Sucessão** (`sc.heirs`): os líderes envelhecem um ano por rodada e, a partir dos 55 anos, podem morrer.
+  - Na primeira morte, o outro líder da casa herda, e a estabilidade cai 5.
+  - Depois disso assume um herdeiro sem poderes. Sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15; com casamento, cai só 8.
+- **A paz do rei**: as seis casas começam em trégua entre si, e cabe a elas rompê-la.
+- Regras ganham o parágrafo "Casas nobres".
+- Em 72 partidas simuladas de Halvorn (semente 65), a vitória do Trono decide 27. Antes, Varn vencia 36 de 72; agora as vitórias ficam assim:
+  - Regentes 22, Solenne 20, Varn 17 e Ostrel 11.
+  - Calder 2 e Draemar 0: o acerto fica para a v101.
+
+## v98 — 29/11/2026 · A Maré de Sal: o mapa de Halvorn (FN-03)
+
+- **Cenário novo, A Maré de Sal** (FN-03): o rei de Halvorn morreu sem herdeiro e seis casas disputam o Trono de Sal. Mundo original de intriga feudal, na era Fantasia, sem magia nem Sombra.
+- **Mapa desenhado à mão** com o gerador da v96 (`maps/desenho.mjs`), 45 territórios:
+  - Fiordes no norte frio e um cabo a nordeste.
+  - Costa oeste baixa e quase reta: a linha dos Grandes Diques, com uma península ao sul.
+  - O estuário de Vasteira entrando pela costa sul, a Baía do Touro a leste e o arquipélago de Draemar ao largo.
+  - 9 mares com nome, relevo, estradas e terreno em todos os territórios.
+- **Seis casas**, com dois líderes cada:
+  - Casa Varn, no norte: defesa.
+  - Casa Ostrel, nos vales: comida e diplomacia.
+  - Casa Calder, nas colinas de minas: ouro e tropas.
+  - Casa Solenne, no sul semiárido: ataque.
+  - Casa Draemar, nas ilhas: frota.
+  - Regentes de Vasteira, na capital: saber e diplomacia.
+- As **Terras dos Diques** começam neutras.
+- **Seis eventos**:
+  - O Rei Morto.
+  - O Torneio de Vasteira.
+  - O Casamento Proposto.
+  - A Dívida Cobrada.
+  - A Primeira Grande Tempestade.
+  - O Dique Rompido. Neste e no anterior, o Povo das Marés desembarca como rebeldes.
+- O ataque de longo alcance do cenário são os **Trabucos**.
+- Joga-se com as regras atuais. Trono, sucessão e casamentos chegam na v99; estações, os Diques e a maré, na v100.
+- Originalidade: os brasões do plano que lembravam uma série conhecida (polvo nas ilhas, sol e lança no sul) não entraram no jogo.
+
+## v97.1 — 29/11/2026 · Equilíbrio da Sombra (FN-02)
+
+- A Sombra se espalha mais rápido: 10% por vizinho (antes 6%). Territórios fracos cedem à Hoste com 8% de chance por turno (antes 4%).
+- A Sombra alimenta a Hoste: +1 tropa de reforço a cada 4 territórios alheios cobertos.
+- A vitória Sombra passa a exigir metade do mundo (antes 60%).
+- Resultado em 72 partidas simuladas de Ondaril (semente 65):
+  - Hoste: de 1 para 6 vitórias.
+  - Ribamar: de 30 para 20 vitórias.
+  - Elarion fica em 19 e Sarn em 11.
+- Ribamar e Elarion ainda vencem mais que os outros. O acerto fino fica para a parte de equilíbrio (v101).
+
+## v97 — 29/11/2026 · A Sombra e os artefatos em A Era da Sombra (FN-02)
+
+- **Sombra** (FN-02): as terras da Hoste de Escarnegra estão sempre na Sombra, e no turno da Hoste ela se espalha para os vizinhos (6% por vizinho, 30% disso perto de um Santuário da Luz).
+  - Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade.
+  - Território vizinho da Hoste, na Sombra e com 2 tropas ou menos pode ceder e passar para a Hoste (4% por turno). Capitais e territórios com Santuário da Luz nunca cedem.
+  - Como limpar: o Santuário da Luz limpa o território, a Luz Sagrada limpa 20% por turno, e tomar um território da Hoste o limpa na hora.
+  - A Hoste ganha uma vitória própria, **Sombra**, ao cobrir 60% do mundo.
+- **Artefatos** (FN-02): seis relíquias em territórios fixos, marcadas com ◆ no mapa. Quem controla o território tem o poder:
+  - Coroa do Primeiro Rei: +2 estabilidade e +1 prestígio.
+  - Lâmina do Alvorecer: +1 no maior dado de ataque.
+  - Cálice das Marés: +1 travessia e +1 ouro por rota.
+  - Martelo das Fundações: +1 produção em cada território com obra na fila.
+  - Semente da Árvore-Mãe: crescimento com 20% menos comida.
+  - Olho da Estrela: +15% de saber.
+- Nova lente **Sombra** e ícone ☁ nos territórios cobertos. O painel do território explica a Sombra e o artefato.
+- O Juramento previsto no plano fica para depois.
+
+## v96 — 29/11/2026 · Magia em A Era da Sombra (FN-02)
+
+- **Magia** (FN-02): nos cenários com magia (por enquanto só A Era da Sombra), a janela de tecnologias ganha a seção **Magia** com doze artes em três círculos de quatro, cada uma exigindo a anterior.
+  - **Runas**: Runas de Pedra (golens de pedra, +1 no maior dado de defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 tropas de reforço).
+  - **Natureza**: Voz das Árvores (Círculo de Pedra, +2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), Arqueiros da Floresta (+1 no maior dado de ataque) e Bênção da Colheita (+2 comida por celeiro).
+  - **Arcano**: Estudo Arcano (Torre de Magos, +2 saber), Luz Sagrada (Santuário da Luz, +2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e Domar Dragões (dragões de brasa, +2 no maior dado de ataque).
+- A IA pesquisa as artes pelo mesmo critério das outras tecnologias. Nos outros cenários nada muda: as artes não aparecem nem podem ser pesquisadas.
+- Regras ganham o parágrafo "Magia".
+- **Mapa de Ondaril redesenhado** (FN-02): o mapa da v95 (um bloco redondo cortado em fatias) foi trocado por um mapa desenhado à mão. A costa é recortada, com o Golfo das Lanternas entrando até Alvenor, o Mar de Cinza separando Ribamar de Escarnegra, a Baía dos Cavalos a leste, a península de Foz Dourada, quatro ilhas do Ocaso e o lago da cratera da Estrela. As fronteiras são sinuosas e os territórios têm tamanhos desiguais: as estepes de Sarn são largas e as montanhas de Grannhal, apertadas. Novo território: Planície Ventosa (Alvenor), num total de 47. Mares, relevo e estradas foram refeitos. O gerador fica em `maps/desenho.mjs` e serve para os próximos mapas inventados.
+
+## v95 — 28/11/2026 · A Era da Sombra: o mapa de Ondaril (FN-02)
+
+- **Cenário novo, A Era da Sombra** (FN-02): no continente inventado de Ondaril, uma estrela caiu há mil anos e abriu a cratera de Escarnegra, de onde desperta o Rei de Brasa. São 46 territórios em 7 regiões, 7 mares com nome (um lago no meio da cordilheira), relevo, estradas e cidades.
+- **Seis facções jogáveis**, cada uma com dois líderes para escolher: Reino de Alvenor (planícies do norte), Elarion (bosques do noroeste), Fortalezas de Grannhal (cordilheira no centro), Liga de Ribamar (rio e portos do oeste), Cavaleiros de Sarn (estepe do leste) e a Hoste de Escarnegra (cratera do sul). As Ilhas do Ocaso começam neutras.
+- **Seis eventos**: o Despertar, o Conselho de Ribamar, a Passagem Cai, a Traição na Estepe, o Dragão de Brasa e o Pacto das Cinco Coroas.
+- Nesta parte o cenário usa as regras de sempre. Magia (v96), Sombra, artefatos e Juramento (v97) chegam nas próximas versões.
+- **Ferramenta**: os mapas inventados saíram de `maps/maps-build.mjs` para `maps/fantasia.mjs`, com a geometria comum em `maps/geom.mjs`. `node maps/fantasia.mjs ondaril` refaz só esse mapa sem as fontes reais e guarda os mares já calculados. Trono de Cinzas e Terra das Runas saem idênticos. Uma região pode ser o miolo do continente (`core`), como a cordilheira de Grannhal.
+
+## v94 — 28/11/2026 · Trono de Cinzas mais original (FN-01)
+
+- **Revisão de originalidade** (FN-01): o Trono de Cinzas tinha três pontos parecidos demais com uma série conhecida e eles saem.
+  - "As Bodas Rubras" vira **O Arauto Assassinado**: o arauto da paz é morto na Ponte Velha e cada casa culpa a outra.
+  - O Rei-Corsário das Ilhas de Ferro vira a **Almirante-Mercadora Ysmera Krag**, da liga mercante do **Arquipélago das Marés**, que cobra pedágio de todo navio.
+  - Os ovos de pedra que viravam dragões no deserto viram **Os Grifos das Dunas**: domadores amansam grifos selvagens. A arma aérea do cenário passa a se chamar Grifos.
+  - Os Andarilhos da Névoa do Longo Inverno viram **Clãs da Geada**.
+- Regras, números e mapa continuam iguais; só mudam nomes e textos.
+- Novo bloco no levantamento, **Cenários de fantasia originais** (FN-01 a FN-03), com os dois cenários planejados.
+
+## v93 — 28/11/2026 · Relevo nos mapas inventados (UI-63, UI-40)
+
+- **Relevo de fantasia** (UI-63): o Trono de Cinzas e a Terra das Runas ganham relevo sombreado, cor de terreno e estradas, como os mapas reais. As cidades e a cor translúcida das facções (UI-40) passam a ficar sobre esse relevo.
+- **Como é feito**: `node maps/relevo.js <mapa> fant <exagero> [semente]` gera a elevação a partir do terreno de cada território. Montanhas viram cordilheiras, colinas ondulam, planícies e pântanos ficam baixos e tudo desce até a costa. A divisa entre terrenos segue um ruído, para não mostrar a reta do polígono. Custa cerca de 190 KB no arquivo do jogo.
+- O mundo gerado (civ) ainda não tem relevo, porque muda a cada partida.
+
+## v92 — 28/11/2026 · Vitória por fé mais difícil (V-07)
+
+- **Fé** (V-07): além de ser a maioria em todas as facções vivas, a fé precisa seguir 80% dos territórios do mundo (eram 70%). Escolha do Flavio entre três caminhos (IA reagir, regra mais dura ou deixar como estava).
+- **Efeito medido**: vitórias por fé de 40 para 35 em 109 partidas na semente 65, e de 39 para 37 na semente 66. Nas Guerras Púnicas, Cartago caiu de 4 para 2 vitórias na semente 65 e ficou em 3 na 66. O efeito é moderado porque a outra metade da regra (maioria em todas as facções) costuma ser a que segura a vitória.
+
+## v91 — 28/11/2026 · Mísseis por alcance e obras militares do mar e do ar (A-66, A-67, C-153 a C-156)
+
+- **Mísseis por alcance** (A-66): o silo alcança 4 passos, ou 8 com Satélites, pelo mesmo caminho do ar (territórios e mares). Mata 2 tropas, 1 na metade final do alcance; continua 1 lançamento por turno por 5 ouro, e o Congresso ainda pode proibir. Passar sobre quem está em paz sem acordo custa motivo de guerra e 30 de opinião, com aviso no botão. Antes o alcance era 3 territórios por terra em qualquer era.
+- **Defesa antimíssil** (A-67): cada radar inimigo no caminho ou no alvo derruba o míssil com 6 no dado.
+- **Obras novas**: Hangar (C-153, +1 avião e +1 passo saindo dali), Base naval (C-154, +1 travessia ou navio e +1 no maior dado das suas esquadras defendendo nos mares da costa), Centro de comando (C-155, +1 passo para todos os aviões e mísseis) e Campo minado (C-156, desembarque inimigo perde 1 tropa).
+- O painel do território mostra a distância do silo, o efeito e os radares no caminho. A IA mira o alvo com mais tropas dentro do alcance.
+- **Equilíbrio com duas sementes**: na semente 65 nada mudou de forma relevante contra a v90. Na semente 66, contra a v89, a Alemanha não venceu nenhuma Grande Guerra e os Estados Unidos venceram 3 de 5 Guerras Frias nas duas versões; o "5 de 5" da v90 era da semente. Cartago vence de 3 a 4 Guerras Púnicas desde antes da v89, quase sempre pela fé. Uma Roma com 5 tropas iniciais piorou isso (5 de 5) e foi desfeita.
+
+## v90 — 28/11/2026 · Ataque aéreo por alcance e quatro missões (A-60 a A-65)
+
+- **Alcance em passos** (A-60): um passo é um território ou um mar. Alcance 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria (fantasia mantém o seu). Bases: capitais que você controla, aeródromos, bases aéreas e, com porta-aviões, os portos. Na metade final do alcance o ataque acerta com 1 a menos no dado.
+- **Sobrevoo** (A-61): o caminho evita quem está em paz com você sem aliança nem acordo de passagem. Se só houver esse caminho, o cartão avisa antes, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação.
+- **Cartão do alvo**: no modo aéreo, clicar num alvo abre um cartão com a distância, o caminho, as interceptações e cada missão com a chance de chegar e de fazer efeito. Um clique em Enviar dispara.
+- **Missões** (A-62 a A-65): Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos), Apoio aéreo (+1 no maior dado contra o alvo neste turno) e Patrulha. A IA faz bombardeio estratégico quando não há tropas a bombardear e põe em patrulha os aviões que sobram.
+- **Correção**: duas obras com chave repetida apagavam outras. A Agência de inteligência da v87 apagava a Agroindústria (C-14), e o Abrigo antiaéreo da v70 apagava o Antiaéreo (C-108). Agora são `agn` e `abg`, e um teste novo acusa chave repetida.
+- O `test3.js` conta os ataques aéreos por contador (antes contava no registro, que guarda só 80 linhas); o número "ar" não é comparável com o das versões anteriores.
+
+## v89 — 28/11/2026 · Dois modos de guerra naval para escolher (D-20 a D-23)
+
+- **Escolha na nova partida** (D-20): a tela inicial ganha a opção "Guerra naval", com **Travessias** (padrão) e **Esquadras**. O modo vale a partida inteira e fica no salvamento.
+- **Travessias pelos mares** (D-21, vale nos dois modos): qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar. No modo Travessias isso gasta 1 travessia do turno, como antes.
+- **Esquadras** (D-22): os navios (o mesmo total das travessias, por portos, navegação e estaleiros) ficam nos mares e aparecem no mapa com a cor da facção. Clique no nome de um mar ou numa esquadra para abrir o mar: quem está lá, navegar para um mar vizinho ou trazer navios para cá. Entrar onde há navios inimigos gera batalha naval (quem chega rola até 3 dados, quem está rola até 2 e vence o empate). Cada navio leva 1 desembarque ou travessia por turno a uma costa do seu mar ou de um mar vizinho, se a esquadra inimiga ali não for maior. Mais navios que o defensor no mar valem a vantagem de desembarque (D-17). Navio perdido volta, 1 por turno, no mar da capital ou de um porto. A barra do turno mostra os navios e o botão Frota; a aba Fronteiras mostra os mares do território.
+- **Bloqueio** (D-23, L-10): no modo Esquadras, território cujos mares têm todos mais navios inimigos perde metade do ouro.
+- **IA**: junta a frota no mar onde mais costas inimigas encontram as suas e ataca esquadras inimigas menores nos mares vizinhos. Em 7 partidas napoleônicas simuladas no modo Esquadras houve em média 23 batalhas navais por partida.
+- As ligações pelos mares valem só para atacar e remanejar (`G.AZ`). Fé, névoa, diplomacia, ameaça e o resto continuam com a vizinhança do mapa (`G.A`), para a fé não se espalhar mais rápido.
+- Equilíbrio (semente 65, modo Travessias): rodadas médias 32,1 → 30,7; vitórias por fé 37 → 38, por objetivo 33 → 39. Os vencedores ficaram mais variados (Sengoku e Crise do séc. III deixam de ter um favorito tão forte), mas nas Guerras Púnicas Cartago venceu as 5 partidas, e elas ficaram mais curtas (40,6 → 26,6 rodadas). Fica para o equilíbrio da v91.
+- Teste novo (v89) e `NV=esq` no `test3.js` para simular no modo Esquadras. O teste v77 passou a escolher o cais (não a estrada até ele).
+
+## v88 — 28/11/2026 · Mares com nome em todos os mapas (M-27, M-28)
+
+- **Mares** (M-27): a água de cada um dos 11 mapas está dividida em zonas marítimas com nome (de 4 no Brasil de 1835 a 23 no mapa-múndi), como Canal da Mancha, Mar Báltico, Mar Interior de Seto ou Estreito do Farol. A divisão anda pela água a partir de pontos com nome (`maps/zonas-sementes.json`), por isso um mar não atravessa penínsulas. Cada território com costa pertence a um ou mais mares.
+- **Vizinhança entre mares** (M-28): mares que se tocam ficam ligados. No mapa-múndi o Pacífico liga as duas bordas. É a base das frotas da v89.
+- **Mundo gerado**: os mares nascem junto com o mundo, a partir das células de mar, com nomes originais (Mar das Gaivotas, Estreito dos Corsários…). O resto do mundo da mesma semente não muda.
+- **Lente Mares**: nova lente do mapa com o nome de cada mar e o litoral pintado (costa em um mar ou em dois ou mais). No painel do território, em Detalhes, o litoral diz em quais mares ele está.
+- Ferramenta `maps/zonas.js` (Chromium) gera os mares e grava em `maps.json`; precisa rodar de novo se o mapa for refeito.
+- Teste novo (v88): mares em todo cenário, vizinhança simétrica, litorais com mar, lente e painel.
+
+## v87 — 28/11/2026 · Doze missões novas, caçada a espiões e obras de inteligência (F-50 a F-63, C-151, C-152)
+
+- **Doze missões novas** (F-50 a F-61), liberadas por tecnologia ou cívica de quem espiona: Mapear defesas, Interceptar planos (Imprensa: mostra o próximo ataque do dono), Falsificar moeda (Bancos: −10% do ouro guardado), Subornar governador (Moeda), Sabotar defesas (obras de defesa param por 2 turnos), Incitar greve (Ideologias de massa: produção pela metade por 2 turnos), Vazamento (Internet: mostra todos os agentes do dono), Destruir estrutura (Pólvora), Desacreditar líder (Imprensa: −15 de opinião de todos sobre o dono), Envenenar suprimentos (Química: −1 tropa por turno por 2 turnos), Sabotar base (Voo motorizado: aeródromo, base aérea e silo param por 2 turnos) e Ciberataque (Computação: apagão de 3 turnos nas construções com manutenção). São 18 missões no total.
+- **Caçar espiões** (F-63): o agente em casa faz uma missão de contraespionagem (3 ouro). Cada agente rival no território e nos vizinhos tem 50% de chance de ser capturado (+10% por nível do seu agente). Quem é pego perde o agente e você ganha motivo de guerra contra ele.
+- **Mais agentes** (F-62): +1 com Imprensa, além de 1 com Escrita, 1 a cada 6 cívicas e 1 por Agência de inteligência.
+- **Obras novas:** Agência de inteligência (C-151, Rádio: +1 agente, até 2) e Centro de criptografia (C-152, Computação: +1 contra espiões no território e nos seus a até 2 passos).
+- A tela mostra só as missões já liberadas e diz quantas ainda chegam. Botão apagado diz o motivo (rede, ouro ou falta de biblioteca).
+- A IA caça espiões de vez em quando e, contra quem está em guerra com ela, prefere ciberataque, destruição, greve e sabotagem.
+- Teste da v86 ampliado: 18 missões, as duas obras, a criptografia e a greve.
+
+## v86 — 28/11/2026 · Espiões viram agentes com rede (F-40 a F-48)
+
+- **Agentes** (F-40): 1 com Escrita e mais 1 a cada 6 cívicas. Cada agente em campo custa 1 ouro por turno.
+- **Rede no alvo** (F-42, F-43): enviado pela aba Fronteiras, o agente leva de 1 a 3 turnos para se instalar (mais longe da capital, mais tempo). A rede começa em 1 e cresce 1 ponto a cada 3 turnos, até 3. Com acordo comercial, na capital do parceiro ele chega na hora, já com rede 2. Missões só com agente instalado; a força da missão virou a rede mínima que ela pede.
+- **Chances antes do clique** (F-44): cada missão mostra a chance de sucesso e a de o agente ser pego. Quatro resultados: sucesso, falha sem rastro, agente pego (perdido e motivo de guerra para o alvo; com acordo comercial, o acordo cai e a opinião cai o dobro) e agente virado (por 5 turnos o alvo pega os seus agentes com mais facilidade).
+- **Níveis** (F-41): novato, experiente (2 missões cumpridas) e mestre (5). O nível baixa o risco.
+- **Contraespionagem** (F-46): agente em casa protege o território e os vizinhos (+2 contra espiões) e a cada turno pode desmontar uma rede rival ali (15%).
+- **Custo** (F-45): 3 ouro por missão, como antes, mais 1 ouro por turno por agente em campo.
+- **Tela** (F-48): aba Espiões em Personagens, com o nível, o lugar e a rede de cada agente e o botão Chamar de volta. O bloco de espionagem do território mostra a rede, a defesa do alvo e o motivo de cada missão apagada.
+- **Mestre Espião**: agentes começam experientes, chegam 1 turno antes e a rede cresce a cada 2 turnos.
+- A IA manda o 1º agente ao rival mais adiantado e usa os outros para proteger a capital; só arrisca missões com menos de 35% de chance de ser pega.
+- Regras ganham um parágrafo sobre espiões. Teste novo confere agentes, rede, chances, a aba Espiões e a contraespionagem.
+
+## v85 — 28/11/2026 · Governos do século XX e blocos ideológicos (G-106 a G-118)
+
+- **Cívica nova:** Movimento operário (G-106), depois do Nacionalismo.
+- **Cinco governos novos:** Junta militar (G-107: +2 tropas nos reforços e tropas mais baratas; perde estabilidade e ouro), Socialismo (G-108: +2 felicidade e +10% de saber; −10% de ouro), Fundamentalismo religioso (G-109: +2 estabilidade por turno e prestígio pelos templos; −25% de saber), Social-democracia (G-110: +10% de ouro e saber e +1 felicidade; cansaço de guerra dobrado) e Democracia direta (G-111: +20% de saber e +3 felicidade; plebiscito a cada 10 turnos).
+- Os dois regimes de Ideologias de massa trocam de nome: **Nacionalismo** (antes Regime de partido único) e **Comunismo** (antes Planejamento central). Efeitos iguais.
+- **Seis políticas novas:** Coletivização (G-112), Bem-estar social (G-113), Culto ao líder (G-114), Lei religiosa (G-115), Serviço de inteligência (G-116, mais defesa e menos risco na espionagem) e Mobilização total (G-117, +50% de reforços).
+- **Blocos ideológicos** (G-118): socialista (Socialismo, Comunismo), nacionalista (Nacionalismo, Junta, Fundamentalismo) e liberal (Democracia liberal e direta, Monarquia constitucional, Social-democracia, Tecnocracia). Mesmo bloco: +10 de relação; blocos rivais: −10. Aparece na lista de motivos da diplomacia.
+- A IA escolhe um bloco por facção e segue nele ao chegar às eras modernas, em vez de todas irem para o mesmo governo.
+- Correção: o mundo gerado (cenário Mundo novo) agora também tem argila, nas margens dos rios; o teste da v84 acusava a falta.
+- Teste novo confere os governos, as políticas, os nomes novos e os blocos na opinião.
+
+## v84 — 28/11/2026 · Cinco jazidas novas com posição real (R-63 a R-67, C-150)
+
+- **Argila** (🏺) em todos os 11 mapas, de todas as eras: 71 territórios onde a cerâmica e o tijolo têm base histórica (Mesopotâmia, Egito, vale do Pó, Jingdezhen no sul da China, Staffordshire nas Ilhas Britânicas, Arita em Hizen, olarias do Grão-Pará e de Pernambuco). Explorada, dá +1 produção, libera a **Olaria** (C-150: +1 produção e +1 ouro) e deixa oficina, celeiro e aqueduto 25% mais baratos no império.
+- **Gás natural** (💨, 20 territórios), **urânio** (☢, 13), **bauxita** (🔩, 14) e **terras raras** (🧲, 10) nos mapas do século XX (Mundo e Europa 1914), em jazidas reais: Sibéria, golfo Pérsico, Groningen na Holanda, Ploiești na Romênia; Athabasca no Canadá, Cazaquistão, Níger, Congo, Boêmia; Jamaica, Guiné, Austrália, Provença (a bauxita tem o nome da cidade de Les Baux); Bayan Obo no norte da China, Mountain Pass nos EUA.
+- As quatro modernas só aparecem para quem tem a tecnologia que as revela: Refino (gás), Fissão (urânio), Voo motorizado (bauxita) e Semicondutores (terras raras). Antes disso o território não mostra a jazida na lente Recursos nem na ficha.
+- Efeitos: o gás abastece a termelétrica a gás sem refinaria; urânio barateia a usina nuclear; bauxita, a base aérea; terras raras, a fábrica de chips e o parque solar e eólico (25% cada). Todas entram na Mina. A ficha do território diz o que cada jazida faz.
+- Teste novo confere as cinco jazidas, os descontos, a olaria, a argila em todos os mapas e a revelação por tecnologia.
+
+## v83 — 28/11/2026 · Pasto no terreno e estrada até o cais (UI-62)
+
+- **Pecuária** redesenhada como as outras obras rurais da v76: um campo de contorno irregular com tons de capim, cerca só na frente, cinco animais de pelagens diferentes, cocho, curral e árvore. Sai a placa retangular.
+- **Estrada até o cais:** a cidade com porto ou pesca ganha um caminho de terra do portão até o ancoradouro na costa (v77). O traço é refeito a cada zoom, junto com a posição do cais, e para pouco antes do barco.
+- A lista de facções no celular já rolava até o fim, por baixo da barra de comandos: conferido de novo, sem mudança.
+- Teste novo confere o caminho até o cais e o pasto sem a placa antiga.
+
+## v82 — 28/11/2026 · Passada de primeira partida e regras em dia (UI-60, UI-61)
+
+Parte 7 do plano da análise, a última.
+
+- **Correção:** a agenda dos rivais (v81) saía quase da cor do fundo na lista de facções e não dava para ler. Agora usa a cor do texto. O teste passa a conferir que ela não tem a cor do fundo.
+- **Regras em dia:** cinco parágrafos novos em Regras explicam o que entrou nas partes 5 e 6: governo, políticas e cívicas; fé; governadores e veteranos; eventos com escolha e a obra que evita cada desastre; rivais com agenda.
+- **Tutorial:** os passos de Personagens e de Diplomacia citam o veterano e a agenda (🎯).
+- **Passada de primeira partida** no celular (390 px) e no computador (1366 px): primeiro turno, Regras e lista de facções sem transbordo lateral e sem erro de script.
+- **Equilíbrio (semente 65, 17 cenários):** da v78 à v81 as vitórias por conquista foram de 32 para 24, as por objetivo ficaram em 39 a 41 e a duração média ficou entre 31,2 e 31,7 rodadas. Nenhum ajuste de número foi necessário nesta parte.
+
+## v81 — 28/11/2026 · Governadores com carreira e rivais com agenda (F-06, F-07, IA-23)
+
+Parte 6 do plano da análise.
+
+- **Seis governadores** (eram três): entram o Comandante (+1 no maior dado de defesa do território), o Magistrado (corrupção do território pela metade) e o Erudito (+2 de saber por turno).
+- **Experiência.** Depois de 8 turnos no mesmo posto o governador vira veterano e o efeito cresce: obras 40% mais rápidas, +20 de estabilidade, +3 de ouro ou saber, território sem corrupção, e o Comandante passa a formar 1 tropa a cada 4 turnos. Trocar o tipo recomeça a contagem. A ficha diz quantos turnos faltam.
+- **Agenda para todo líder da IA**, em qualquer cenário (antes só no modo Civilização). São 8 agendas, 4 novas: valoriza parceiros de comércio, zela pela própria fé, desconfia de impérios em expansão e honra a palavra dada. A mesma pessoa tem sempre a mesma agenda, que aparece na lista de facções e nos motivos da relação.
+- A IA escolhe o governador pelo lugar: Comandante na fronteira, Magistrado longe da capital, Erudito onde há biblioteca ou universidade.
+- A escolha de líder já mostrava os líderes lado a lado com os números de cada poder (v40); não mudou.
+- Ficaram fora desta parte os recursos novos (urânio, alumínio, terras raras, gás, argila): eles pedem posição real em 348 territórios de 11 mapas e só pesam nos 3 cenários modernos. Seguem na lista de pendências.
+- Teste novo cobre os seis governadores, o nível de veterano e as agendas.
+
+## v80 — 28/11/2026 · Mais escolha no governo, na fé e nos eventos (G-80 a G-105, E-50 a E-60)
+
+Parte 5 do plano da análise. A base de governo era boa, mas curta: a vaga religiosa tinha uma política só, toda fé acabava igual e só 2 eventos pediam decisão.
+
+- **9 políticas novas (22 no total).** Obras públicas, Padrão ouro, Economia verde, Serviço militar profissional, Cartas de corso, Tolerância religiosa, Inquisição, Reforma agrária e Censo. Toda vaga tem agora 3 opções ou mais.
+- **3 governos novos (14 no total).** Oligarquia (ouro das rotas, menos estabilidade), Império (metade da corrupção por distância, custo por tamanho) e Monarquia constitucional (estabilidade e ouro). Império e Monarquia constitucional trazem vaga religiosa, que antes só a Teocracia tinha.
+- **4 cívicas de ramo (19 no total):** Cidadania, Direito marítimo, Sufrágio e Ambientalismo. Nenhuma outra cívica depende delas, então são escolha de verdade.
+- **Fé com mais caminhos.** 4 panteões novos (8) e 6 princípios novos (12). A tela de fundar a fé troca os 9 botões combinados por duas listas, uma de fundador e uma de seguidor, com o efeito escrito em cada opção.
+- **11 eventos novos com escolha (13 no total):** epidemia, grande incêndio, safra recorde, descoberta de jazida, heresia, greve, cometa, embaixada estrangeira, pirataria, fuga de cérebros e crise bancária. Os desastres dizem qual obra os teria evitado (hospital ou saneamento, aqueduto, porto, banco). A chance de evento por turno passou de 12% para 16%.
+- **Troca de governo com números.** Cada governo liberado mostra quanto ouro, saber, cultura e felicidade por turno mudariam no seu império de hoje.
+- A IA conhece tudo: escolhe panteão pelo terreno, sorteia os princípios, usa as políticas novas e segue uma ordem própria de governos (`GOV_RANK`).
+- Correção de texto: "Vagas militars" e "Vagas civils" viraram "militares" e "civis".
+- Teste novo: toda vaga com 3 políticas, efeitos dos governos e políticas novos, IA com todas as opções e as duas saídas de cada evento.
+
+## v79 — 28/11/2026 · Cartas de gestão: quem joga em paz também tem mão (CT-20 a CT-31)
+
+Parte 4 do plano da análise. As cartas tinham parado no desenho da v3: 12 efeitos, todos de guerra ou de estabilidade, ganhos só ao conquistar.
+
+- **12 cartas de gestão novas**, com nome próprio em cada era (84 nomes): obra adiantada em 3 turnos, +8 de comida, ouro de caravana (+8, ou +12 com rota ativa), metade da pesquisa em andamento, +10 de cultura, fé num território vizinho, +20 de relação com uma facção, estrada pronta na hora, fim do cansaço de guerra, relatório de um rival (ouro, pesquisa, cartas e obras em fila), mercenários por 4 turnos e censo (+1 de ouro por território, até 10).
+- **Dois baralhos.** Conquistar rende carta de guerra, como antes. Adotar uma cívica ou concluir uma maravilha rende carta de gestão. A mão continua com 5, e cada carta mostra de qual baralho veio (⚔ ou 🏛).
+- **Duas cartas fortes ajustadas.** A que tirava metade das tropas agora tira no máximo 3. A que tomava um território com até 3 tropas só funciona contra facção com estabilidade abaixo de 50 (neutros e rebeldes seguem valendo).
+- Quando uma carta não pode ser usada, o aviso diz o motivo (sem obra na fila, sem pesquisa escolhida, facção estável demais).
+- A IA usa as cartas de gestão no começo do turno e descarta a que não tem uso quando a mão enche.
+- A carta "+1 ação" da análise ficou de fora: as ações já não são limitadas. No lugar entrou o censo.
+- Regras, tutorial e ajuda do comando Cartas atualizados. Teste novo cobre os 12 efeitos, os dois ajustes, os baralhos e o uso pela IA.
+
+## v78 — 28/11/2026 · Atacar direto pelo território, sem etapa nem declaração (D-19, UI-43)
+
+Pedido do Flavio: não há necessidade de botão de declarar campanha; basta selecionar o seu território e atacar o inimigo.
+
+- O botão de declarar campanha já tinha saído na v62. O que ainda travava era a ordem: com reforços por distribuir, o clique no inimigo só mostrava "Distribua os reforços antes de atacar".
+- **Agora o ataque sai em dois cliques.** Território seu e depois o vizinho inimigo. Se ainda houver reforços por distribuir, o jogo pergunta se pode colocá-los todos no território que ataca e abre a batalha; "Voltar e distribuir" mantém tudo como estava.
+- Os botões de ataque na ficha da região e a lista de frentes já ficam disponíveis com reforços pendentes (`atkWhy(..., soft)`).
+- Textos sem "declarar" e sem "campanha": a crônica diz que a facção "parte para o ataque" e a barra mostra "atacando".
+- Teste novo com o fluxo completo; conferido com cliques reais em 1366 × 768 e 390 × 844.
+
+## v77 — 28/11/2026 · Porto e pesca na costa de verdade; obras rurais sempre em terra (UI-42)
+
+Continuação do pedido do Flavio de cidades e obras integradas ao mapa.
+
+- **Porto e pesca no mar.** Em território com costa, porto e pesca saem dos pontos fixos em volta da cidade e vão para o mar junto à costa mais próxima do centro (`coastPt`), desenhados sobre a água do próprio mapa: cais, navio e barco com rede, sem lâmina d'água própria. A posição é fixa no mapa em qualquer zoom (`cstPlace`). Sem costa desenhada, vale o desenho antigo.
+- **Obras rurais em terra.** Cada posição é testada contra o contorno do território; se cairia no mar ou no vizinho, recua em direção ao centro (`svp`).
+- Teste novo: porto fora do contorno do território e obras rurais dentro dele.
+
+## v76 — 28/11/2026 · Fila vazia deixa de ser pendência; obras rurais como parcelas no terreno (P-14, UI-41)
+
+Pedido do Flavio: o "só produzir" não funcionava na prática, porque região que já tinha terminado as obras continuava aparecendo como ociosa.
+
+- **Causa.** A v74 só tirava o aviso depois de um toque em "Só produzir" em cada região, e quase sempre sobra alguma obra possível (a França do cenário napoleônico tem 29), então a região voltava a cobrar. Mesmo com tudo construído, a ficha da região ainda abria o texto "Não quer construir aqui?" e a barra dizia "fila vazia".
+- **Regra nova.** Fila vazia não é pendência. Região sem obra produz o foco dela, sem aviso, sem ponto na barra e sem exigir escolha. Saem o item do conselheiro, o estado "A decidir", o destaque amarelo e os botões "Só produzir", "deixar as regiões só produzindo" e "Voltar a avisar".
+- **Obras.** Os indicadores viram Em obra, Produzindo e Com obra possível (informativo). Cada região sem obra mostra o que produz e cinco botões para trocar o foco ali mesmo, com o ganho de cada um; "Construir aqui" só aparece onde há o que construir, e região completa diz "Tudo construído por aqui".
+- **Barra.** O estado de Obras mostra "só produzindo" quando não há fila.
+- **Obras rurais no terreno.** Fazenda vira um retalho de lavouras, floresta um arvoredo de copas redondas e mina uma pedreira em degraus, sem o desenho de montanha; as posições variam de um território para outro.
+- **Território pequeno.** A cidade encolhe quando o centro fica perto da costa (raio livre medido no contorno), para passar menos da borda em ilhas e faixas estreitas.
+- Teste da v74 reescrito para a regra nova, incluindo região toda construída.
+
+## v75 — 28/11/2026 · Cidades assentadas no relevo e cores de facção translúcidas (UI-40)
+
+Pedido do Flavio: as cidades continuavam parecendo peças soltas; ele quer a cidade dentro do mapa, mesclada e interligada ao relevo, as cores das facções mais transparentes e um visual mais próximo de um mapa de civilização. Arte original, sem copiar nada de outros jogos.
+
+- **Relevo à mostra na lente Dono.** Nos mapas com relevo, a lente Dono passa a mostrar o relevo colorido por baixo; a cor da facção vira um véu translúcido (36%; neutros 16%, rebeldes 50% com hachura) e a fronteira ganha a faixa na cor do dono. Névoa e territórios fora do cenário seguem opacos. As demais lentes não mudam.
+- **Cidade assentada no terreno.** Sai o prato oval com contorno; entra uma mancha urbana irregular que se desfaz no chão, com duas vias principais que atravessam a cidade e continuam pelos caminhos, anel viário nas cidades grandes, quarteirões de casas pequenas com sombra, praça diante do marco e lotes para as obras urbanas.
+- **Arrabaldes, hortas e arvoredo.** Casas fora dos muros ao longo das vias, canteiros na borda e árvores conforme o terreno do território (mais em floresta e selva, nenhuma no deserto).
+- **Muralha que acompanha a cidade.** Muro baixo poligonal com torre em cada canto e portão onde a via sai, no lugar do anel oval grosso.
+- **Traço mais leve.** Contorno fino nas construções e nas obras rurais, que agora pousam num chão que se desfaz no terreno; caminhos contínuos no lugar do tracejado. Arranha-céus mais altos no centro nas eras industrial e moderna.
+- **Cidade maior de perto.** O teto de ampliação da cidade com o zoom subiu de 3,3 para 5,5, sempre limitado ao tamanho do território.
+- Teste novo na bateria para o véu translúcido, a faixa de fronteira e a cidade sem prato.
+
+## v74 — 27/11/2026 · Gestão do turno pela barra de baixo, painel sob demanda, região que só produz e formato para tablet (UI-39, P-14)
+
+Pedido do Flavio: a gestão estava repetida, tudo ficava na lateral com rolagem enorme, a barra de baixo quase não era usada e região sem obra cobrava uma escolha mesmo quando a ideia era só produzir.
+
+- **Construir deixou de ser obrigação.** Escolher um foco (alimentação, riqueza, ciência, cultura ou festividades) numa região sem obra agora é uma decisão: ela passa a só produzir e some dos avisos do conselheiro, do ponto na barra e do destaque nas filas. Em Obras há um botão para deixar todas as regiões sem obra só produzindo, e cada linha tem os dois caminhos lado a lado: Escolher obra ou Só produzir. Dá para desfazer na ficha da região. Território conquistado volta a pedir a decisão.
+- **O painel lateral abre só quando você pede.** Ele começa fechado e o mapa ocupa a tela. Abre ao tocar num território ou pela barra de baixo: etapas do turno, Obras, Império e Cartas. No lugar das três abas há um título e um ✕. Esc fecha.
+- **Indicadores sempre à vista, uma vez só.** Ouro, saber, prestígio, estabilidade, felicidade e legado saíram do painel e ficam numa faixa no topo. A barra parou de repetir esses números: Governo mostra a forma de governo, Economia as rotas, Império o avanço do objetivo.
+- **Barra como centro.** Vitórias virou Império e reúne caminhos de vitória, objetivo e líder, facções e crônica. Militar ganhou Cartas. Novidades do turno e pendências aparecem na barra também no celular. Com um território seu selecionado, a barra oferece pôr todos os reforços nele.
+- **Menos repetição.** O aviso de pesquisa parada aparecia em quatro lugares e agora fica na barra e no conselheiro. O título do território não se repete. Distribuir reforços não abre o painel a cada toque.
+- **Menos rolagem.** Na ficha da região, cada obra ocupa uma linha com nome, custo, prazo, efeito resumido e o botão Construir; tocar abre o texto inteiro. O foco fica recolhido quando há fila. Medido no cenário napoleônico, primeiro turno, computador: Obras da França de 2023 para 1377 px de altura; filas do império de 1574 para 1197 px. Ainda rolam, mas bem menos.
+- **Formato para tablet.** Pedido do Flavio. Deitado (821 a 1180 px de largura): o cabeçalho cabe em uma linha, o painel fica um pouco mais estreito e o mapa ganha a altura que o cabeçalho quebrado tomava. Em pé (600 a 820 px): mapa em metade da tela com o painel embaixo, barra com o estado de cada tema por escrito, etapas numeradas, indicadores com nome e menus centralizados. Conferido em 768 × 1024 e 1024 × 768, com toque.
+- Corrigido: no celular, com o painel aberto, a página ficava mais larga que a tela e cortava texto à direita. As caixas da ficha da região ocupam a largura toda.
+- Tutorial, regras e testes acompanham as mudanças. Nada muda para a IA nem no equilíbrio.
+
+## v73 — 27/11/2026 · Rio grande de verdade vira regra do jogo (MC-05)
+
+- **Mais territórios com rio na regra, pelo mundo real.** Escolha do Flavio. Passa a contar como "com rio" todo território cortado por um rio de grande porte real. Eram 68 de 348, agora são 148. Os 68 antigos continuam.
+- **O que isso muda para quem joga.** Nesses 80 territórios novos valem o bônus de rio (+1 comida, +1 ouro, +1 saúde) e as obras de rio: irrigação, moinho, roda d'água, cais fluvial, ponte e represa. Poço e açude, que são obras de quem não tem rio, deixam de aparecer neles.
+- **Critério único.** Rio grande é o de escala até 2 no mapa-múndi, até 3 no mapa das Américas e até 4 nos mapas regionais, na base Natural Earth, com trecho dentro do território pelo menos do tamanho mínimo usado no desenho. Exemplos novos: Danúbio na Áustria, Sérvia e Bulgária; Reno na Holanda e na Suíça; Don na Rússia Meridional; Ohio e Missouri no meio-oeste dos EUA; São Francisco na Bahia, Minas e Pernambuco; Araguaia e Tocantins em Goiás; Amazonas no Peru; Ob, Ienissei e Lena na Sibéria.
+- **Por mapa (antes e depois):** mundo 21 e 31 de 75; Europa 1805 8 e 19 de 36; Europa 1914 10 e 21 de 46; Mediterrâneo 7 e 19 de 46; nórdico 4 e 12 de 32; Américas 3 e 9 de 27; EUA 1861 7 e 22 de 35; Brasil 1835 2 e 9 de 20; Japão 6 e 6 de 31 (a base mundial quase não tem rio japonês; ficam os já marcados).
+- **Equilíbrio medido.** Bateria completa com a mesma semente (65), antes e depois: partidas de 32,2 para 31,2 rodadas em média, obras por partida de 327 para 334, vitórias por domínio de 26 para 32 em 109 partidas, dentro da variação já vista entre sementes (24 a 33). Medido com uma semente só.
+- O desenho dos rios não mudou. A dica ao passar o cursor agora aparece nos 148.
+
+## v72 — 27/11/2026 · Rios reais em todas as regiões de todos os mapas (MC-05, UI-38)
+
+- **Todos os rios do mundo real, em todas as regiões.** Antes só os territórios que a regra marca com rio (68 de 348) tinham rio desenhado. Agora 337 de 348 territórios dos 9 mapas mostram os seus rios reais. Pedido do Flavio.
+- **De onde vem o traçado.** Da Natural Earth, base aberta de rios do mundo na escala 1:10 milhões (domínio público), projetada igual a cada mapa: Reno, Danúbio, Tejo, Volga, Mississippi e afluentes, São Francisco, Tocantins, Xingu, Paraná, Congo, Níger, Ganges, Yangtzé e centenas de outros. A largura segue o porte do rio.
+- **Onde a base não chega, entra o relevo.** No Japão, que tem um só rio nessa base, e em regiões pequenas de rios curtos (Ceará, Paraíba, Sicília, Dinamarca), o rio é calculado pelo escoamento na elevação real, como na v71.
+- **Sem rio inventado.** Arábia, Líbia, Tripolitânia, Cirenaica e Groenlândia ficam sem rio. Rios reais que cruzam desertos, como o Nilo, aparecem. No mapa-múndi, Cuba e Taiwan são pequenos demais para a escala.
+- **Regra inalterada.** Quais territórios contam como "com rio" para bônus e obras não mudou. A dica ao passar o cursor aparece só nesses.
+- Em cada mapa entram os rios do porte que a escala comporta; se com isso um território ficaria vazio, entram os rios menores que ele tem de verdade.
+
+## v71 — 27/11/2026 · Rios que seguem o relevo de verdade (MC-05, UI-38)
+
+- **O traçado dos rios agora sai da elevação real**, a mesma que desenha o relevo do mapa. Antes era uma curva inventada entre dois pontos do território, e por isso cortava serras. Pedido do Flavio.
+- **Como é calculado (`maps/rios.js`).** O terreno é enchido a partir do mar, cada ponto escoa para o vizinho mais baixo e a vazão se acumula rio abaixo. Em cada território com rio saem o rio principal, os maiores afluentes e, quando existe, um segundo rio de outra bacia. O curso corre pelos vales, serpenteia nas planícies, engrossa rumo à foz e continua no território vizinho.
+- **Resultado.** Nos mapas reais aparecem os grandes sistemas no lugar certo: Amazonas com Negro e Madeira, Mississippi com Ohio e Missouri, Nilo, Danúbio, Vístula, Loire, Shinano.
+- **Largura constante na tela.** O traço do rio não engrossa com o zoom: de perto continua uma linha fina sobre o vale, de longe continua visível.
+- Vale para os 9 mapas com relevo. Os rios seguem só nas lentes Relevo e Terreno. Não muda regra: quais territórios têm rio continua igual.
+- As projeções dos mapas saíram de `maps/relevo.js` para `maps/proj.js`, usado pelo relevo e pelos rios.
+
+## v70 — 27/11/2026 · Mais obras militares (C-146 a C-149)
+
+- **Torre de vigia (C-146).** +1 no maior dado de defesa com 3 ou mais tropas no território. Tecnologia: Alvenaria.
+- **Estação de radar (C-147).** +1 no maior dado de defesa. Exige aeródromo. Tecnologia: Radar.
+- **Abrigo antiaéreo (C-148).** +1 saúde e +1 estabilidade. Nível 2. Tecnologia: Aviação.
+- **Memorial de guerra (C-149).** +1 prestígio e +1 estabilidade. Exige quartel e nível 2. Tecnologia: Arqueologia.
+- Equilíbrio da v68 conferido com uma segunda semente: as vitórias por conquista foram de 33 para 28 (semente 65), depois de terem ido de 24 para 32 (semente 66). A variação é da semente, não da estação ferroviária.
+
+## v69 — 27/11/2026 · Rios só nos mapas com relevo e cidade assentada no terreno (MC-05, UI-38)
+
+- **Rios só nas lentes Relevo e Terreno.** Na lente Dono, das cores das facções, e nas de Zonas, Recursos e Rede o rio não aparece mais. Pedido do Flavio.
+- **Cidade sem disco.** A cidade ficava sobre um disco claro com sombra, como uma peça pousada no mapa. Agora o chão da cidade se desfaz no terreno em volta, sem borda e sem sombra de disco.
+
+## v68 — 27/11/2026 · Ponte, túnel, estação ferroviária e porto de contêineres (C-142 a C-145)
+
+- **Ponte (C-142).** +1 ouro, e as tropas que saem do território no remanejamento andam 1 território a mais pela estrada. Exige estrada e rio. Tecnologia: Construção civil.
+- **Túnel (C-143).** +1 ouro, e as obras do território deixam de custar mais por causa do relevo. Exige estrada; só em colina ou montanha. Tecnologia: Dinamite.
+- **Estação ferroviária (C-144).** +2 ouro e base de suprimento, como o quartel e o porto. Exige ferrovia e nível 2. Tecnologia: Ferrovia.
+- **Porto de contêineres (C-145).** +3 ouro e +1 produção. Exige porto e nível 3. Tecnologia: Computadores.
+- O cais fluvial (C-141) passa a exigir Pesca e barcos, da primeira era, em vez da doutrina de navegação.
+- O catálogo mostra o requisito novo "só em colina ou montanha".
+
+## v67 — 27/11/2026 · Rios desenhados no mapa e cais fluvial (MC-05, C-141)
+
+- **Os rios aparecem no mapa (MC-05).** Antes o rio era só uma informação do território. Agora cada território com rio mostra o curso d'água: ele nasce na divisa com o vizinho mais alto (montanha, depois colina), passa ao lado da cidade em meandros e deságua no litoral. O desenho fica sob o sombreado do relevo, como parte do terreno, e não sai dos limites do território. Passar o cursor sobre o rio diz o que ele permite construir.
+- **Cais fluvial (C-141).** +1 ouro e hidrovia: o território entra na rede de bens junto com os seus outros cais fluviais e portos, sem precisar de estrada. Exige rio. Tecnologia: Navegação.
+- O traçado é calculado uma vez por mapa e é sempre o mesmo para o mesmo mapa. Não muda regra nem equilíbrio; só o cais fluvial é obra nova.
+- Teste novo: todo território com rio tem rio desenhado, e o cais liga à rede e exige rio.
+
+## v66 — 27/11/2026 · Quartel com nome único e obras militares novas (C-136 a C-140)
+
+- **Quartel existe com esse nome.** A obra mudava de nome por era (Acampamento, Quartel, Base Militar, Caserna), enquanto as regras, o manual e outras obras falavam sempre em "quartel". Agora se chama Quartel em todas as eras.
+- **Depósito de suprimentos (C-136).** Base de suprimento barata, sem manutenção, para manter os 3 dados de ataque longe da capital. Tecnologia: Roda.
+- **Bateria costeira (C-137).** +1 na defesa contra ataques vindos do mar. Tecnologia: Artilharia; exige litoral.
+- **Fábrica de munições (C-138).** +1 nos ataques que saem do território. Exige distrito industrial e aço na rede. Tecnologia: Rifles.
+- **Academia naval (C-139).** +1 travessia e +1 prestígio. Exige estaleiro. Tecnologia: Hidrografia, que passa a liberar uma obra.
+- **Hospital militar (C-140).** +1 saúde e +1 estabilidade. Exige quartel. Tecnologia: Medicina, que passa a liberar uma obra.
+- Manual e teste novo. O plano da análise ganhou uma seção de obras militares para as próximas partes.
+
+## v65 — 27/11/2026 · Água: poço, açude, reservatório, roda d'água, represa e tratamento (C-130 a C-135)
+
+Parte 1 do plano da análise completa.
+
+- **Poço (C-130).** Só em território sem rio: +1 saúde. Tecnologia: Mineração.
+- **Açude (C-131).** Só sem rio, sobre uma fazenda: +2 comida. É a irrigação de quem não tem rio. Tecnologia: Irrigação.
+- **Reservatório (C-132).** Vila ou maior: +1 comida e +1 saúde. Tecnologia: Engenharia.
+- **Roda d'água (C-133).** Oficina e rio: +2 produção. A tecnologia Rodas d'água passa a liberar uma obra.
+- **Represa (C-134).** Com rio: +1 comida e fim das enchentes no território. **A Hidrelétrica passa a exigir uma Represa** no mesmo território. Tecnologia: Dinamite.
+- **Estação de tratamento (C-135).** Cidade com saneamento: +1 saúde e −2 de poluição. Tecnologia: Ecologia.
+- **Seca e enchente com prevenção.** Poço, açude, reservatório e represa protegem o estoque de comida na seca, como o celeiro; a represa impede a enchente. O aviso do evento diz qual obra teria evitado a perda.
+- A IA constrói as obras novas (peso próprio, e a represa vale mais quando falta energia).
+- **Correção.** O catálogo dizia "colina ou montanha" para toda obra que depende de terreno vizinho, mesmo as de selva e floresta (Seringal, Reserva Florestal, Parque Nacional). Agora mostra o terreno certo.
+- Hidrelétricas já construídas em partidas salvas continuam funcionando.
+
+## v64 — 27/11/2026 · Foco de produção da IA só no Difícil; simulações com semente (P-14, IA-22)
+
+- **Dificuldade.** No Difícil, os impérios da IA também aproveitam a produção das regiões sem obra, sempre em comida. No Fácil e no Normal, só o jogador tem o foco. O resumo da escolha de dificuldade explica a diferença.
+- **Simulações repetíveis (IA-22).** `SEED=n node test3.js` repete exatamente as mesmas partidas simuladas, o que permite comparar o equilíbrio antes e depois de uma mudança. Sem `SEED`, a semente é sorteada e impressa no começo.
+- Análise completa do conteúdo (construções, tecnologias, recursos, cartas, governos, líderes, mapa) e plano em 7 partes em documento separado.
+
+## v63 — 27/11/2026 · Foco de produção: região sem obra não fica parada (P-14)
+
+- **Produção nunca se perde.** Território com a fila vazia passa a converter a produção ⚒ no foco escolhido: Alimentação (comida da região, sempre disponível), Riqueza (ouro, exige Comércio, rende 50% a mais na república mercantil), Ciência (saber, exige Escrita), Cultura (exige Alvenaria) ou Festividades (estabilidade, exige Construção civil, até +3 por turno no império). Antes, essa produção era desperdiçada.
+- **Sem pedido de obra impossível.** Quando nada cabe na região, o painel deixa de mostrar "Construir aqui" e "Escolher obra": aparece só o foco, com o ganho por turno. A obra volta a ser oferecida quando uma tecnologia, zona ou construção a liberar.
+- **Aba Obras.** O indicador "Ociosos" virou "Sem obra" e conta só os territórios em que há algo a construir. Os demais aparecem no fim da lista com o foco e o rendimento.
+- **Um toque para todos.** Botão "Usar este foco em todas as regiões"; focos bloqueados mostram o cadeado e a tecnologia que falta.
+- O foco vale para o império do jogador e entra no salvamento. Os impérios da IA seguem como antes: em 109 partidas simuladas, as vitórias por domínio foram 20 na v62, 33 com o foco ligado para todos e 26 com o foco só no jogador. A variação entre rodadas é grande, mas por cautela o foco ficou de fora da IA.
+- Texto da doutrina de conquista atualizado (não existe mais "declarar campanha").
+- Manual e teste novo (P-14).
+
+## v62 — 27/11/2026 · Turno livre, etapas na barra e ataque sem declarar campanha (D-19, UI-37)
+
+O turno tinha três fases fechadas: nada de obras ou governo antes de pôr os reforços, nada de gestão durante o remanejamento, e para atacar era preciso abrir um menu e declarar campanha.
+
+- **Turno livre.** Obras, pesquisa, governo, diplomacia, comércio e recrutamento valem do começo ao fim do turno. Só a parte militar tem ordem: distribuir os reforços, atacar, remanejar. Atacar e remanejar são opcionais.
+- **Única obrigação:** distribuir os reforços. Sem isso não dá para atacar, remanejar nem encerrar o turno, e o jogo diz isso por escrito.
+- **Atacar sem declarar campanha.** Com os reforços distribuídos, basta clicar num território seu e num vizinho. O primeiro ataque do turno põe o império em campanha (é o que soma cansaço de guerra); turno sem ataque não soma.
+- **Aviso antes de romper tratado.** Atacar quem está em trégua ou é aliado deixou de ser bloqueado: abre um aviso com as consequências daquele caso (estabilidade, acordos que acabam, opinião da facção e das outras, quem entra na guerra por defesa mútua, motivo de guerra quando houver) e a chance de vencer. Esc ou "Não atacar" não rompe nada.
+- **Etapas do turno na barra inferior:** Distribuir, Atacar, Remanejar e Encerrar turno, com a etapa atual destacada, a concluída marcada e uma linha dizendo o que fazer agora. Tocar numa etapa abre os detalhes dela no painel lateral.
+- **Frentes abertas.** A etapa Atacar lista no painel os melhores ataques possíveis, com tropas dos dois lados e chance de vencer; um toque abre a batalha.
+- **Recusas explicadas.** Todo ataque negado diz o motivo: reforços por distribuir, remanejamento já iniciado, menos de 2 tropas, limite de conquistas do turno, frota sem travessias, capital protegida na abertura. O motivo também aparece ao lado do botão na lista de fronteiras. Antes, o limite de conquistas respondia só "Ataque indisponível agora".
+- **Fronteiras revisadas.** Os 11 mapas foram comparados com o desenho, território por território. Faltava uma fronteira no mapa-múndi (Canadá Leste e EUA Oeste, que se tocam por 15 px), agora incluída. Nos demais, toda divisa desenhada é fronteira no jogo.
+- **Mapa inteiro visível no computador.** O mapa agora termina acima da barra, então nenhum território fica coberto por ela. No celular a barra foi para o rodapé da tela e saiu de cima do mapa.
+- **Painel lateral recolhível** (botão junto ao zoom): o mapa ocupa a largura toda e o painel reabre ao escolher algo na barra ou um território.
+- **Encerrar com cuidado.** Se a pesquisa está parada ou há proposta diplomática sem resposta, encerrar o turno pede confirmação.
+- Carta de reforços pode ser usada em qualquer momento antes do remanejamento. Tutorial, guia do iniciante, busca e manual reescritos para o fluxo novo.
+
+## v61 — 27/11/2026 · Barra de comandos: estado, pendências, busca e teclado (UI-36)
+
+A barra da v60 mostrava onde ficam os comandos. Faltava dizer como o império está, por que um tema pede atenção e ajudar quem não sabe em que tema procurar.
+
+- **Estado em cada tema (computador):** sob o nome, o que importa agora: tropas ou "em campanha", obras na fila, avanço da pesquisa, estabilidade, prestígio ou propostas, ouro e saldo do turno, legado e meta. No celular, o estado aparece no alto do menu aberto.
+- **Pendências dentro do menu:** o ponto dourado agora se explica. Ao abrir o tema, o aviso do conselheiro vem no alto, com o botão que resolve ("Há vaga de política livre", Ver políticas). Militar avisa de territórios em risco; Economia, de vaga de rota.
+- **Busca (lupa, tecla B ou /):** escreva o que quer fazer com as suas palavras, como "atacar", "ouro", "paz" ou "construir", e a busca mostra os comandos que servem, com custo, explicação e motivo quando apagados. Sem acento e sem maiúscula também vale. Enter aciona o primeiro resultado. Tutorial, Regras e Salvar também são encontrados.
+- **Teclado:** M abre Militar, E abre Economia, setas andam pelos itens, Esc fecha e devolve o foco ao tema. Os itens apagados agora recebem foco e são lidos por leitor de tela junto com o motivo (antes eram pulados).
+- **Correção:** com muitos itens, as linhas do menu se espremiam e cortavam o texto no celular; agora o menu rola.
+- Tutorial com o passo da busca (34 passos); atalhos novos na janela de atalhos.
+
 ## v60 — 27/11/2026 · Barra de comandos: tudo a um toque, com explicação (UI-35)
 
 O painel tinha virado uma rolagem longa. Para declarar campanha era preciso estar na aba Império, na seção Ações, e rolar por baixo do conselheiro e do guia: numa tela de 1000 px de altura o botão ficava fora da vista. As janelas (tecnologias, governo, diplomacia) estavam numa fileira, as ações noutra, bem abaixo, sem dizer o que faziam a não ser passando o mouse.

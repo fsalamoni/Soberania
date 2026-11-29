@@ -29,14 +29,21 @@ function objOf(d, m, relics) {
 }
 const eraOf = sc => ERA[sc.tech];
 const airOf = sc => sc.air || eraOf(sc).air || null;
-function newGame(sc, player, diff, len) {
+const NVM = { trv: ['Travessias', 'Qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar, gastando 1 travessia (portos e navegação dão mais).'], esq: ['Esquadras', 'Seus navios ficam nos mares: navegam 1 mar por turno, combatem as esquadras inimigas, bloqueiam o litoral e cada navio leva 1 desembarque por turno a uma costa do seu mar.'] }; // v89
+function newGame(sc, player, diff, len, nv) {
   const m = MAPS[sc.map], ix = idxOf(m), N = m.terr.length;
   const need = n => { if (!(n in ix)) throw Error(sc.id + ': território desconhecido ' + n); return ix[n]; };
   const L = LEN[len] || LEN.c;
-  const g = { sc, m, ix, N, player, diff, lenK: LEN[len] ? len : 'c', len: L, rounds: L.r, era: eraOf(sc), air: airOf(sc), own: Array(N).fill('neu'), tr: Array(N).fill(sc.neu ?? 2), fort: Array(N).fill(0), bld: Array.from({ length: N }, () => []), q: Array.from({ length: N }, () => []), occ: Array(N).fill(0), dis: new Set(), rl: [], mv: [], arr: [], win: Array(N).fill(0), dug: Array(N).fill(0), acted: new Set(), F: { neu: NEU, reb: REB, off: OFF }, order: [], cur: 0, round: 1, phase: 'ref', truce: new Set(), cool: {}, log: [], trades: 0, seaUsed: new Set(), sel: null, tgt: null, over: false, fast: false, auto: false };
+  const g = { sc, m, ix, N, player, diff, lenK: LEN[len] ? len : 'c', len: L, rounds: L.r, era: eraOf(sc), air: airOf(sc), own: Array(N).fill('neu'), tr: Array(N).fill(sc.neu ?? 2), fort: Array(N).fill(0), bld: Array.from({ length: N }, () => []), q: Array.from({ length: N }, () => []), occ: Array(N).fill(0), dis: new Set(), rl: [], mv: [], arr: [], win: Array(N).fill(0), dug: Array(N).fill(0), acted: new Set(), F: { neu: NEU, reb: REB, off: OFF }, order: [], cur: 0, round: 1, phase: 'ref', truce: new Set(), cool: {}, log: [], trades: 0, seaUsed: new Set(), foc: {}, sel: null, tgt: null, over: false, fast: false, auto: false };
   g.A = Array.from({ length: N }, () => []);
   for (const [a, b] of m.adj) { g.A[a].push(b); g.A[b].push(a); }
   g.seaK = new Set(m.sea.map(([a, b]) => a * 1e4 + b).concat(m.sea.map(([a, b]) => b * 1e4 + a)));
+  // v88: mares (zonas marítimas com nome, maps/zonas.js); g.zc[i] = mares em que o território i tem costa
+  g.mz = m.zones || []; g.zc = Array.from({ length: N }, () => []); g.mz.forEach((z, k) => z.t.forEach(i => g.zc[i].push(k)));
+  // v89: nos dois modos navais, duas costas do mesmo mar ficam ligadas pelo mar. Essas ligações valem só para atacar e
+  // remanejar (g.AZ); fé, névoa, diplomacia e o resto seguem a vizinhança do mapa (g.A)
+  g.nvM = NVM[nv] ? nv : 'trv'; g.zUse = {}; g.AZ = g.A.map(a => [...a]);
+  for (const z of g.mz) for (const a of z.t) for (const b of z.t) if (a < b && !g.AZ[a].includes(b)) { g.AZ[a].push(b); g.AZ[b].push(a); g.seaK.add(a * 1e4 + b); g.seaK.add(b * 1e4 + a); }
   g.regT = m.regions.map((_, r) => m.terr.map((t, i) => t.r === r ? i : -1).filter(i => i >= 0));
   for (const [n, v] of Object.entries(sc.neuT || {})) g.tr[need(n)] = v;
   expand(m, sc.off || []).forEach(n => { const i = need(n); g.own[i] = 'off'; g.tr[i] = 0; });
@@ -49,6 +56,8 @@ function newGame(sc, player, diff, len) {
   g.lv = Array(N).fill(1); g.food = Array(N).fill(0);
   g.routes = []; g.emb = new Set(); // parte 6
   g.fai = Array(N).fill(null); g.faiths = {}; // parte 10
+  g.fld = Array(N).fill(0); // v100: rodadas que faltam para a água baixar num território alagado
+  g.shd = Array(N).fill(0); // v97: Sombra (FN-02), além dos territórios da própria facção da Sombra
   g.gvr = {}; g.gfc = {}; g.genA = {}; g.evq = []; // parte 11
   g.corp = []; g.cong = { on: false, res: [], pv: {} }; g.banMis = 0; g.polLim = 0; // parte 12
   g.pacts = []; g.ally = new Set(); g.mem = {}; g.cb = new Set(); g.truceT = {}; g.offers = []; g.dem = null; g.cs = {}; // parte 9
@@ -56,7 +65,7 @@ function newGame(sc, player, diff, len) {
     const F = { ...d, real: true, stab: d.st, cards: [], alive: true, entered: !d.late, capI: need(d.cap), passive: !!d.passive, reinf: 0, conq: false, ofs: false, airX: 0, planes: 0, navLeft: 0, nav: d.nav || 1, gold: 3, sci: 0, pre: 2, tech: [], pa: 0, camp: false, recOn: false, tradeOn: false, bldOn: false, res: null, ww: 0, hold: 0, recQ: {}, upk: 0, nB: 0, cq: 0 };
     F.obj = objOf(d, m, g.relics);
     // parte 7: começa sabendo as tecnologias das eras anteriores (sem doutrinas) e as básicas da Antiguidade
-    F.tech = TECH.filter(t => !t.doc && (t.e < (KNOW[sc.tech] ?? Math.min(3, elv)) || (t.e === 0 && !t.req.length))).map(t => t.k); F.tech0 = F.tech.length;
+    F.tech = TECH.filter(t => !t.doc && !t.mg && (t.e < (KNOW[sc.tech] ?? Math.min(3, elv)) || (t.e === 0 && !t.req.length))).map(t => t.k); F.tech0 = F.tech.length;
     F.civ = CIVIC.filter(c => c.e < Math.min(3, elv) || !c.cost).map(c => c.k); F.gov = Object.keys(GOV).filter(k => F.civ.includes(GOV[k].c)).pop(); F.pol = []; F.cu = 0; // parte 10
     if (F.obj.hold) F.obj.hold.forEach(need);
     expand(m, d.t).forEach(n => { const i = need(n); g.own[i] = d.id; g.tr[i] = d.tr || 3; });
@@ -91,20 +100,73 @@ const owned = f => { const o = []; for (let i = 0; i < G.N; i++) if (G.own[i] ==
 const allied = (a, b) => a === b || (!!Fa(a).team && Fa(a).team === Fa(b).team) || (!!G.ally && G.ally.has(tk(a, b)));
 const peace = (a, b) => allied(a, b) || G.truce.has(tk(a, b));
 const isSea = (i, j) => G.seaK.has(i * 1e4 + j);
+const maresOf = i => G.zc[i].map(k => G.mz[k].n); // v88
 const power = f => owned(f).reduce((s, i) => s + G.tr[i], 0);
 const hostile = (f, i) => { const o = G.own[i]; return o !== f && o !== 'off' && !peace(f, o); };
-const seaOk = (f, i, j) => !isSea(i, j) || G.seaUsed.has(tk(i, j)) || Fa(f).navLeft > 0;
-function useSea(f, i, j) { if (!isSea(i, j) || G.seaUsed.has(tk(i, j))) return; Fa(f).navLeft--; G.seaUsed.add(tk(i, j)); }
+// v89 (esquadras): navios de f no mar z; navios inimigos (sem paz com f); mares que servem à travessia de i para j
+const sqN = (f, z) => (Fa(f).sq || {})[z] || 0;
+const sqTot = f => Object.values(Fa(f).sq || {}).reduce((a, b) => a + b, 0);
+const sqFoe = (f, z) => G.order.reduce((s, o) => s + (o !== f && real(o) && Fa(o).alive && !peace(f, o) ? sqN(o, z) : 0), 0);
+const zLink = (i, j) => G.zc[i].filter(z => G.zc[j].includes(z) || G.zc[j].some(y => G.mz[z].a.includes(y)));
+const zFree = (f, z) => sqN(f, z) - (G.zUse[f + ':' + z] || 0);
+const zOpen = (f, i, j) => zLink(i, j).filter(z => zFree(f, z) > 0 && sqN(f, z) >= sqFoe(f, z));
+const esq = f => G.nvM === 'esq' && real(f);
+const seaOk = (f, i, j) => !isSea(i, j) || G.seaUsed.has(tk(i, j)) || (esq(f) ? zOpen(f, i, j).length > 0 : Fa(f).navLeft > 0);
+function useSea(f, i, j) { if (!isSea(i, j) || G.seaUsed.has(tk(i, j))) return; if (nb(j, 'cmn') && hostile(f, j) && G.tr[i] > 2) { G.tr[i]--; log(f, `Campo minado em ${tname(j)}: o desembarque de ${fname(f)} perde 1 tropa.`); } if (esq(f)) { const z = zOpen(f, i, j)[0]; if (z != null) G.zUse[f + ':' + z] = (G.zUse[f + ':' + z] || 0) + 1; } else Fa(f).navLeft--; G.seaUsed.add(tk(i, j)); }
+const seaNo = () => G.nvM === 'esq' ? 'Travessia por mar: nenhuma esquadra sua com navio livre num mar desta costa, ou a esquadra inimiga lá é maior.' : 'Travessia por mar: a frota não tem mais travessias neste turno. Portos e navegação dão mais.';
+// bloqueio: todo mar do litoral de i tem mais navios inimigos que do dono
+const blk = i => G.nvM === 'esq' && real(G.own[i]) && G.zc[i].length > 0 && G.zc[i].every(z => sqFoe(G.own[i], z) > sqN(G.own[i], z));
+// mar de onde saem os navios novos: o da capital, ou de um porto, ou de qualquer costa sua
+function sqHome(f) { const T = [Fa(f).capI, ...owned(f)].filter(i => i != null && G.own[i] === f && G.zc[i].length); if (!T.length) return null; const i = G.zc[Fa(f).capI] && G.own[Fa(f).capI] === f && G.zc[Fa(f).capI].length ? Fa(f).capI : T.find(i => nb(i, 'por')) ?? T[0]; return G.zc[i][0]; }
+// no começo do turno: a frota inicial nasce inteira; depois volta 1 navio por turno até o máximo (navOf)
+function sqTurn(f) {
+  const F = Fa(f); if (!esq(f)) return; F.sq = F.sq || {}; for (const z in F.sq) if (!F.sq[z]) delete F.sq[z];
+  const h = sqHome(f), mx = navOf(f), tot = sqTot(f); if (h == null) return;
+  if (!F.sqI) { F.sqI = 1; if (mx > tot) F.sq[h] = (F.sq[h] || 0) + mx - tot; } else if (tot < mx) F.sq[h] = (F.sq[h] || 0) + 1;
+}
+// batalha naval: quem chega rola até 3 dados, quem está rola até 2 e vence o empate, até um lado afundar
+function seaBattle(f, o, z) {
+  let a = sqN(f, z), d = sqN(o, z); const a0 = a, d0 = d, bnv = G.mz[z].t.some(i => G.own[i] === o && nb(i, 'bnv'));
+  while (a > 0 && d > 0) { const ra = Array.from({ length: Math.min(3, a) }, d6).sort((x, y) => y - x), rd = Array.from({ length: Math.min(2, d) }, d6).sort((x, y) => y - x); if (bnv) rd[0]++; for (let k = 0; k < Math.min(ra.length, rd.length); k++) if (ra[k] > rd[k]) d--; else a--; }
+  if (a) Fa(f).sq[z] = a; else delete Fa(f).sq[z]; if (d) Fa(o).sq[z] = d; else delete Fa(o).sq[z];
+  G.navB = (G.navB || 0) + 1; const t = `Batalha naval em ${G.mz[z].n}: ${fname(f)} perde ${a0 - a} navio(s), ${fname(o)} perde ${d0 - d}.`; log(f, t); return t;
+}
+// navegar: a esquadra inteira de a vai para o mar vizinho b, uma vez por turno; inimigos em b combatem
+function sqMove(f, a, b) {
+  const F = Fa(f), n = sqN(f, a); F.sqMv = F.sqMv || {};
+  if (!n || F.sqMv[a] === G.round) return 'Nenhuma esquadra pronta para navegar neste mar.';
+  if (!G.mz[a].a.includes(b)) return 'Os navios só navegam para um mar vizinho.';
+  delete F.sq[a]; F.sq[b] = (F.sq[b] || 0) + n; F.sqMv[b] = G.round;
+  const out = [`${n} navio(s) de ${fname(f)} navegam para ${G.mz[b].n}.`];
+  for (const o of G.order.filter(o => o !== f && real(o) && Fa(o).alive && !peace(f, o) && sqN(o, b)).sort((x, y) => sqN(y, b) - sqN(x, b))) if (sqN(f, b)) out.push(seaBattle(f, o, b));
+  return out.join(' ');
+}
+// passo do caminho entre dois mares (busca em largura)
+function zStep(a, b) { if (a === b) return null; const prev = new Map([[a, -1]]), q = [a]; for (let h = 0; h < q.length; h++) for (const y of G.mz[q[h]].a) if (!prev.has(y)) { prev.set(y, q[h]); if (y === b) { let s = y; while (prev.get(s) !== a) s = prev.get(s); return s; } q.push(y); } return null; }
+// IA: junta a frota no mar onde mais costas inimigas encontram as suas; sem guerra, fica no mar de casa
+function aiFleet(f) {
+  const F = Fa(f); if (!esq(f) || !F.sq) return;
+  const own = new Set(owned(f).flatMap(i => G.zc[i])); let tgt = null, sv = 0;
+  for (const z of own) { const e = G.mz[z].t.filter(i => G.own[i] !== f && real(G.own[i]) && !peace(f, G.own[i])).length; if (e > sv) { sv = e; tgt = z; } }
+  if (tgt == null) tgt = sqHome(f); if (tgt == null) return;
+  for (const z of Object.keys(F.sq).map(Number)) {
+    if ((F.sqMv || {})[z] === G.round || !sqN(f, z)) continue;
+    // esquadra inimiga menor num mar vizinho: ataca
+    const prey = G.mz[z].a.filter(y => sqFoe(f, y) && sqN(f, z) > 1.3 * sqFoe(f, y)).sort((a, b) => sqFoe(f, b) - sqFoe(f, a))[0];
+    if (prey != null) { sqMove(f, z, prey); continue; }
+    if (z === tgt) continue; const nx = zStep(z, tgt); if (nx == null || (sqFoe(f, nx) && sqFoe(f, nx) >= sqN(f, z) + sqN(f, nx))) continue; sqMove(f, z, nx); }
+}
 // probe: a IA avalia ataques antes de declarar campanha
 // freio de ritmo: cada facção conquista no máximo cqMax territórios por turno (+1 com a doutrina militar)
 const cqMax = f => Infinity; // v24: ataques ilimitados enquanto houver tropas (escolha do Flavio)
 const openR = () => Math.min(8, Math.ceil(G.rounds / 15)); // D-18
-const canAtk = (f, i, j, probe) => (probe || Fa(f).camp) && (!real(f) || Fa(f).cq < cqMax(f)) && G.own[i] === f && G.tr[i] > 1 && G.A[i].includes(j) && hostile(f, j) && seaOk(f, i, j) && !(G.round <= openR() && real(G.own[j]) && Fa(G.own[j]).capI === j); // D-18: capitais protegidas na abertura
+const warOn = f => { const F = Fa(f); if (!F.camp) { F.camp = true; F.nC = (F.nC || 0) + 1; log(f, `${fname(f)} parte para o ataque.`); } }; // D-19: campanha automática no primeiro ataque do turno
+const canAtk = (f, i, j, probe) => (probe || Fa(f).camp || f === G.player) && (!real(f) || Fa(f).cq < cqMax(f)) && G.own[i] === f && G.tr[i] > 1 && G.AZ[i].includes(j) && hostile(f, j) && seaOk(f, i, j) && !(G.round <= openR() && real(G.own[j]) && Fa(G.own[j]).capI === j); // D-18: capitais protegidas na abertura
 // conjunto refeito quando a lista de tecnologias muda (push ou troca); a lista fica longa nos cenários modernos
 const has = (f, k) => { const F = Fa(f), t = F && F.tech; if (!t) return false; if (F.tS !== t || F.tN !== t.length) { F.tS = t; F.tN = t.length; F.tSet = new Set(t); } return F.tSet.has(k); };
 // nb: construção ativa (desativada por falta de ouro não conta); built: existe no território
 const built = (i, k) => G.bld[i].includes(k);
-const nb = (i, k) => built(i, k) && (!G.dis.size || !G.dis.has(i + ':' + k));
+const nb = (i, k) => built(i, k) && (!G.dis.size || !G.dis.has(i + ':' + k)) && !(G.spf && G.spf[i] && spOff(i, k));
 const countB = (f, k) => owned(f).filter(i => nb(i, k)).length;
 const coastal = i => G.A[i].some(j => isSea(i, j));
 // zonas de recurso são economia, não legado
@@ -132,19 +194,24 @@ function reinfOf(f) {
   const rf = sumB(f, 'rf'); if (rf) { r += rf; parts.push(['haras, academias e polvorinhos', rf]); }
   const q = countB(f, 'qua'); if (q) { r += q; parts.push([sName('qua'), q]); }
   if (has(f, 'log')) { r += 2; parts.push([tName('log'), 2]); }
+  if (has(f, 'mrc')) { r += 2; parts.push([tName('mrc'), 2]); } // v96
+  if (G.sc.shadow && f === G.sc.shadow.f) { const k = Math.floor(G.own.filter((o, i) => o !== f && G.shd[i] && o !== 'off').length / 4); if (k) { r += k; parts.push(['Sombra sobre terras alheias', k]); } } // v97: a Sombra alimenta a Hoste
   G.regT.forEach((ts, k) => { if (ts.length && ts.every(i => G.own[i] === f)) { const b = Math.max(1, Math.round(ts.length * .5)); r += b; parts.push([G.m.regions[k], b]); } });
   const c = capsHeld(f); if (c) { r += c; parts.push(['capitais', c]); }
   if (F.ab === 'recrutador') { r += 2; parts.push(['Recrutador', 2]); }
   const lr = ldv(f, 'RF'); if (lr) { r += lr; parts.push([F.L, lr]); } // v40: LD-RF
   if (gov(f) === 'tri') { r += 1; parts.push([GOV.tri.n, 1]); }
+  if (gov(f) === 'jun') { r += 2; parts.push([GOV.jun.n, 2]); } // G-107
+  if (F.pan === 'grr') { r += 1; parts.push([PANT.grr.n, 1]); } // G-99
   if (gov(f) === 'rme') { const m = -Math.floor(r / 4); r += m; parts.push([GOV.rme.n, m]); }
+  if (pol(f, 'mob')) { const m = Math.ceil(r / 2); r += m; parts.push([POL.mob.n, m]); } // G-117
   const cm = csBonus(f, 'mil'); if (cm) { r += cm; parts.push(['cidades-estado militares', cm]); } // DP-30
   if (f !== G.player && !G.auto) { const b = G.diff === 2 ? 2 : G.diff === 0 ? -1 : 0; if (b) { r = Math.max(2, r + b); parts.push(['dificuldade', b]); } }
   if (F.stab < 15) { r = Math.ceil(r / 2); parts.push(['instabilidade: metade', 0]); }
   return { r, parts };
 }
-const planesOf = f => (G.air ? (G.air.per ?? 1) * capsHeld(f) + countB(f, 'aer') + countB(f, 'bae') + (armyOf(f).includes('pta') ? 1 : 0) : 0) + Fa(f).airX; // C-107, A-28
-const navOf = f => { const F = Fa(f); return F.nav + (F.ab === 'almirante' ? 1 : 0) + countB(f, 'por') + (has(f, 'nav') ? 1 : 0) + (real(f) && has(f, 'oce') ? 1 : 0) + (real(f) && has(f, 'vap') ? 1 : 0) + sumB(f, 'nav') + ldv(f, 'NV'); }; // K-60
+const planesOf = f => (G.air ? (G.air.per ?? 1) * capsHeld(f) + countB(f, 'aer') + countB(f, 'bae') + countB(f, 'hng') + (armyOf(f).includes('pta') ? 1 : 0) : 0) + Fa(f).airX; // C-107, A-28
+const navOf = f => { const F = Fa(f); return F.nav + (F.ab === 'almirante' ? 1 : 0) + countB(f, 'por') + (has(f, 'nav') ? 1 : 0) + (real(f) && has(f, 'oce') ? 1 : 0) + (real(f) && has(f, 'vap') ? 1 : 0) + sumB(f, 'nav') + ldv(f, 'NV') + (pol(f, 'cor') ? 1 : 0); }; // K-60
 function objDone(f) {
   const F = Fa(f), o = F.obj;
   if (G.own[F.capI] !== f) return false;
@@ -192,16 +259,16 @@ function zoneOk(k, i) {
 const known = (i, d) => !REVEAL[d] || !real(G.own[i]) || has(G.own[i], REVEAL[d]); // K-02, K-04, K-15
 const worked = i => G.dep[i].filter(d => known(i, d) && G.bld[i].some(k => STRUCT[k].z === DEP[d].z && nb(i, k)));
 // ---------- parte 5: rede de bens (L-01 a L-03, L-05, C-120 a C-122, C-126) ----------
-// rede = capital + territórios seus ligados por estrada (os dois lados com estrada) ou entre portos;
+// rede = capital + territórios seus ligados por estrada (os dois lados com estrada) ou entre portos e cais fluviais (C-141);
 // a trilha (C-120) liga também os vizinhos por terra de quem está na rede.
 const road = i => nb(i, 'tav') ? 5 : nb(i, 'frv') ? 3 : nb(i, 'pav') || nb(i, 'rdv') ? 2 : nb(i, 'est') ? 1 : 0;
 function netOf(f) {
   const F = Fa(f), core = new Set(); if (!real(f) || G.own[F.capI] !== f) return { core, linked: core };
   const q = [F.capI]; core.add(F.capI);
-  const ports = () => owned(f).filter(i => nb(i, 'por'));
+  const port = i => nb(i, 'por') || nb(i, 'cfl'), ports = () => owned(f).filter(port);
   for (let h = 0; h < q.length; h++) {
     const i = q[h], nx = G.A[i].filter(j => G.own[j] === f && !isSea(i, j) && road(j) && (road(i) || i === F.capI));
-    if (nb(i, 'por')) nx.push(...ports());
+    if (port(i)) nx.push(...ports());
     for (const j of nx) if (!core.has(j)) { core.add(j); q.push(j); }
   }
   const linked = new Set(core); core.forEach(i => G.A[i].forEach(j => { if (G.own[j] === f && !isSea(i, j)) linked.add(j); }));
@@ -222,6 +289,9 @@ function yieldOf(i, L) {
   A('gold', (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN); A('sci', (lv >= 3 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN);
   if (subOf(i)) { const n = 'Porte: ' + pName(i).toLowerCase(); A('prod', 1, n); A('gold', 1, n); if (lv >= 4) A('sci', 1, n); }
   if (real(f)) A('gold', -jobless(i), 'Desemprego');
+  if (G.shd[i] && G.sc.shadow && f !== G.sc.shadow.f) { A('food', -1, 'Sombra'); A('stab', -1, 'Sombra'); } // v97
+  if (G.sc.seasons) { const se = season(); if (se.k === 'inv') { A('food', G.sc.seasons.cold.includes(G.ter[i]) ? -2 : -1, 'Inverno'); if (nb(i, 'cel')) A('gold', 1, 'Celeiro no inverno'); } else if (se.k === 'ver') A('food', 1, 'Verão'); } // v100
+  if (G.fld && G.fld[i] > 0) A('food', -2, 'Alagado'); // v100
   for (const k of G.bld[i]) {
     const S = STRUCT[k], n = sName(k); if (!nb(i, k)) continue; if (S.sciLv) A('sci', lv, n + ' (pelo porte)'); if (real(f)) for (const t of TBY[k] || []) if (has(f, t.k)) A(t.by[1], t.by[2], n + ' · ' + tName(t.k)); /* v38: KN-01 a KN-20 */ if (!S.y) continue;
     if ((k === 'ztc' || k === 'zae') && real(f) && has(f, 'sat')) A('sci', 1, n + ' · ' + tName('sat')); // K-113
@@ -230,6 +300,9 @@ function yieldOf(i, L) {
     if (k === 'ofi' && real(f) && has(f, 'gui')) A('prod', 1, n + ' · ' + tName('gui')); // K-39
     if (k === 'ofi' && pol(f, 'pro')) A('prod', 1, n + ' · ' + POL.pro.n); // G-24
     if (k === 'aca' && pol(f, 'esc')) A('sci', 1, n + ' · ' + POL.esc.n); // G-26
+    if (['faz', 'agr', 'arz'].includes(k) && pol(f, 'agr')) A('food', 1, n + ' · ' + POL.agr.n);
+    if (['faz', 'agr', 'arz'].includes(k) && pol(f, 'col')) A('prod', 1, n + ' · ' + POL.col.n); // G-112
+    if (k === 'tem' && real(f)) { if (prin(i, 'tdv')) A('prod', 1, n + ' · ' + PRIN.tdv.n); if (prin(i, 'esg')) A('sci', 1, n + ' · ' + PRIN.esg.n); if (prin(i, 'prt')) A('food', 1, n + ' · ' + PRIN.prt.n); }
     if (k === 'tem' && gov(f) === 'teo') A('sci', 1, n + ' · ' + GOV.teo.n); // G-04
     if (k === 'uni' && real(f) && has(f, 'imp')) A('sci', 1, n + ' · ' + tName('imp')); // K-50
     if (k === 'agr' && G.riv[i]) A('food', 1, n + ' · rio');
@@ -238,9 +311,11 @@ function yieldOf(i, L) {
   for (const d of worked(i)) for (const [r, v] of Object.entries(DEP[d].y)) A(r, v, 'Jazida: ' + DEP[d].n);
   const pn = real(f) && Fa(f).pan, pt = pn && 'Crença: ' + PANT[pn].n;
   if (pn === 'col' && G.riv[i]) A('food', 1, pt); if (pn === 'frj' && G.bld[i].includes('min')) A('prod', 1, pt); if (pn === 'mar' && coastal(i)) A('gold', 1, pt); // G-50
+  if (pn === 'mtn' && 'mh'.includes(G.ter[i])) A('prod', 1, pt); if (pn === 'rio' && G.riv[i]) A('prod', 1, pt);
   A('prod', G.routes.filter(r => r.k === 'int' && r.b === i && rLive(r)).length, 'Rotas internas'); // T-01
   if (G.nat && G.nat.has(i)) { A('gold', 2, 'Maravilha natural'); A('pre', 1, 'Maravilha natural'); } // MC-07
   if (real(f)) for (const x of Fa(f).fx || []) { const w = '⚜ ' + Fa(f).L; if (x[0] === 'ED') A(x[2], x[3] * G.bld[i].filter(k => k === x[1] && nb(i, k)).length, w); else if (x[0] === 'TR' && x[1].includes(G.ter[i])) A(x[2], x[3], w); else if (x[0] === 'CP' && cap) A(x[1], x[2], w); } // v40: LD-ED, LD-TR, LD-CP
+  if (y.gold > 0 && blk(i)) A('gold', -Math.ceil(y.gold / 2), 'Bloqueio naval'); // v89
   if (occupied(i)) for (const r of Object.keys(y)) A(r, Math.floor(y[r] / 2) - y[r], 'Ocupação (metade)');
   return y;
 }
@@ -317,12 +392,12 @@ function income(f) {
     const v = yieldOf(i), c = 1 - corrupt(i, cd[i]), lo = tStab(i, cd[i]) < 30 ? .5 : 1; // S-20, S-13
     s.gold += v.gold * c * lo; s.sci += v.sci * c * lo; s.pre += v.pre; s.stab += v.stab; return s;
   }, { gold: 0, sci: 0, pre: 0, stab: 0 });
-  const gv = gov(f), gm = (gv === 'dem' ? 1.25 : 1) * (pol(f, 'amb') ? .9 : 1), sm = (gv === 'dem' ? 1.25 : 1) * (gv === 'teo' ? .9 : 1); // parte 10
-  y.gold = Math.round(y.gold * hm * gm * (Fa(f).finT >= G.round ? .5 : 1) * (hasW(f, 'rmd') ? 1.1 : 1) * (G.crise && G.crise.k === 'pet' && G.crise.u >= G.round && !goods(f).has('pet') && !goods(f).has('cmb') ? .85 : 1) * (G.polLim >= G.round && polOf(f) * G.order.filter(o => Fa(o).alive).length > worldPol() ? .9 : 1)) + (gv === 'rep' ? countB(f, 'mer') : 0) - (pol(f, 'pao') ? owned(f).filter(i => G.lv[i] >= 3).length : 0); y.sci = Math.round(y.sci * hm * sm * (hasW(f, 'rmd') ? 1.1 : 1) * (has(f, 'ia') ? 1.2 : 1) * (gv === 'ppu' ? .85 : 1)); // E-32, C-215, G-09
+  const gv = gov(f), gm = (gv === 'dem' ? 1.25 : gv === 'mcn' ? 1.15 : 1) * (pol(f, 'amb') ? .9 : 1) * (pol(f, 'our') ? 1.1 : 1) * (pol(f, 'ver') ? .95 : 1) * ({ soc: .9, jun: .9, sdm: 1.1 }[gv] || 1) * (pol(f, 'mob') ? .9 : 1), sm = (gv === 'dem' ? 1.25 : 1) * (gv === 'teo' ? .9 : 1) * (pol(f, 'inq') ? .9 : 1) * ({ soc: 1.1, sdm: 1.1, fun: .75, ddi: 1.2 }[gv] || 1) * (pol(f, 'lrl') ? .85 : 1); // parte 10; v85
+  y.gold = Math.round(y.gold * hm * gm * (Fa(f).finT >= G.round ? .5 : 1) * (hasW(f, 'rmd') ? 1.1 : 1) * (G.crise && G.crise.k === 'pet' && G.crise.u >= G.round && !goods(f).has('pet') && !goods(f).has('cmb') ? .85 : 1) * (G.polLim >= G.round && polOf(f) * G.order.filter(o => Fa(o).alive).length > worldPol() ? .9 : 1)) + (gv === 'rep' ? countB(f, 'mer') : 0) - (pol(f, 'pao') ? owned(f).filter(i => G.lv[i] >= 3).length : 0) - (pol(f, 'bes') ? Math.floor(owned(f).length / 3) : 0); y.sci = Math.round(y.sci * hm * sm * (hasW(f, 'rmd') ? 1.1 : 1) * (has(f, 'ia') ? 1.2 : 1) * (gv === 'ppu' ? .85 : 1)); // E-32, C-215, G-09
   return {
     gold: Math.max(1, y.gold + diff + routeGold(f) + ldv(f, 'RT') * myRoutes(f).filter(r => rLive(r) && r.f !== r.o).length + ldv(f, 'OU', 'reg') * Math.floor(T.length / 2)), // v40: LD-RT, LD-OU
     sci: Math.round((1 + y.sci + routeSci(f)) * (hasW(f, 'obi') ? 1.25 : 1) * (has(f, 'cie') ? 1.1 : 1) * (1 + ldv(f, 'SB', 'all') / 100)), stab: y.stab,
-    pre: y.pre + capsHeld(f) + countB(f, 'tem') + 2 * countB(f, 'mar') + (has(f, 'ret') ? 1 : 0) + (F.stab >= 70 ? 1 : 0) + (has(f, 'rad') ? countB(f, 'mid') : 0) - (gv === 'ppu' ? Math.floor(y.pre / 2) : 0) + ldv(f, 'PR', 'turn'),
+    pre: y.pre + capsHeld(f) + countB(f, 'tem') + 2 * countB(f, 'mar') + (has(f, 'ret') ? 1 : 0) + (F.stab >= 70 ? 1 : 0) + (has(f, 'rad') ? countB(f, 'mid') : 0) - (gv === 'ppu' ? Math.floor(y.pre / 2) : 0) + ldv(f, 'PR', 'turn') + (gv === 'fun' ? countB(f, 'tem') : 0) + (pol(f, 'lrl') ? Math.floor(countB(f, 'tem') / 2) : 0),
   };
 }
 // ---------- parte 8: população e sociedade (S-10 a S-14, S-20 a S-22, S-24, S-26) ----------
@@ -333,18 +408,19 @@ function capDist(f) {
   for (let h = 0; h < q.length; h++) for (const j of G.A[q[h]]) if (d[j] > d[q[h]] + 1) { d[j] = d[q[h]] + 1; q.push(j); }
   return d;
 }
-const corrupt = (i, d) => Math.min(.4, .05 * d * (gov(G.own[i]) === 'feu' ? 1.5 : 1)) * (nb(i, 'tri') || road(i) ? .5 : 1); // S-20
+const corrupt = (i, d) => Math.min(.4, .05 * d * (gov(G.own[i]) === 'feu' ? 1.5 : gov(G.own[i]) === 'imp' ? .5 : 1)) * (pol(G.own[i], 'cen') ? .75 : 1) * (govrAt(i) === 'mag' ? (govrLv(i) > 1 ? 0 : .5) : 1) * (nb(i, 'tri') || road(i) ? .5 : 1); // S-20
 // S-11: felicidade do império. Luxos, templos, arenas e festas sobem; cidades, cansaço de guerra e impostos descem
 function hap(f) {
   const F = Fa(f); if (!F.real) return 0;
   return 2 * luxOf(f) + countB(f, 'tem') + countB(f, 'anf') + countB(f, 'tea') + 2 * countB(f, 'col') + (F.festT >= G.round ? 4 : 0) + (has(f, 'mis') ? 1 : 0)
-    - owned(f).filter(i => G.lv[i] >= 3).length - Math.floor(F.ww * (1 - ldv(f, 'ES', 'ww') / 100) / (pol(f, 'ppg') ? 8 : 4)) - (F.taxT >= G.round ? 3 : 0) - (gov(f) === 'abs' ? 2 : 0) - (pol(f, 'csc') ? 1 : 0) + (pol(f, 'pao') ? 2 : 0) - (F.refT >= G.round ? 2 : 0)
-    + sumB(f, 'hp') + 2 * monoOf(f).length + (F.gamesT >= G.round ? 3 : 0) - (gov(f) === 'tcn' && !goods(f).has('bcs') ? 3 : 0) + classHap(f); // parte 12, S-23
+    - owned(f).filter(i => G.lv[i] >= 3).length - Math.floor(F.ww * (1 - ldv(f, 'ES', 'ww') / 100) / (pol(f, 'ppg') ? 8 : 4)) - (F.taxT >= G.round ? 3 : 0) - (gov(f) === 'abs' ? 2 : 0) - (pol(f, 'csc') ? 1 : 0) + (pol(f, 'pao') ? 2 : 0) - (pol(f, 'our') ? 1 : 0) + (pol(f, 'tol') ? 1 : 0) - (F.refT >= G.round ? 2 : 0)
+    + sumB(f, 'hp') + 2 * monoOf(f).length + (F.gamesT >= G.round ? 3 : 0) - (gov(f) === 'tcn' && !goods(f).has('bcs') ? 3 : 0) + classHap(f)
+    + ({ soc: 2, sdm: 1, ddi: 3 }[gov(f)] || 0) + (pol(f, 'bes') ? 3 : 0) - (pol(f, 'col') ? 1 : 0) - (pol(f, 'mob') ? 2 : 0) + (pol(f, 'lrl') ? 1 : 0); // v85 // parte 12, S-23
 }
 // S-12: saúde do território. Abaixo de 0, chance de epidemia
 const health = i => 2 + (G.riv[i] ? 1 : 0) + (coastal(i) ? 1 : 0) + 2 * ['aqu', 'san', 'hos'].filter(k => nb(i, k)).length - G.lv[i] - (G.bld[i].includes('min') ? 1 : 0) + (pol(G.own[i], 'amb') ? 1 : 0) + (prin(i, 'hos') ? 2 : 0) + hX(i);
 // S-13: estabilidade local = do império, menos cultura estrangeira e distância; mais tribunal e guarnição
-const tStab = (i, d) => { const f = G.own[i], F = Fa(f); return F.real ? F.stab - (G.cul[i] !== f ? 15 : 0) - 3 * Math.max(0, d - 3) + (nb(i, 'tri') ? 15 : 0) + (G.tr[i] >= 3 ? 5 : 0) + (prin(i, 'dev') ? 5 : 0) + (govrAt(i) === 'pre' ? 15 : 0) + (nb(i, 'plc') ? 5 : 0) + (F.age === 'ouro' || F.age === 'heroica' ? 5 : 0) : 50; };
+const tStab = (i, d) => { const f = G.own[i], F = Fa(f); return F.real ? F.stab - (G.cul[i] !== f ? (pol(f, 'tol') ? 5 : 15) : 0) - 3 * Math.max(0, d - 3) + (nb(i, 'tri') ? 15 : 0) + (G.tr[i] >= 3 ? 5 : 0) + (prin(i, 'dev') ? 5 : 0) + (govrAt(i) === 'pre' ? (govrLv(i) > 1 ? 20 : 15) : 0) + (nb(i, 'plc') ? 5 : 0) + (F.age === 'ouro' || F.age === 'heroica' ? 5 : 0) : 50; };
 function society(f) {
   const F = Fa(f), d = capDist(f), h = hap(f);
   if (h < -10) F.stab = Math.max(0, F.stab - 3); // S-11
@@ -387,7 +463,7 @@ function govAct(f, a, x, y) {
   if (a === 'civ') {
     const c = CK[x]; if (!c || !civOk(f, c)) return 'Cívica indisponível.';
     if (F.cu < civCost(c)) return 'Cultura insuficiente.';
-    F.cu -= civCost(c); F.civ.push(x); F.pfree = G.round; log(f, `${fname(f)} adota ${c.n}.`); return '';
+    F.cu -= civCost(c); F.civ.push(x); F.pfree = G.round; log(f, `${fname(f)} adota ${c.n}.`); gainCard(f); return '';
   }
   if (a === 'gov') {
     const g = GOV[x]; if (!g || !civ(f, g.c) || gov(f) === x) return 'Governo indisponível.';
@@ -420,19 +496,37 @@ function govTurn(f) {
   F.cu += cultureInc(f); F.cuT = (F.cuT || 0) + cultureInc(f); // V-04
   if (gov(f) === 'mon') F.stab = Math.min(100, F.stab + 2);
   if (gov(f) === 'tri') F.gold = Math.max(0, F.gold - 1);
+  if (gov(f) === 'mcn') F.stab = Math.min(100, F.stab + 2);
+  if (gov(f) === 'oli' || gov(f) === 'jun') F.stab = Math.max(0, F.stab - 1);
+  if (gov(f) === 'fun') F.stab = Math.min(100, F.stab + 2);
+  if (pol(f, 'cul')) F.stab = Math.min(100, F.stab + 2);
+  if (gov(f) === 'imp') F.gold = Math.max(0, F.gold - Math.floor(owned(f).length / 5));
+  if (pol(f, 'obr')) F.gold = Math.max(0, F.gold - 2);
+  if (pol(f, 'inq')) F.stab = Math.min(100, F.stab + 1);
+  if (pol(f, 'agr')) F.pre = Math.max(0, F.pre - 1);
+  if (F.pan === 'cmr') F.gold += myRoutes(f).filter(r => rLive(r)).length;
   if (F.pan === 'lar') F.stab = Math.min(100, F.stab + Math.floor(owned(f).length / 4));
-  if (gov(f) === 'dem' && G.round % 20 === 0 && hap(f) < 0 && F.pol.length) { F.pol = []; log(f, `${fname(f)} perde a eleição: as políticas caem.`); } // G-08
+  if ((gov(f) === 'dem' && G.round % 20 === 0 || gov(f) === 'ddi' && G.round % 10 === 0) && hap(f) < 0 && F.pol.length) { F.pol = []; log(f, `${fname(f)} perde ${gov(f) === 'ddi' ? 'o plebiscito' : 'a eleição'}: as políticas caem.`); } // G-08, G-111
   if (pol(f, 'per')) F.pre += countB(f, 'tem');
-  F.gold += 2 * owned(f).filter(i => govrAt(i) === 'tes').length; // F-03
+  agTurn(f); // v86
+  if (G.spf) for (const i of owned(f)) if (G.spf[i] && G.spf[i].env >= G.round && G.tr[i] > 1) G.tr[i]--; // v87: suprimentos envenenados
+  for (const i of owned(f)) { const g = govrAt(i), v = govrLv(i) > 1 ? 3 : 2; if (g === 'tes') F.gold += v; else if (g === 'eru' && !anar(f)) F.sci += v; else if (g === 'cmd' && govrLv(i) > 1 && G.round % 4 === 0) G.tr[i]++; } // F-03, F-06
   const fl = G.faiths[f];
   if (fl) { // G-53: difusão pela vizinhança e pelas rotas
     const fol = G.fai.filter(x => x === f).length;
     if (fl.a === 'diz') F.gold += Math.floor(fol / 3);
     if (fl.a === 'se') F.pre += 2;
+    if (fl.a === 'esm') F.stab = Math.min(100, F.stab + Math.min(3, Math.floor(fol / 4)));
+    if (fl.a === 'scr') F.sci += Math.floor(fol / 3);
+    if (fl.a === 'rlq') F.cu += Math.floor(fol / 3);
+    const shut = j => pol(G.own[j], 'inq') && G.fai[j] != null; // Inquisição: a fé de quem a usa não é trocada
     const ch = .08 * (fl.a === 'mis' ? 2 : 1);
-    G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
-    for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && rnd() < ch) G.fai[r.b] = f;
+    G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && !shut(j) && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
+    for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
+  if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
+  if (G.sc.heirs || G.sc.wed) houseTurn(f); // v99 (FN-03)
+  if (G.sc.seasons) seasonTurn(f); // v100 (FN-03)
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
   const ci = cultureInc(f);
   for (const i of owned(f)) for (const j of G.A[i]) {
@@ -442,19 +536,20 @@ function govTurn(f) {
     return;
   }
 }
-const POL_AI = { mil: ['csc', 'dis', 'pol'], eco: ['liv', 'est', 'pro'], civ: ['esc', 'pao', 'mec', 'ppg', 'amb'], rel: ['per'] };
+const POL_AI = { mil: ['csc', 'dis', 'pol', 'smp', 'cor', 'sin', 'mob'], eco: ['liv', 'est', 'pro', 'our', 'obr', 'ver', 'tar', 'col'], civ: ['esc', 'pao', 'mec', 'ppg', 'amb', 'cen', 'agr', 'bes', 'cul'], rel: ['per', 'tol', 'inq', 'lrl'] };
 function aiGov(f) {
   const F = Fa(f);
   const wantFe = F.pan && !G.faiths[f] && countB(f, 'tem') && countB(f, 'mos'); // junta cultura para fundar a fé
   const c = !wantFe && CIVIC.filter(c => civOk(f, c) && F.cu >= civCost(c)).sort((a, b) => a.cost - b.cost)[0]; if (c) govAct(f, 'civ', c.k);
-  const best = Object.keys(GOV).filter(k => civ(f, GOV[k].c) && !(k === 'dem' && hap(f) < 0)).pop();
-  if (best && best !== gov(f) && !anar(f) && F.pa > 1 && Object.keys(GOV).indexOf(best) > Object.keys(GOV).indexOf(gov(f)) + 1) govAct(f, 'gov', best);
+  const ok = GOV_RANK.filter(k => civ(f, GOV[k].c) && !((k === 'dem' || k === 'ddi') && hap(f) < 0)), id = F.ide || (F.ide = 'lvn'[Math.floor(rnd() * 3)]);
+  const best = (ok.some(k => BLOC[k] === id) ? ok.filter(k => !BLOC[k] || BLOC[k] === id) : ok).pop(); // v85: bloco preferido
+  if (best && best !== gov(f) && !anar(f) && F.pa > 1 && GOV_RANK.indexOf(best) > GOV_RANK.indexOf(gov(f)) + 1) govAct(f, 'gov', best);
   if (F.pfree === G.round || !F.pol.length) for (const t in slots(f)) for (const k of POL_AI[t]) if (!pol(f, k) && civ(f, POL[k].c) && freeSlot(f, t) > 0) { if (F.pfree !== G.round) F.pfree = G.round; govAct(f, 'pol', k); }
-  if (!F.pan && has(f, 'mis') && F.cu >= 10) govAct(f, 'pan', owned(f).some(i => G.riv[i]) ? 'col' : 'lar');
-  if (F.pan && !G.faiths[f] && F.cu >= 30) govAct(f, 'fe', 'diz', 'dev');
+  if (!F.pan && has(f, 'mis') && F.cu >= 10) { const T = owned(f), n = g => T.filter(g).length; govAct(f, 'pan', n(i => G.riv[i]) * 2 >= T.length ? 'col' : n(i => 'mh'.includes(G.ter[i])) * 3 >= T.length ? 'mtn' : n(coastal) * 2 >= T.length ? 'mar' : ['lar', 'grr', 'cmr', 'frj', 'rio'][Math.floor(rnd() * 5)]); }
+  if (F.pan && !G.faiths[f] && F.cu >= 30) { const pk = t => { const L = Object.keys(PRIN).filter(k => PRIN[k].t === t); return L[Math.floor(rnd() * L.length)]; }; govAct(f, 'fe', pk('f'), pk('s')); }
 }
 // v51 (UI-21): governo, políticas, cívicas e crenças em quatro abas. Cada opção diz o que faz, o que pede e por que está bloqueada
-let gsub = 'gov';
+let gsub = 'gov', feA = '', feB = '';
 function govModal() {
   const me = G.player, F = Fa(me), my = G.turnF === me, ci = cultureInc(me);
   const tabs = [['gov', '🏛 Governo'], ['pol', '📜 Políticas'], ['civ', '🎭 Cívicas'], ['fe', '🙏 Crenças']];
@@ -464,9 +559,11 @@ function govModal() {
   const sec = (t, rows, empty) => `<h3>${t}</h3><div class="techs">${rows.join('') || `<p class="hint">${empty}</p>`}</div>`;
   let body = '';
   if (gsub === 'gov') {
+    const num = () => { const a = income(me); return [a.gold, a.sci, cultureInc(me), hap(me)]; }, now = num();
+    const cmp = k => { const g0 = F.gov; F.gov = k; const b = num(); F.gov = g0; return ['💰', '🔬', '🎭', '🙂'].map((ic, n) => b[n] - now[n] ? ic + ' ' + (b[n] > now[n] ? '+' : '') + (b[n] - now[n]) : '').filter(Boolean).join(' · '); };
     const cur = GOV[gov(me)], row = ([k, g]) => { const ok = civ(me, g.c), dis = !my ? 'Espere o seu turno.' : !ok ? `Exige a cívica ${CK[g.c].n}.` : F.pa < 1 ? 'Sem ações neste turno.' : '';
       const d = Object.keys({ ...cur.s, ...g.s }).map(t => [(g.s[t] || 0) - (cur.s[t] || 0), SLOTN[t]]).filter(x => x[0]).map(([n, t]) => (n > 0 ? '+' : '') + n + ' vaga ' + t).join(', ');
-      return `<div class="tech ${ok ? '' : 'lock'}"><div><b>${esc(g.n)}</b> <span class="hint">vagas: ${slotTxt(g.s)}</span><p>${esc(g.fx)}</p><p class="hint">Em relação ao atual: ${d || 'mesmas vagas'}.${ok ? '' : ` 🔒 Exige a cívica ${esc(CK[g.c].n)} (${civCost(CK[g.c])} 🎭).`}</p></div><button class="mini ${dis ? '' : 'pri'}" data-a="gv" data-o="gov" data-k="${k}" title="${esc(dis || 'Trocar de governo traz 2 turnos de anarquia, sem saber nem cultura.')}" ${dis ? 'disabled' : ''}>Adotar</button></div>`; };
+      return `<div class="tech ${ok ? '' : 'lock'}"><div><b>${esc(g.n)}</b> <span class="hint">vagas: ${slotTxt(g.s)}</span><p>${esc(g.fx)}</p><p class="hint">Em relação ao atual: ${d || 'mesmas vagas'}.${ok && cmp(k) ? ` Com o seu império de hoje, por turno: <b>${cmp(k)}</b>.` : ''}${ok ? '' : ` 🔒 Exige a cívica ${esc(CK[g.c].n)} (${civCost(CK[g.c])} 🎭).`}</p></div><button class="mini ${dis ? '' : 'pri'}" data-a="gv" data-o="gov" data-k="${k}" title="${esc(dis || 'Trocar de governo traz 2 turnos de anarquia, sem saber nem cultura.')}" ${dis ? 'disabled' : ''}>Adotar</button></div>`; };
     const all = Object.entries(GOV).filter(([k]) => k !== gov(me));
     body = `<div class="fic"><div class="fh2"><b>Governo atual: ${esc(cur.n)}</b><span class="hint">vagas de política: ${slotTxt(cur.s)}</span></div><p>${esc(cur.fx)}</p></div>
       <p class="hint">O governo define quantas políticas de cada tipo você pode usar e dá um bônus fixo. Trocar traz 2 turnos de anarquia (sem saber nem cultura), e as políticas que não couberem nas novas vagas saem.</p>` + sec('Você pode adotar', all.filter(([, g]) => civ(me, g.c)).map(row), 'Nenhum outro governo liberado ainda. Adote cívicas para liberar.') + sec('Ainda bloqueados', all.filter(([, g]) => !civ(me, g.c)).map(row), 'Todos os governos estão liberados.');
@@ -476,7 +573,7 @@ function govModal() {
       const L = Object.entries(POL).filter(([, p]) => p.t === t), tot = slots(me)[t] || 0, fr = freeSlot(me, t);
       const rows = L.map(([k, p]) => { const on = pol(me, k), ok = civ(me, p.c), dis = !my ? 'Espere o seu turno.' : on ? '' : !ok ? `Exige a cívica ${CK[p.c].n}.` : fr < 1 ? `Sem vaga ${SLOTN[t]} livre: retire outra ou troque de governo.` : !free && F.pa < 1 ? 'Sem ações neste turno.' : '';
         return `<div class="tech ${on ? 'own' : ok ? '' : 'lock'}"><div><b>${esc(p.n)}</b><p>${esc(p.fx)}</p>${ok ? '' : `<p class="hint">🔒 Exige a cívica ${esc(CK[p.c].n)}.</p>`}</div><button class="mini ${on || dis ? '' : 'pri'}" data-a="gv" data-o="pol" data-k="${k}" title="${esc(dis)}" ${dis ? 'disabled' : ''}>${on ? 'Retirar' : 'Usar'}</button></div>`; });
-      return `<h3>Vagas ${SLOTN[t]}s <span class="hint">${tot - fr} de ${tot} em uso</span></h3><div class="techs">${rows.join('')}</div>`;
+      return `<h3>Vagas ${{ mil: 'militares', eco: 'econômicas', civ: 'civis', rel: 'religiosas' }[t]} <span class="hint">${tot - fr} de ${tot} em uso</span></h3><div class="techs">${rows.join('')}</div>`;
     }).join('');
   } else if (gsub === 'civ') {
     const row = c => { const own = civ(me, c.k), ok = civOk(me, c), cost = civCost(c), lib = [...Object.values(GOV).filter(g => g.c === c.k).map(g => 'governo ' + g.n), ...Object.values(POL).filter(p => p.c === c.k).map(p => 'política ' + p.n)], nx = CIVIC.filter(x => x.req.includes(c.k)).map(x => x.n);
@@ -490,8 +587,8 @@ function govModal() {
     const pr = t => Object.entries(PRIN).filter(([, p]) => p.t === t);
     const fs = fe ? `<div class="fic"><div class="fh2"><b>Sua fé: ${esc(fe.n)}</b><span class="hint">${G.fai.filter(x => x === me).length} territórios seguem</span></div><p>${esc(PRIN[fe.a].n)}: ${esc(PRIN[fe.a].fx)}</p><p>${esc(PRIN[fe.b].n)}: ${esc(PRIN[fe.b].fx)}</p></div>`
       : F.pan ? `<h3>Fundar uma fé</h3><p class="hint">Exige ${esc(sName('tem'))} ${countB(me, 'tem') ? '✓' : '✗'}, ${esc(sName('mos'))} ${countB(me, 'mos') ? '✓' : '✗'} e 30 🎭 (${F.cu >= 30 ? '✓' : eta(30)}). Escolha um princípio de fundador (vale para você) e um de seguidor (vale em todo território que seguir a fé).</p>
-        <p class="hint"><b>Fundador:</b> ${pr('f').map(([, p]) => `${esc(p.n)} (${esc(p.fx)})`).join(' · ')}</p><p class="hint"><b>Seguidor:</b> ${pr('s').map(([, p]) => `${esc(p.n)} (${esc(p.fx)})`).join(' · ')}</p>
-        <div class="row">${pr('f').map(([a, p]) => pr('s').map(([b, q]) => `<button class="mini" data-a="gv" data-o="fe" data-k="${a}" data-y="${b}" title="${esc(p.fx + ' ' + q.fx)}" ${canF ? '' : 'disabled'}>${esc(p.n)} + ${esc(q.n)}</button>`).join('')).join('')}</div>` : '';
+        ${[['f', 'Princípio de fundador (vale para você)', feA, 'a'], ['s', 'Princípio de seguidor (vale em todo território que seguir a fé)', feB, 'b']].map(([t, h, sel, w]) => `<h3>${h}</h3><div class="techs">${pr(t).map(([k, p]) => `<div class="tech ${sel === k ? 'own' : ''}"><div><b>${esc(p.n)}</b><p>${esc(p.fx)}</p></div><button class="mini ${sel === k ? '' : 'pri'}" data-a="fesel" data-t="${w}" data-k="${k}" aria-pressed="${sel === k}">${sel === k ? '✓ Escolhido' : 'Escolher'}</button></div>`).join('')}</div>`).join('')}
+        <div class="row end"><button class="mini pri" data-a="gv" data-o="fe" data-k="${feA}" data-y="${feB}" title="${canF ? feA && feB ? '' : 'Escolha um princípio de cada tipo.' : 'Falta templo, mosteiro ou cultura.'}" ${canF && feA && feB ? '' : 'disabled'}>Fundar a fé</button></div>` : '';
     const others = Object.entries(G.faiths).filter(([f]) => f !== me).map(([f, v]) => `${esc(v.n)} (${esc(fname(f))}, ${G.fai.filter(x => x === f).length} terr.)`).join(' · ');
     body = pan + fs + (others ? `<p class="hint">Outras fés no mundo: ${others}</p>` : '');
   }
@@ -511,14 +608,22 @@ function succession(f) {
   }
 }
 // F-03: governadores. 1 + 1 a cada 4 cívicas; ficam num território
-const GOVR = { int: ['Intendente', 'obras 25% mais rápidas'], pre: ['Prefeito', '+15 de estabilidade local'], tes: ['Tesoureiro', '+2 ouro por turno'] };
+// v81 (F-06, F-07): seis governadores; depois de GOVR_XP turnos no mesmo posto viram veteranos (3º texto). Trocar o tipo recomeça a contagem.
+const GOVR = {
+  int: ['Intendente', 'obras 25% mais rápidas', 'obras 40% mais rápidas'], pre: ['Prefeito', '+15 de estabilidade local', '+20 de estabilidade local'], tes: ['Tesoureiro', '+2 ouro por turno', '+3 ouro por turno'],
+  cmd: ['Comandante', '+1 no maior dado de defesa do território', '+1 na defesa e +1 tropa a cada 4 turnos'], mag: ['Magistrado', 'corrupção do território pela metade', 'território sem corrupção'], eru: ['Erudito', '+2 saber por turno', '+3 saber por turno'],
+};
+const GOVR_XP = 8;
+const govrLv = i => govrAt(i) ? (G.round - (G.gvr[i].r ?? -99) >= GOVR_XP ? 2 : 1) : 0;
+const govrFx = i => { const k = govrAt(i); return k ? GOVR[k][govrLv(i)] : ''; };
+const govrTip = k => GOVR[k][1] + '. Veterano depois de ' + GOVR_XP + ' turnos no posto: ' + GOVR[k][2] + '.';
 const govrMax = f => 1 + Math.floor(((Fa(f).civ || []).length) / 4);
 const govrAt = i => G.gvr[i] && G.own[i] === G.gvr[i].f ? G.gvr[i].k : null;
 const govrN = f => Object.values(G.gvr).filter((g, n) => g.f === f).length;
 function placeGovr(f, i, k) {
   if (G.own[i] !== f || !GOVR[k]) return 'Escolha um território seu.';
   if (!govrAt(i) && govrN(f) >= govrMax(f)) return `Limite de ${govrMax(f)} governador(es); adote mais cívicas.`;
-  G.gvr[i] = { f, k }; log(f, `${fname(f)} nomeia ${GOVR[k][0].toLowerCase()} em ${tname(i)}.`); return '';
+  G.gvr[i] = { f, k, r: G.round }; log(f, `${fname(f)} nomeia ${GOVR[k][0].toLowerCase()} em ${tname(i)}.`); return '';
 }
 // F-10 a F-16: grandes figuras. Pontos vêm das zonas; quem chega primeiro ao custo leva, e o custo sobe para todos
 const GF = {
@@ -556,29 +661,103 @@ function useFig(f, n) {
   F.gf.splice(n, 1); if (t !== 'gen') log(f, `${fname(f)} usa o ${GF[t].n.toLowerCase()}.`); return '';
 }
 const genBonus = (f, i) => [i, ...G.A[i]].some(j => G.genA[j] === f && G.own[j] === f) ? 1 : 0;
-// F-30 a F-38: espionagem. 1 ação e 3 ouro; o dado precisa passar do risco mais a defesa do alvo
+// F-30 a F-38: espionagem. 3 ouro por missão; desde a v86 só com um agente instalado no território (r = rede exigida)
 const SPY = {
   ver: { n: 'Ver obras e tropas', r: 1, fx: 'mostra a fila e as tropas do alvo' },
   tec: { n: 'Roubar tecnologia', r: 2, fx: 'ganha uma tecnologia que o alvo tem (exige biblioteca ou universidade no território)' },
   sab: { n: 'Sabotar obra', r: 2, fx: 'a primeira obra da fila perde metade do progresso' },
   rot: { n: 'Sabotar rota', r: 2, fx: 'corta por 3 turnos as rotas que passam pelo território' },
   rev: { n: 'Fomentar revolta', r: 3, fx: '−15 de estabilidade; com estabilidade abaixo de 30, o território pode virar rebelde' },
-  ppg: { n: 'Propaganda', r: 2, fx: 'o povo do território passa a ter a sua cultura (exige Imprensa)' },
+  ppg: { n: 'Propaganda', r: 2, t: 'imp', fx: 'o povo do território passa a ter a sua cultura' },
+  // v87 (F-50 a F-61): t = tecnologia, c = cívica exigida de quem espiona
+  map: { n: 'Mapear defesas', r: 1, fx: 'mostra a defesa do território e dos vizinhos do mesmo dono' },
+  int: { n: 'Interceptar planos', r: 2, t: 'imp', fx: 'mostra o próximo ataque que o dono planeja' },
+  fal: { n: 'Falsificar moeda', r: 2, t: 'bnc', fx: 'o dono perde 10% do ouro guardado' },
+  sub: { n: 'Subornar governador', r: 2, t: 'com', fx: 'o governador do território deixa o posto' },
+  sdf: { n: 'Sabotar defesas', r: 2, fx: 'as obras de defesa do território não valem por 2 turnos' },
+  gre: { n: 'Incitar greve', r: 2, c: 'c_ide', fx: 'o território produz a metade por 2 turnos' },
+  vaz: { n: 'Vazamento', r: 2, t: 'net', fx: 'mostra onde estão todos os agentes do dono' },
+  des: { n: 'Destruir estrutura', r: 3, t: 'pvr', fx: 'uma construção comum (não maravilha) do território é destruída' },
+  dsc: { n: 'Desacreditar líder', r: 3, t: 'imp', fx: '−15 de opinião de todas as facções sobre o dono' },
+  env: { n: 'Envenenar suprimentos', r: 3, t: 'qui', fx: 'o território perde 1 tropa por turno durante 2 turnos' },
+  sba: { n: 'Sabotar base', r: 3, t: 'voo', fx: 'aeródromo, base aérea e silo do território param por 2 turnos' },
+  cib: { n: 'Ciberataque', r: 3, t: 'cmp', fx: 'apagão: as construções com manutenção do território param por 3 turnos' },
 };
-const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0); }; // F-37
+// v87: efeitos que duram alguns turnos no território (greve, defesas, base, apagão, veneno)
+const spf = i => (G.spf || (G.spf = {}))[i] || (G.spf[i] = {});
+const spOff = (i, k) => { const s = G.spf && G.spf[i]; return !!s && (s.sdf >= G.round && !!STRUCT[k].def || s.sba >= G.round && ['aer', 'bae', 'sil'].includes(k) || s.cib >= G.round && !!STRUCT[k].up); };
+const spyReq = (f, S) => S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
+const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (pol(o, 'sin') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0) + ([i, ...G.A[i], ...G.A[i].flatMap(j => G.A[j])].some(j => G.own[j] === o && nb(j, 'cri')) ? 1 : 0); }; // F-37, C-152
+// v86 (F-40 a F-48): agentes. Cada um vai a um território, monta uma rede de 1 a 3 pontos e faz missões que pedem rede
+const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) + (has(f, 'imp') ? 1 : 0) + Math.min(2, countB(f, 'agn')) : 0; // F-40, F-62, C-151
+const AGL = ['novato', 'experiente', 'mestre'];
+function agents(f) { const F = Fa(f); F.ags = F.ags || []; while (F.ags.length < agMax(f)) F.ags.push({ at: null, rdy: 0, em: 0, ok: F.ab === 'espiao' ? 2 : 0 }); return F.ags; }
+const agLv = a => a.ok >= 5 ? 2 : a.ok >= 2 ? 1 : 0; // F-41
+const agAt = (f, i) => (Fa(f).ags || []).find(a => a.at === i);
+const agGrow = f => Fa(f).ab === 'espiao' ? 2 : 3; // turnos por ponto de rede
+const agNet = (f, a) => !a || a.at == null || G.own[a.at] === f || G.round < a.rdy ? 0 : Math.min(3, 1 + a.em + Math.floor((G.round - a.rdy) / agGrow(f))); // F-42
+function hops(a, b) { if (a == null || b == null) return 9; const d = { [a]: 0 }, q = [a]; for (let h = 0; h < q.length; h++) { if (q[h] === b) return d[b]; if (d[q[h]] >= 12) break; for (const j of G.A[q[h]]) if (d[j] == null) { d[j] = d[q[h]] + 1; q.push(j); } } return d[b] ?? 12; }
+// F-46: contraespionagem. Agente em casa protege o território e os vizinhos do mesmo dono
+const homeDef = i => { const o = G.own[i]; return real(o) && [i, ...G.A[i]].some(j => G.own[j] === o && agAt(o, j)) ? 2 : 0; };
+function agSend(f, n, i) {
+  const F = Fa(f), a = agents(f)[n], o = G.own[i];
+  if (!a) return 'Agente inexistente.';
+  if (o !== f && !real(o)) return 'Escolha um território seu ou de outra facção.';
+  if (agAt(f, i)) return 'Já há um agente seu aí.';
+  a.at = i; a.em = 0;
+  if (o === f) { a.rdy = G.round; return `Agente protege ${tname(i)} e os vizinhos.`; }
+  const em = pact(f, o, 'com') && i === Fa(o).capI ? 1 : 0, d = hops(F.capI, i); // F-43: acordo comercial vale como embaixada na capital
+  a.em = em; a.rdy = G.round + (em ? 0 : Math.max(1, 1 + (d > 4 ? 1 : 0) + (d > 8 ? 1 : 0) - (F.ab === 'espiao' ? 1 : 0)));
+  return em ? `Agente instalado na capital de ${fname(o)} pela embaixada, com rede 1.` : `Agente a caminho de ${tname(i)}: instala-se em ${a.rdy - G.round} turno(s).`;
+}
+// F-63: missão de contraespionagem. O agente em casa caça os agentes rivais no território e nos vizinhos
+function agHunt(f, i) {
+  const F = Fa(f), a = agAt(f, i); if (!a || G.own[i] !== f) return 'Ponha um agente seu neste território primeiro.';
+  if (F.gold < 3) return 'Ouro insuficiente.';
+  if (!spend(f, 'hunt' + i)) return 'Já houve uma caçada aqui neste turno.';
+  F.gold -= 3; const got = [];
+  for (const j of [i, ...G.A[i]]) if (G.own[j] === f) for (const x of G.order) { const b = x !== f && Fa(x).ags && agAt(x, j); if (b && rnd() < .5 + .1 * agLv(a)) { agBack(x, Fa(x).ags.indexOf(b)); b.ok = Fa(x).ab === 'espiao' ? 2 : 0; G.cb.add(f + '>' + x); remember(f, x, 'espião capturado', -20); got.push(fname(x) + ' em ' + tname(j)); } }
+  if (got.length) { a.ok++; log(f, `${fname(f)} captura espiões: ${got.join(', ')}.`); return `Capturados: ${got.join(', ')}. Você ganha motivo de guerra contra eles.`; }
+  return 'Nenhum espião rival encontrado por perto.';
+}
+const agBack = (f, n) => { const a = (Fa(f).ags || [])[n]; if (a) { a.at = null; a.em = 0; } return 'Agente de volta à reserva.'; };
+// F-44: chances antes do clique
+function spyOdds(f, i, k) {
+  const a = agAt(f, i), S = SPY[k], o = G.own[i], net = agNet(f, a), lv = a ? agLv(a) : 0, tu = (Fa(o).tu || {})[f] >= G.round;
+  const def = spyDef(i) + homeDef(i) + (tu ? 3 : 0), x = net - S.r;
+  const caught = Math.max(3, Math.min(85, 5 + 8 * def + 6 * S.r - 7 * lv - (pol(f, 'sin') ? 8 : 0) - 5 * x));
+  const fail = Math.max(0, Math.min(60, 25 - 10 * x - 5 * lv));
+  return { ok: 100 - caught - fail, caught, fail, net, def, tu };
+}
+function agTurn(f) { // rede, custo e contraespionagem
+  const F = Fa(f); if (!F.ags) return;
+  for (const a of F.ags) if (a.at != null && (G.own[a.at] !== f && !real(G.own[a.at]))) agBack(f, F.ags.indexOf(a));
+  const out = F.ags.filter(a => a.at != null).length; F.gold = Math.max(0, F.gold - out); // F-45: 1 ouro por agente em campo
+  for (const a of F.ags) { if (a.at == null || G.own[a.at] !== f) continue;
+    for (const j of [a.at, ...G.A[a.at]]) for (const x of G.order) { const b = x !== f && Fa(x).ags && agAt(x, j); if (b && G.own[j] === f && rnd() < .15) { const n = Fa(x).ags.indexOf(b); agBack(x, n); b.ok = Fa(x).ab === 'espiao' ? 2 : 0; remember(f, x, 'rede de espiões desmontada', -10); log(f, `${fname(f)} desmonta uma rede de espiões de ${fname(x)} em ${tname(j)}.`); } } }
+}
 function spy(f, i, k) {
   const F = Fa(f), o = G.own[i], S = SPY[k];
   if (!S || !real(o) || o === f) return 'Escolha um território de outra facção.';
   if (!has(f, 'esc')) return 'Espiões exigem Escrita.';
-  if (k === 'ppg' && !has(f, 'imp')) return 'Propaganda exige Imprensa.';
+  if (spyReq(f, S)) return S.n + ': ' + spyReq(f, S) + '.';
   if (k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni')) return 'Roubar tecnologia exige biblioteca ou universidade no território.';
+  const a = agAt(f, i); if (!a) return 'Envie um agente a este território primeiro.';
+  if (G.round < a.rdy) return `O agente ainda se instala: faltam ${a.rdy - G.round} turno(s).`;
+  if (agNet(f, a) < S.r) return `A missão pede rede ${S.r}; a sua aqui tem ${agNet(f, a)}.`;
   if (F.gold < 3) return 'Ouro insuficiente.';
   if (!spend(f, 'spy' + i)) return 'Já há uma missão de espionagem aqui neste turno.';
   F.gold -= 3;
-  if (d6() <= S.r + spyDef(i)) { // F-38: espião pego
-    remember(o, f, 'pegamos um espião seu', -20); G.cb.add(o + '>' + f);
-    log(f, `Espião de ${fname(f)} é pego em ${tname(i)}: ${fname(o)} ganha motivo de guerra.`); return 'Seu espião foi pego.';
+  const P = spyOdds(f, i, k), x = rnd() * 100;
+  if (x < P.caught) { // F-38, F-47: agente pego ou virado
+    if (rnd() < .3) { Fa(o).tu = Fa(o).tu || {}; Fa(o).tu[f] = G.round + 5; log(o, `${fname(o)} vira um agente de ${fname(f)} em ${tname(i)}.`); return 'Seu agente foi virado: por 5 turnos o alvo vê as suas missões e pega os seus agentes com mais facilidade.'; }
+    const em = pact(f, o, 'com'); remember(o, f, 'pegamos um espião seu', em ? -40 : -20); G.cb.add(o + '>' + f);
+    if (em) G.pacts = G.pacts.filter(p => !(p.k === 'com' && tk(p.a, p.b) === tk(f, o)));
+    agBack(f, F.ags.indexOf(a)); a.ok = F.ab === 'espiao' ? 2 : 0;
+    log(f, `Espião de ${fname(f)} é pego em ${tname(i)}: ${fname(o)} ganha motivo de guerra${em ? ' e rompe o acordo comercial' : ''}.`); return 'Seu agente foi pego. Outro, novato, assume o posto na reserva.';
   }
+  if (x < P.caught + P.fail) return 'A missão falhou, sem deixar rastro.';
+  a.ok++;
   let r = 'Missão cumprida.';
   if (k === 'ver') r = `${tname(i)}: ${G.tr[i]} tropas · tropas ${armyOf(o).map(a => ARMY[a].n).join(', ') || 'milícia'} · fila ${G.q[i].map(x => sName(x.k)).join(', ') || 'vazia'}.`;
   else if (k === 'tec') { const t = Fa(o).tech.filter(t => !has(f, t)); if (!t.length) r = 'Nada de novo para roubar.'; else { const x = t[Math.floor(rnd() * t.length)]; F.tech.push(x); r = `Roubou ${tName(x)}.`; } }
@@ -586,7 +765,27 @@ function spy(f, i, k) {
   else if (k === 'rot') G.routes.forEach(x => { if (x.a === i || x.b === i) x.cutU = G.round + 3; });
   else if (k === 'rev') { Fa(o).stab = Math.max(0, Fa(o).stab - 15); if (Fa(o).stab < 30 && i !== Fa(o).capI && rnd() < .3) { G.own[i] = 'reb'; G.rl[i] = 'Revoltosos'; r = `${tname(i)} se revolta!`; checkRoutes(); } }
   else if (k === 'ppg') { G.cul[i] = f; G.asm[i] = 0; }
+  else if (k === 'map') r = `Defesa: ${tname(i)} +${defBonus(i)}${G.A[i].filter(j => G.own[j] === o).map(j => ` · ${tname(j)} +${defBonus(j)}`).join('')}.`;
+  else if (k === 'int') { const b = bestAttack(o, 1, true); r = b ? `${fname(o)} planeja atacar ${tname(b[1])} a partir de ${tname(b[0])}.` : `${fname(o)} não tem ataque à vista.`; }
+  else if (k === 'fal') { const x = Math.floor(Fa(o).gold / 10); Fa(o).gold -= x; r = `${fname(o)} perde ${x} de ouro.`; }
+  else if (k === 'sub') { if (govrAt(i)) { G.gvr[i] = null; r = 'O governador deixou o posto.'; } else r = 'Não havia governador.'; }
+  else if (k === 'des') { const L = G.bld[i].filter(x => !STRUCT[x].wonder); if (!L.length) r = 'Não havia construção para destruir.'; else { const x = L[Math.floor(rnd() * L.length)]; G.bld[i].splice(G.bld[i].indexOf(x), 1); checkRoutes(); r = `${sName(x)} destruída.`; } }
+  else if (k === 'dsc') { G.order.forEach(x => { if (x !== o && real(x) && Fa(x).alive) remember(x, o, 'escândalo do líder', -15); }); r = `O escândalo derruba a imagem de ${fname(o)}.`; }
+  else if (k === 'gre' || k === 'sdf' || k === 'sba' || k === 'env') spf(i)[k] = G.round + 2;
+  else if (k === 'cib') spf(i).cib = G.round + 3;
+  else if (k === 'vaz') { const L = (Fa(o).ags || []).filter(a => a.at != null).map(a => tname(a.at)); r = L.length ? `Agentes de ${fname(o)}: ${L.join(', ')}.` : `${fname(o)} não tem agentes em campo.`; }
   log(f, `Espião de ${fname(f)} em ${tname(i)}: ${S.n.toLowerCase()}.`); return r;
+}
+// v86 (F-44, F-48): bloco de espionagem na aba Fronteiras
+function agHtml(i) {
+  const me = G.player, o = G.own[i], A = agents(me), a = agAt(me, i), n = A.findIndex(x => x.at == null);
+  if (o === me) return a ? `<p class="hint">🕵 Um agente seu protege este território e os vizinhos. <button class="mini pri" data-a="agh" data-i="${i}" ${Fa(me).gold >= 3 ? '' : 'disabled'} title="Chance de capturar cada agente rival aqui e nos vizinhos: ${50 + 10 * agLv(a)}%">Caçar espiões (3💰)</button> <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>` : n >= 0 ? `<p class="hint">🕵 <button class="mini" data-a="ags" data-n="${n}" data-i="${i}">Proteger com agente</button> +2 contra espiões aqui e nos vizinhos (1💰 por turno)</p>` : '';
+  if (!a) return `<p class="hint">🕵 Espionagem: ${n >= 0 ? `<button class="mini pri" data-a="ags" data-n="${n}" data-i="${i}">Enviar agente</button> chega em ${pact(me, o, 'com') && i === Fa(o).capI ? '0 turno (embaixada)' : Math.max(1, 1 + (hops(Fa(me).capI, i) > 4 ? 1 : 0) + (hops(Fa(me).capI, i) > 8 ? 1 : 0) - (Fa(me).ab === 'espiao' ? 1 : 0)) + ' turno(s)'} · 1💰 por turno` : 'todos os seus agentes estão em campo; chame um de volta em Personagens, Espiões.'}</p>`;
+  if (G.round < a.rdy) return `<p class="hint">🕵 Seu agente ${AGL[agLv(a)]} se instala aqui: faltam ${a.rdy - G.round} turno(s). <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>`;
+  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s)).length, btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
+    return `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`; }).join(' ');
+  const P = spyOdds(me, i, 'ver');
+  return `<p class="hint">🕵 Agente ${AGL[agLv(a)]} · rede ${net}/3${net < 3 ? ' (+1 a cada ' + agGrow(me) + ' turnos)' : ''} · defesa do alvo ${P.def}${P.tu ? ' (o alvo virou um agente seu e vê as suas missões)' : ''} · 3💰 por missão <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p><p class="hint">${btn}</p>${lock ? `<p class="hint">Mais ${lock} missão(ões) chegam com novas tecnologias e cívicas.</p>` : ''}<p class="hint">A porcentagem é a chance de sucesso; o resto se divide entre falhar sem rastro e o agente ser pego (perdido, e o alvo ganha motivo de guerra) ou virado.</p>`;
 }
 // E-10 a E-13: pontos de era por marcos; a cada quarto da partida, era de ouro, sombria ou heroica
 function era(f, n, why) { const F = Fa(f); if (!F.real) return; F.ep = (F.ep || 0) + n; if (f === G.player && !G.auto) log(f, `Marco: ${why} (+${n} de era).`); }
@@ -605,11 +804,18 @@ const agePA = f => ({ ouro: 1, heroica: 2 }[Fa(f).age] || 0);
 // E-20 a E-34: eventos com chance por turno; os com escolha vão para o jogador num quadro
 const nomadOk = () => eraLv() <= 2;
 function events(f) {
-  const F = Fa(f), T = owned(f); if (!T.length || rnd() > .12) return;
+  const F = Fa(f), T = owned(f); if (!T.length || G.round < 3 || rnd() > .16) return; // v80: as duas primeiras rodadas ficam sem evento, para a partida começar calma
   const pick = a => a[Math.floor(rnd() * a.length)];
   const ev = [];
   const riv = T.filter(i => G.riv[i]), mt = T.filter(i => 'mh'.includes(G.ter[i]) && G.bld[i].some(k => !STRUCT[k].wonder && !STRUCT[k].z)), gar = T.filter(i => nb(i, 'gar'));
-  ev.push('seca');
+  ev.push('seca', 'saf', 'jaz', 'com');
+  if (epiT(f) != null) ev.push('epi');
+  if (incT(f) != null) ev.push('inc');
+  if (herT(f).length >= 2) ev.push('her');
+  if (eraLv() >= 4 && T.some(i => G.lv[i] >= 3)) ev.push('gre');
+  if (embO(f)) ev.push('emb');
+  if (T.some(coastal) && navOf(f) < 2) ev.push('pir');
+  if (eraLv() >= 4 && hap(f) < 0 && countB(f, 'uni')) ev.push('fug');
   if (riv.length) ev.push('inun');
   if (mt.length) ev.push('terr');
   if (gar.length) ev.push('ouro');
@@ -622,29 +828,71 @@ function events(f) {
   if (nomadOk() && st.length) ev.push('nom');
   const fl = G.faiths[f]; if (fl && G.fai.filter(x => x === f).length >= 12) ev.push('cis');
   const e = pick(ev);
-  if (e === 'seca') { const i = pick(T); if (!nb(i, 'cel')) { G.food[i] = Math.max(0, G.food[i] - 10); log(f, `Seca em ${tname(i)}: o estoque de comida cai.`); } else log(f, `Seca em ${tname(i)}, mas o celeiro segura a fome.`); }
-  else if (e === 'inun') { const i = pick(riv), k = ['faz', 'agr', 'arz'].find(k => G.bld[i].includes(k)); if (k) G.bld[i].splice(G.bld[i].indexOf(k), 1); G.food[i] += 10; log(f, `Enchente em ${tname(i)}${k ? ': ' + sName(k) + ' destruída' : ''}, mas o solo fica fértil (+10 comida).`); }
+  if (e === 'seca') { const i = pick(T); const w = G.bld[i].find(k => nb(i, k) && STRUCT[k].dry); if (!nb(i, 'cel') && !w) { G.food[i] = Math.max(0, G.food[i] - 10); log(f, `Seca em ${tname(i)}: o estoque de comida cai. Um celeiro, poço, açude ou reservatório teria evitado.`); } else log(f, `Seca em ${tname(i)}, mas ${w ? sName(w).toLowerCase() : 'o celeiro'} segura a fome.`); }
+  else if (e === 'inun') { const i = pick(riv); if (nb(i, 'rep')) { log(f, `O rio sobe em ${tname(i)}, mas a represa segura a enchente.`); } else { const k = ['faz', 'agr', 'arz'].find(k => G.bld[i].includes(k)); if (k) G.bld[i].splice(G.bld[i].indexOf(k), 1); G.food[i] += 10; log(f, `Enchente em ${tname(i)}${k ? ': ' + sName(k) + ' destruída' : ''}, mas o solo fica fértil (+10 comida). Uma represa evita a perda.`); } }
   else if (e === 'terr') { const i = pick(mt), ks = G.bld[i].filter(k => !STRUCT[k].wonder && !STRUCT[k].z), k = pick(ks); G.bld[i].splice(G.bld[i].indexOf(k), 1); log(f, `Terremoto em ${tname(i)} destrói ${sName(k)}.`); }
   else if (e === 'ouro') { const i = pick(gar); if (G.lv[i] < 4) G.lv[i]++; F.gold += 5; F.stab = Math.max(0, F.stab - 5); log(f, `Corrida do ouro em ${tname(i)}: gente e ouro chegam, e a ordem sofre.`); }
   else if (e === 'inv') { if (F.res) { F.sci += Math.ceil(techCost(TK[F.res], f) / 2); log(f, `Invenção inesperada em ${fname(f)} adianta a pesquisa.`); } }
   else if (e === 'mec') { F.gp = F.gp || {}; F.gp.art = (F.gp.art || 0) + 10; log(f, `Um mecenas apoia os artistas de ${fname(f)}.`); }
-  else if (e === 'fin') { F.finT = G.round + 5; log(f, `Crise financeira em ${fname(f)}: −50% de ouro por 5 turnos.`); }
   else if (e === 'nom') { const j = pick(st); G.own[j] = 'reb'; G.tr[j] = 6 + Math.floor(rnd() * 5); G.rl[j] = 'Horda nômade'; log(f, `Uma horda nômade surge em ${tname(j)}, na fronteira de ${fname(f)}!`); }
   else if (e === 'cis') { const out = G.fai.map((x, i) => i).filter(i => G.fai[i] === f && G.own[i] !== f); out.forEach(i => { if (rnd() < .5) G.fai[i] = null; }); fl.b = pick(Object.keys(PRIN).filter(k => PRIN[k].t === 's')); log(f, `Cisma na fé ${fl.n}: parte dos fiéis de fora se afasta, e a reforma adota ${PRIN[fl.b].n}.`); }
-  else if (e === 'camp' || e === 'mig') choice(f, e);
+  else if (CHOICE[e]) choice(f, e);
 }
 const CHOICE = {
   camp: { n: 'Revolta camponesa', d: 'O povo infeliz pega em armas.', o: [['Ceder', 'sem impostos por 5 turnos e +10 de estabilidade', f => { Fa(f).taxT = -1; Fa(f).noTax = G.round + 5; Fa(f).stab = Math.min(100, Fa(f).stab + 10); }], ['Reprimir', '−10 de estabilidade e um território pode virar rebelde', f => { const F = Fa(f); F.stab = Math.max(0, F.stab - 10); const T = owned(f).filter(i => i !== F.capI); if (T.length && rnd() < .5) { const i = T[Math.floor(rnd() * T.length)]; G.own[i] = 'reb'; G.tr[i] = Math.max(2, G.tr[i]); G.rl[i] = 'Camponeses'; checkRoutes(); } }]] },
   mig: { n: 'Migração em massa', d: 'Refugiados de uma guerra vizinha pedem abrigo.', o: [['Acolher', '+1 nível num território de fronteira e −2 de felicidade por 5 turnos', f => { const i = owned(f).filter(i => G.lv[i] < 4)[0]; if (i != null) G.lv[i]++; Fa(f).refT = G.round + 5; }], ['Fechar a fronteira', '−10 de relação com os vizinhos em guerra', f => G.order.forEach(o => { if (o !== f && Fa(o).ww >= 5) remember(o, f, 'fechou a fronteira aos nossos', -10); })]] },
 };
+// v80 (E-50 a E-60): eventos com escolha. A IA fica com a primeira opção; opção paga sem ouro cai na segunda.
+const payG = (f, n) => { const F = Fa(f); if (F.gold < n) return false; F.gold -= n; return true; };
+const epiT = f => owned(f).filter(i => G.lv[i] >= 2 && !nb(i, 'hos') && !nb(i, 'san')).sort((a, b) => G.lv[b] - G.lv[a])[0];
+const incKs = i => G.bld[i].filter(k => !STRUCT[k].wonder && !STRUCT[k].z);
+const incT = f => owned(f).filter(i => G.lv[i] >= 2 && !nb(i, 'aqu') && incKs(i).length).sort((a, b) => G.lv[b] - G.lv[a])[0];
+const embO = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o)).sort((a, b) => power(b) - power(a))[0];
+const herT = f => { const x = facFaith(f); return x == null ? [] : owned(f).filter(i => G.fai[i] === x && i !== Fa(f).capI); };
+const stabAdd = (f, n) => { const F = Fa(f); F.stab = Math.max(0, Math.min(100, F.stab + n)); };
+Object.assign(CHOICE, {
+  epi: { n: 'Epidemia', d: f => 'A doença se espalha em ' + (epiT(f) != null ? tname(epiT(f)) : 'uma cidade') + ', que não tem hospital nem saneamento. Uma dessas obras teria evitado.', o: [
+    ['Quarentena', '−6 de ouro e a cidade se salva (sem ouro, vale a outra opção)', f => { if (!payG(f, 6)) CHOICE.epi.o[1][2](f); }],
+    ['Deixar correr', 'a cidade perde um porte e o império perde 3 de estabilidade', f => { const i = epiT(f); if (i != null && porte(i) > 1) { if (subOf(i)) setSub(i, 0); else { G.lv[i]--; setSub(i, 1); } } stabAdd(f, -3); }]] },
+  inc: { n: 'Grande incêndio', d: f => 'O fogo toma um bairro de ' + (incT(f) != null ? tname(incT(f)) : 'uma cidade') + ', que não tem aqueduto. Um aqueduto teria evitado.', o: [
+    ['Reconstruir', '−8 de ouro e nada se perde (sem ouro, vale a outra opção)', f => { if (!payG(f, 8)) CHOICE.inc.o[1][2](f); }],
+    ['Deixar queimar', 'uma construção da cidade é destruída', f => { const i = incT(f); if (i == null) return; const ks = incKs(i), k = ks[Math.floor(rnd() * ks.length)]; G.bld[i].splice(G.bld[i].indexOf(k), 1); log(f, 'O incêndio em ' + tname(i) + ' destrói ' + sName(k) + '.'); }]] },
+  saf: { n: 'Safra recorde', d: 'Os celeiros não dão conta da colheita deste ano.', o: [
+    ['Estocar', '+5 de comida em cada território', f => settled(f).forEach(i => { G.food[i] += 5; })],
+    ['Vender', '+2 de ouro por território (até 20)', f => { Fa(f).gold += Math.min(20, 2 * settled(f).length); }]] },
+  jaz: { n: 'Descoberta de jazida', d: 'Mineiros acham um veio raro nas suas terras.', o: [
+    ['Explorar', '+10 de ouro', f => { Fa(f).gold += 10; }],
+    ['Estudar', '+8 de saber', f => { Fa(f).sci += 8; }]] },
+  her: { n: 'Heresia', d: 'Um pregador contesta a fé do império e junta seguidores.', o: [
+    ['Tolerar', '+8 de cultura e −5 de estabilidade', f => { Fa(f).cu = (Fa(f).cu || 0) + 8; stabAdd(f, -5); }],
+    ['Reprimir', '+3 de estabilidade; um território seu deixa a fé', f => { stabAdd(f, 3); const i = herT(f)[0]; if (i != null) G.fai[i] = null; }]] },
+  gre: { n: 'Greve', d: 'Os trabalhadores das cidades cruzam os braços.', o: [
+    ['Negociar', '−8 de ouro e +5 de estabilidade (sem ouro, vale a outra opção)', f => { if (payG(f, 8)) stabAdd(f, 5); else CHOICE.gre.o[1][2](f); }],
+    ['Reprimir', '−8 de estabilidade', f => stabAdd(f, -8)]] },
+  com: { n: 'Cometa', d: 'Uma estrela de cauda cruza o céu por várias noites.', o: [
+    ['Festejar o presságio', '+5 de estabilidade', f => stabAdd(f, 5)],
+    ['Estudar o céu', '+8 de saber e −3 de estabilidade', f => { Fa(f).sci += 8; stabAdd(f, -3); }]] },
+  emb: { n: 'Embaixada estrangeira', d: f => 'Enviados de ' + (embO(f) ? fname(embO(f)) : 'uma potência vizinha') + ' pedem audiência.', o: [
+    ['Receber com honras', '−5 de ouro e +15 de relação com ela (sem ouro, vale a outra opção)', f => { const o = embO(f); if (!payG(f, 5)) return CHOICE.emb.o[1][2](f); if (o) remember(o, f, 'recebeu bem nossos enviados', 15); }],
+    ['Recusar', '+2 de prestígio e −10 de relação com ela', f => { const o = embO(f); Fa(f).pre += 2; if (o) remember(o, f, 'recusou nossos enviados', -10); }]] },
+  pir: { n: 'Pirataria', d: 'Piratas rondam o seu litoral. Com 2 ou mais travessias marítimas por turno (porto, estaleiro), eles não aparecem.', o: [
+    ['Pagar o resgate', '−8 de ouro (sem ouro, vale a outra opção)', f => { if (!payG(f, 8)) CHOICE.pir.o[1][2](f); }],
+    ['Caçar os piratas', 'metade de chance de +8 de ouro e +2 de prestígio; senão, −6 de estabilidade', f => { if (rnd() < .5) { Fa(f).gold += 8; Fa(f).pre += 2; log(f, 'A frota de ' + fname(f) + ' toma o butim dos piratas.'); } else { stabAdd(f, -6); log(f, 'Os piratas escapam e saqueiam o litoral de ' + fname(f) + '.'); } }]] },
+  fug: { n: 'Fuga de cérebros', d: 'Com o povo infeliz, os mestres das universidades recebem convites de fora.', o: [
+    ['Aumentar salários', '−10 de ouro (sem ouro, vale a outra opção)', f => { if (!payG(f, 10)) CHOICE.fug.o[1][2](f); }],
+    ['Deixar partir', '−10 de saber', f => { Fa(f).sci = Math.max(0, Fa(f).sci - 10); }]] },
+  fin: { n: 'Crise bancária', d: 'Sem um banco no império, uma corrida aos cofres ameaça o tesouro. Um banco teria evitado.', o: [
+    ['Socorrer os credores', '−15 de ouro e a crise passa (sem ouro, vale a outra opção)', f => { if (!payG(f, 15)) CHOICE.fin.o[1][2](f); }],
+    ['Deixar quebrar', '−50% de ouro por 5 turnos', f => { Fa(f).finT = G.round + 5; }]] },
+});
 function choice(f, k) {
   const C = CHOICE[k];
-  if (f !== G.player || G.auto) { C.o[0][2](f); log(f, `${C.n} em ${fname(f)}: ${C.o[0][0].toLowerCase()}.`); return; }
+  if (f !== G.player || G.auto || window.__noEv) { /* __noEv: a bateria de testes resolve o evento sem abrir o quadro */ C.o[0][2](f); log(f, `${C.n} em ${fname(f)}: ${C.o[0][0].toLowerCase()}.`); return; }
   G.evq.push(k);
 }
 function showChoice() {
   const k = G.evq.shift(); if (!k) return; const C = CHOICE[k], me = G.player;
-  modal(`<p class="kick">Evento</p><h2>${esc(C.n)}</h2><p>${esc(C.d)}</p><ul>${C.o.map(o => `<li><b>${esc(o[0])}</b>: ${esc(o[1])}</li>`).join('')}</ul>`, C.o.map(o => [o[0], () => { o[2](me); log(me, `${C.n}: você escolhe ${o[0].toLowerCase()}.`); render(); showChoice(); }]));
+  modal(`<p class="kick">Evento</p><h2>${esc(C.n)}</h2><p>${esc(typeof C.d === 'function' ? C.d(me) : C.d)}</p><ul>${C.o.map(o => `<li><b>${esc(o[0])}</b>: ${esc(o[1])}</li>`).join('')}</ul>`, C.o.map(o => [o[0], () => { o[2](me); log(me, `${C.n}: você escolhe ${o[0].toLowerCase()}.`); render(); showChoice(); }]));
 }
 // E-21: peste continental na Idade Média com muitas rotas
 function plague() {
@@ -656,7 +904,7 @@ function plague() {
 let fsub = 'lid';
 function figModal() {
   const me = G.player, F = Fa(me), my = G.turnF === me;
-  const tabs = [['lid', '👑 Líder'], ['fig', `🌟 Grandes figuras${(F.gf || []).length ? ' •' : ''}`], ['gvr', `🧑‍💼 Governadores ${govrN(me)}/${govrMax(me)}`]];
+  const tabs = [['lid', '👑 Líder'], ['fig', `🌟 Grandes figuras${(F.gf || []).length ? ' •' : ''}`], ['gvr', `🧑‍💼 Governadores ${govrN(me)}/${govrMax(me)}`], ['esp', `🕵 Espiões ${agMax(me) ? agents(me).filter(a => a.at != null).length + '/' + agMax(me) : ''}`]];
   const head = `<div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === fsub}" class="${k === fsub ? 'on' : ''}" data-a="ftab" data-k="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (fsub === 'lid') {
@@ -668,28 +916,35 @@ function figModal() {
     const rows = Object.keys(GF).map(t => { const v = (F.gp || {})[t] || 0, c = gfCost(t), src = GF[t].b.map(sName).join(', ') + (t === 'gen' ? (GF[t].b.length ? ' e ' : '') + 'conquistas' : ''), n = GF[t].b.reduce((s, k) => s + countB(me, k), 0);
       return `<div class="tech"><div><b>${esc(GF[t].n)}</b> <span class="hint">${v}/${c}</span><p>Ao usar: ${esc(GF[t].fx)}.</p><p class="hint">${pbar(v, c)} Pontos vêm de: ${esc(src || 'descobertas do modo Civilização')}.${GF[t].b.length ? ` Você tem ${n} dessas construções.` : ''}</p></div></div>`; }).join('');
     body = `<p class="hint">Cada construção da lista soma 1 ponto por turno para a figura dela. Quem chega primeiro ao custo leva a figura, e o custo sobe para todos. Usar não gasta ação.</p>${wait ? `<h3>À sua espera</h3><div class="techs">${wait}</div>` : ''}<h3>Progresso</h3><div class="techs">${rows}</div>`;
+  } else if (fsub === 'esp') { // v86 (F-48)
+    const A = agMax(me) ? agents(me) : [];
+    const rows = A.map((a, n) => { const at = a.at, foe = at != null && G.own[at] !== me, net = agNet(me, a);
+      return `<div class="tech ${at != null ? 'own' : ''}"><div><b>Agente ${n + 1}</b> <span class="hint">${AGL[agLv(a)]} · ${a.ok} missão(ões) cumprida(s)</span><p class="hint">${at == null ? 'Na reserva. Escolha um território no mapa e use Enviar agente, na aba Fronteiras.' : foe ? `Em ${esc(tname(at))} (${esc(fname(G.own[at]))}) · ${G.round < a.rdy ? 'instala-se em ' + (a.rdy - G.round) + ' turno(s)' : 'rede ' + net + '/3'}` : `Protege ${esc(tname(at))} e os vizinhos: +2 contra espiões e chance de desmontar redes rivais.`}</p></div>${at != null ? `<button class="mini" data-a="agr" data-n="${n}" ${my ? '' : 'disabled'}>Chamar de volta</button>` : ''}</div>`; }).join('');
+    body = A.length ? `<p class="hint">Você tem ${A.length} agente(s): 1 com Escrita e mais 1 a cada 6 cívicas. Cada agente em campo custa 1 ouro por turno. Fora de casa, o agente leva de 1 a 3 turnos para se instalar (mais longe da sua capital, mais tempo; com acordo comercial, na capital do parceiro ele chega na hora). A rede cresce 1 ponto a cada ${agGrow(me)} turnos, até 3, e cada missão pede uma rede mínima. Missões cumpridas fazem o agente subir de novato para experiente (2) e mestre (5), o que baixa o risco.</p><div class="techs">${rows}</div>` : '<p class="hint">Espiões exigem a tecnologia Escrita.</p>';
   } else {
     const left = govrMax(me) - govrN(me), n = (F.civ || []).length;
     const T = owned(me).sort((a, b) => (govrAt(b) ? 1 : 0) - (govrAt(a) ? 1 : 0) || G.lv[b] - G.lv[a]);
-    const rows = T.map(i => { const g = govrAt(i), cd = capDist(me)[i]; return `<div class="tech ${g ? 'own' : ''}"><div><b>${esc(tname(i))}</b> <span class="hint">${esc(pName(i))} · ${prodOf(i)} ⚒ · estabilidade local ${tStab(i, cd)}${G.q[i].length ? ' · ' + G.q[i].length + ' obra(s) na fila' : ''}</span><p class="hint">${g ? `Governador: <b>${GOVR[g][0]}</b> (${GOVR[g][1]}).` : 'Sem governador.'}</p></div><span class="row">${Object.entries(GOVR).map(([k, x]) => `<button class="mini" data-a="gvr" data-i="${i}" data-k="${k}" title="${esc(x[1])}" ${!my || g === k || (!g && left < 1) ? 'disabled' : ''}>${x[0]}</button>`).join('')}</span></div>`; }).join('');
+    const rows = T.map(i => { const g = govrAt(i), cd = capDist(me)[i]; return `<div class="tech ${g ? 'own' : ''}"><div><b>${esc(tname(i))}</b> <span class="hint">${esc(pName(i))} · ${prodOf(i)} ⚒ · estabilidade local ${tStab(i, cd)}${G.q[i].length ? ' · ' + G.q[i].length + ' obra(s) na fila' : ''}</span><p class="hint">${g ? `Governador: <b>${GOVR[g][0]}${govrLv(i) > 1 ? ' veterano' : ''}</b> (${govrFx(i)}${govrLv(i) > 1 ? '' : `; veterano em ${GOVR_XP - (G.round - G.gvr[i].r)} turno(s): ${GOVR[g][2]}`}).` : 'Sem governador.'}</p></div><span class="row">${Object.entries(GOVR).map(([k, x]) => `<button class="mini" data-a="gvr" data-i="${i}" data-k="${k}" title="${esc(govrTip(k))}" ${!my || g === k || (!g && left < 1) ? 'disabled' : ''}>${x[0]}</button>`).join('')}</span></div>`; }).join('');
     body = `<p class="hint">Você tem ${govrN(me)} de ${govrMax(me)} governador(es): 1 de início e mais 1 a cada 4 cívicas (tem ${n}). Nomear não gasta ação e pode ser trocado de tipo depois.</p>
-      <ul class="bl">${Object.values(GOVR).map(x => `<li><b>${x[0]}</b> <span class="hint">${x[1]}. ${x[0] === 'Intendente' ? 'Melhor onde a fila de obras é longa.' : x[0] === 'Prefeito' ? 'Melhor em território conquistado ou longe da capital.' : 'Melhor quando falta ouro para soldo e manutenção.'}</span></li>`).join('')}</ul>
+      <ul class="bl">${Object.values(GOVR).map(x => `<li><b>${x[0]}</b> <span class="hint">${x[1]}. ${x[0] === 'Intendente' ? 'Melhor onde a fila de obras é longa.' : x[0] === 'Prefeito' ? 'Melhor em território conquistado ou longe da capital.' : x[0] === 'Comandante' ? 'Melhor na fronteira com um inimigo.' : x[0] === 'Magistrado' ? 'Melhor em território rico e longe da capital.' : x[0] === 'Erudito' ? 'Melhor quando a pesquisa está lenta.' : 'Melhor quando falta ouro para soldo e manutenção.'} Depois de ${GOVR_XP} turnos no posto: ${x[2]}.</span></li>`).join('')}</ul>
       <h3>Seus territórios</h3><div class="techs">${rows}</div>`;
   }
   modal(`<h2>Personagens</h2>${head}${body}`, [['Fechar']]);
 }
 function aiChars(f) {
   const F = Fa(f);
-  if (govrN(f) < govrMax(f)) { const i = owned(f).filter(i => !govrAt(i)).sort((a, b) => G.lv[b] - G.lv[a])[0]; if (i != null) placeGovr(f, i, i === F.capI ? 'int' : tStab(i, capDist(f)[i]) < 40 ? 'pre' : 'tes'); }
-  if (has(f, 'esc') && F.pa > 0 && F.gold >= 8 && rnd() < .25) {
-    const t = G.order.filter(o => o !== f && Fa(o).alive && !allied(f, o) && Fa(o).tech.length > F.tech.length).flatMap(owned).find(i => nb(i, 'aca') || nb(i, 'uni'));
-    if (t != null) spy(f, t, 'tec');
+  if (govrN(f) < govrMax(f)) { const i = owned(f).filter(i => !govrAt(i)).sort((a, b) => G.lv[b] - G.lv[a])[0]; if (i != null) placeGovr(f, i, i === F.capI ? 'int' : tStab(i, capDist(f)[i]) < 40 ? 'pre' : G.A[i].some(j => hostile(f, j)) ? 'cmd' : capDist(f)[i] >= 4 ? 'mag' : nb(i, 'aca') || nb(i, 'uni') ? 'eru' : 'tes'); }
+  if (has(f, 'esc') && F.gold >= 10 && rnd() < .2) for (const a of agents(f)) if (a.at != null && G.own[a.at] === f) agHunt(f, a.at); // v87: caçada
+  if (has(f, 'esc')) { // v86: o 1º agente vai ao rival mais adiantado; os outros protegem a capital e a fronteira
+    const A = agents(f), rv = G.order.filter(o => o !== f && Fa(o).alive && real(o) && !allied(f, o) && owned(o).length).sort((p, q) => Fa(q).tech.length - Fa(p).tech.length)[0];
+    A.forEach((a, n) => { if (a.at != null) return; if (n === 0 && rv && F.gold >= 6) { const T = owned(rv), t = T.find(i => nb(i, 'aca') || nb(i, 'uni')) ?? Fa(rv).capI ?? T[0]; if (t != null && G.own[t] === rv) agSend(f, n, t); } else if (n > 0 && F.capI != null && G.own[F.capI] === f && !agAt(f, F.capI)) agSend(f, n, F.capI); });
+    if (F.gold >= 8 && rnd() < .4) for (const a of A) { const i = a.at; if (i == null || G.own[i] === f || !real(G.own[i])) continue; const o = G.own[i], hk = ['cib', 'des', 'gre', 'sdf', 'sab'].find(x => !spyReq(f, SPY[x]) && agNet(f, a) >= SPY[x].r) || 'ver', k = Fa(o).tech.some(t => !has(f, t)) && (nb(i, 'aca') || nb(i, 'uni')) ? 'tec' : hostile(f, i) && !peace(f, o) ? hk : 'ver'; if (agNet(f, a) >= SPY[k].r && spyOdds(f, i, k).caught < 35) spy(f, i, k); }
   }
 }
 // ---------- parte 12: eras industrial a informação ----------
 // S-15: poluição por território e do mundo; política ambiental corta pela metade
 const pluAt = i => Math.max(0, G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].plu || 0), 0));
-const polOf = f => Math.max(0, Math.round(owned(f).reduce((s, i) => s + G.bld[i].reduce((t, k) => t + (nb(i, k) && STRUCT[k].plu || 0), 0), 0) * (pol(f, 'amb') ? .5 : 1)));
+const polOf = f => Math.max(0, Math.round(owned(f).reduce((s, i) => s + G.bld[i].reduce((t, k) => t + (nb(i, k) && STRUCT[k].plu || 0), 0), 0) * (pol(f, 'amb') ? .5 : 1) * (pol(f, 'ver') ? .5 : 1)));
 const worldPol = () => turnMemo('wp', '_', () => G.order.reduce((s, f) => s + (Fa(f).alive ? polOf(f) : 0), 0));
 // saúde extra da parte 12: hospitais da medicina, antibióticos, farmacêutica, reservas, saneamento moderno; menos poluição local
 const hX = i => { const f = G.own[i]; if (!real(f)) return 0; return (has(f, 'mdc') ? 1 : 0) + (has(f, 'atb') ? 2 : 0) + 2 * Math.min(1, countB(f, 'frm')) + G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].hl || 0), 0) + (has(f, 'snt') && nb(i, 'san') ? 1 : 0) - pluAt(i); };
@@ -712,17 +967,25 @@ function openCorp(f, i) {
   if (!spend(f)) return 'Sem pontos de ação.';
   F.gold -= 5; G.corp.push({ f, i }); remember(o, f, 'suas empresas investem aqui', 5); log(f, `${fname(f)} abre uma filial em ${tname(i)}.`); return '';
 }
-// A-29: mísseis de um silo, até 3 territórios por terra; o Congresso pode proibir
-function missile(f, j) {
-  const F = Fa(f);
+// A-29, v91 (A-66, A-67): mísseis de um silo, alcance em passos como o ar: 4 com Mísseis guiados, 8 com Satélites
+// (foguetes intercontinentais). Metade final do alcance: −1 tropa em vez de 2. Radar no caminho ou no alvo pode derrubar
+// (6 no dado). Sobrevoo sem permissão: mesmo preço do ar. O Congresso pode proibir
+function missile(f, j, lv) {
+  const F = Fa(f), I = airInfo(f, j, 'm');
   if (G.banMis >= G.round) return 'O Congresso Mundial proibiu os mísseis.';
   if (F.mslT === G.round) return 'Só um lançamento por turno.';
   if (!hostile(f, j) || !real(G.own[j])) return 'Escolha um alvo inimigo.';
   if (F.gold < 5) return 'Ouro insuficiente.';
-  const s = owned(f).find(i => nb(i, 'sil') && landSteps(i, j, 3, () => true) < 99); if (s == null) return 'Nenhum silo a até 3 territórios.';
-  F.gold -= 5; F.mslT = G.round; const k = Math.min(2, G.tr[j] - 1); G.tr[j] -= k; remember(G.own[j], f, 'nos atacou com mísseis', -15);
-  log(f, `${fname(f)} lança mísseis de ${tname(s)} contra ${tname(j)}: −${k} tropa(s).`); return '';
+  if (!I.ok && !(lv && I.viaBan)) return I.viaBan ? 'Só passando sobre quem não autorizou.' : `Nenhum silo a até ${I.R} passos.`;
+  F.gold -= 5; F.mslT = G.round; warOn(f); G.mslN = (G.mslN || 0) + 1;
+  for (const o of I.bad) { G.cb.add(o + '>' + f); remember(o, f, 'mísseis cruzaram nosso território sem permissão', -30); }
+  remember(G.own[j], f, 'nos atacou com mísseis', -15);
+  if (Array.from({ length: I.icp }, d6).some(x => x === 6)) { log(f, `Mísseis de ${fname(f)} contra ${tname(j)} são derrubados pelo radar.`); return 'Mísseis derrubados pelo radar inimigo.'; }
+  const k = Math.max(0, Math.min(I.red ? 1 : 2, G.tr[j] - 1)); G.tr[j] -= k;
+  log(f, `${fname(f)} lança mísseis contra ${tname(j)}: −${k} tropa(s).`); return '';
 }
+const msR = f => (has(f, 'sat') ? 8 : 4) + (countB(f, 'ccm') ? 1 : 0);
+const msTargs = f => countB(f, 'sil') && G.banMis < G.round ? [...Array(G.N).keys()].filter(j => hostile(f, j) && real(G.own[j]) && airInfo(f, j, 'm').ok) : [];
 // DP-40 a DP-42: Congresso Mundial
 const votes = f => 1 + Object.keys(G.cs).filter(i => suz(+i) === f).length + (hasW(f, 'sdn') ? 2 : 0);
 const CRES = {
@@ -787,12 +1050,12 @@ function climate() {
 function aiEra12(f) {
   const F = Fa(f);
   if (corpsOf(f).length < corpMax(f) && F.gold >= 10 && F.pa > 0) { const i = G.own.map((o, i) => i).find(i => real(G.own[i]) && G.own[i] !== f && peace(f, G.own[i]) && nb(i, 'mer') && !G.corp.some(c => c.f === f && c.i === i)); if (i != null) openCorp(f, i); }
-  if (countB(f, 'sil') && F.gold >= 8) { const j = owned(f).flatMap(i => G.A[i]).filter(j => hostile(f, j) && real(G.own[j]) && G.tr[j] >= 3).sort((a, b) => G.tr[b] - G.tr[a])[0]; if (j != null) missile(f, j); }
+  if (countB(f, 'sil') && F.gold >= 8 && F.mslT !== G.round) { const j = msTargs(f).filter(j => G.tr[j] >= 3).sort((a, b) => G.tr[b] - G.tr[a])[0]; if (j != null) missile(f, j); }
 }
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
 const vicMin = () => Math.ceil(G.rounds / 2); // vitórias novas só da metade da partida em diante
-const vicOn = k => !G.sc.vic || G.sc.vic.includes(k);
+const vicOn = k => k === 'sci' && G.sc.tech === 'fan' ? false : k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
 const rivals = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o));
 // V-04: turismo acumulado contra a cultura acumulada de cada rival
 const tourInc = f => anar(f) ? 0 : Math.round(cultureInc(f) / 4 + 2 * wwCount(f) + countB(f, 'mus') + countB(f, 'ztu') + countB(f, 'pqn') + (Fa(f).gamesT >= G.round ? 3 : 0));
@@ -803,9 +1066,80 @@ const VIC = {
   cul: { n: 'Cultura', fx: 'seu turismo acumulado passa do dobro da cultura acumulada de cada rival (mín. 250)', p: f => { const t = Fa(f).tour || 0, r = rivals(f); return r.length ? Math.min(1, t / (250 * G.len.k), ...r.map(o => t / Math.max(1, 2 * (Fa(o).cuT || 0)))) : 0; } },
   dip: { n: 'Diplomacia', fx: '20 pontos de favor no Congresso Mundial (votar com a maioria, sediar jogos, proteger cidades-estado)', p: f => Math.min(1, (Fa(f).fav || 0) / 20) },
   eco: { n: 'Economia', fx: 'metade do ouro do mundo (reservas e filiais, mín. 120) por 10 turnos, ou 4 monopólios', p: f => Math.max(monoOf(f).length / 4, Math.min(1, (Fa(f).ecoT || 0) / 10)) },
-  rel: { n: 'Fé', fx: 'sua fé é a maioria em todas as facções vivas e segue 70% dos territórios do mundo', p: f => { if (!G.faiths[f]) return 0; const fs = G.order.filter(o => Fa(o).alive && Fa(o).entered && owned(o).length); return fs.filter(o => { const T = owned(o); return G.fai.filter((x, i) => x === f && G.own[i] === o).length * 2 > T.length; }).length / Math.max(1, fs.length) * Math.min(1, G.fai.filter((x, i) => x === f && real(G.own[i])).length / Math.max(1, .7 * G.own.filter(real).length)); } },
+  rel: { n: 'Fé', fx: 'sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo', p: f => { if (!G.faiths[f]) return 0; const fs = G.order.filter(o => Fa(o).alive && Fa(o).entered && owned(o).length); return fs.filter(o => { const T = owned(o); return G.fai.filter((x, i) => x === f && G.own[i] === o).length * 2 > T.length; }).length / Math.max(1, fs.length) * Math.min(1, G.fai.filter((x, i) => x === f && real(G.own[i])).length / Math.max(1, .8 * G.own.filter(real).length)); } },
+  sha: { n: 'Sombra', fx: 'a Sombra cobre metade dos territórios do mundo', p: f => G.sc.shadow && f === G.sc.shadow.f ? Math.min(1, shadeN() / (G.sc.shadow.win * G.own.filter(o => o !== 'off').length)) : 0 }, // v97
+  tro: { n: 'Trono', fx: 'segurar Vasteira e ser reconhecido por 3 casas vivas (ou por todas, se restarem menos): aliança, casamento, ou trégua com relação de 20 ou mais', p: f => { const T = G.sc.throne; if (!T) return 0; const r = Math.min(1, recN(f) / Math.max(1, Math.min(T.n, rivals(f).length + G.order.filter(o => o !== f && allied(f, o) && Fa(o).alive).length))); return G.own[G.ix[T.cap]] === f ? r : Math.min(.5, r / 2); } }, // v99
   eco2: { n: 'Ecológica', fx: 'mundo com pouca poluição por 20 turnos e você liderando as energias limpas (mín. 2)', p: f => (G.green || 0) >= 1 && greenLead() === f ? Math.min(1, G.green / 20) : 0 },
 };
+// v97 (FN-02): a Sombra. sc.shadow = { f: facção, ch: chance de avançar por vizinho, flip: chance de um território mal guardado virar, win: fração do mundo para vencer }
+const shaded = i => !!G.sc.shadow && G.own[i] !== 'off' && (!!G.shd[i] || G.own[i] === G.sc.shadow.f);
+const shadeN = () => G.own.filter((o, i) => shaded(i)).length;
+function shadowTurn(f) {
+  const S = G.sc.shadow;
+  if (f === S.f) {
+    const src = G.own.map((o, i) => i).filter(shaded);
+    for (const i of src) for (const j of G.A[i]) if (G.own[j] !== 'off' && !shaded(j) && rnd() < S.ch * (nb(j, 'slz') ? .3 : 1)) G.shd[j] = 1;
+    if (!Fa(f).alive) return;
+    for (let j = 0; j < G.N; j++) {
+      const o = G.own[j]; if (!G.shd[j] || o === f || o === 'off' || (real(o) && Fa(o).capI === j) || G.tr[j] > 2 || nb(j, 'slz') || !G.A[j].some(i => G.own[i] === f) || rnd() > S.flip) continue;
+      G.own[j] = f; G.tr[j] = 2; G.q[j] = []; log(f, `${tname(j)} cede à Sombra e passa para ${fname(f)}.`);
+    }
+  } else for (const i of owned(f)) if (G.shd[i] && (nb(i, 'slz') || (has(f, 'mal') && rnd() < .2))) G.shd[i] = 0; // Santuário da Luz limpa; com Luz Sagrada, 20% por turno
+}
+// v97: artefatos (sc.arts): quem controla o território tem o poder, no formato dos poderes de líder
+// v99 (FN-03): casas nobres. sc.throne = { cap, n }: vitória do Trono; sc.heirs: idade, morte e herdeiro; sc.wed: casamentos (pacto 'cas')
+const weds = f => G.pacts.filter(p => p.k === 'cas' && (p.a === f || p.b === f)).length;
+const recog = (o, f) => allied(o, f) || pact(o, f, 'cas') || (G.truce.has(tk(o, f)) && relOf(o, f).v >= 20);
+const recN = f => G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).entered && recog(o, f)).length;
+function houseTurn(f) {
+  const F = Fa(f); if (!real(f) || !F.alive) return;
+  if (G.sc.wed) F.stab = Math.min(100, F.stab + weds(f));
+  if (!G.sc.heirs) return;
+  if (F.age == null) F.age = 44 + Math.floor(rnd() * 18);
+  F.age++;
+  if (F.age < 55 || rnd() > (F.age - 50) * .015) return;
+  const d = G.sc.f.find(x => x.id === f), Ls = d ? leadersOf(G.sc.id, d) : [], old = F.L;
+  F.gen = (F.gen || 0) + 1;
+  if (F.gen === 1 && Ls.length > 1) {
+    const k = (F.lead + 1) % Ls.length, x = Ls[k];
+    Object.assign(F, { lead: k, L: x.n, ab: x.ab, Ly: x.y, Ld: x.d, fx: x.fx, age: 24 + Math.floor(rnd() * 14) });
+    F.stab = Math.max(0, F.stab - 5); log(f, `${old} morre. ${F.L} herda ${fname(f)}.`);
+  } else {
+    const sp = weds(f) > 0, ts = owned(f).filter(i => i !== F.capI && G.tr[i] <= 3);
+    F.stab = Math.max(0, F.stab - (sp ? 8 : 15)); F.L = `Herdeiro de ${fname(f)}`; F.fx = []; F.age = 18 + Math.floor(rnd() * 10);
+    if (!sp && ts.length) { const i = ts[Math.floor(rnd() * ts.length)]; G.own[i] = 'reb'; G.tr[i] = 3; G.rl[i] = 'Pretendentes rivais'; G.fort[i] = 0; G.q[i] = []; }
+    log(f, `${old} morre sem herdeiro claro. ${sp ? 'A casa ligada por casamento garante a sucessão, mas a corte se divide.' : 'Pretendentes rivais pegam em armas.'}`);
+  }
+  if (f === G.player && !G.auto) toast(`${old} morreu. ${F.L} assume a casa.`);
+}
+// v100 (FN-03): estações e os Grandes Diques. sc.seasons = { cyc: [[nome, rodadas, ícone, chave]], cold: letras de terreno frio };
+// sc.wall = { dikes: territórios dos diques, need: guarnição mínima no primeiro ano (+1 por ano), reg: região que alaga }
+const season = () => { const S = G.sc.seasons; if (!S) return null; const L = S.cyc.reduce((t, c) => t + c[1], 0), yr = Math.floor((Math.max(1, G.round) - 1) / L); let r = (Math.max(1, G.round) - 1) % L; for (const [n, d, ic, k] of S.cyc) { if (r < d) return { n, ic, k, yr, first: r === 0 }; r -= d; } };
+const dikeNeed = () => G.sc.wall ? G.sc.wall.need + season().yr : 0;
+function seasonTurn(f) {
+  const F = Fa(f); if (!real(f) || !F.alive) return;
+  const se = season();
+  if (se.k === 'inv') for (const i of owned(f)) if (G.sc.seasons.cold.includes(G.ter[i]) && G.tr[i] > 4) G.tr[i]--; // o frio leva tropas acampadas
+  if (G.sc.wall) for (const n of G.sc.wall.dikes) { const i = G.ix[n]; if (G.own[i] === f && G.tr[i] >= dikeNeed()) F.pre += 1; } // guarnecer os Diques dá prestígio
+}
+function seasonRound() {
+  const S = G.sc.seasons; if (!S) return;
+  G.fld = (G.fld || Array(G.N).fill(0)).map(x => Math.max(0, x - 1));
+  const se = season(); if (!se.first) return;
+  log(G.player, `Começa o ${se.n.toLowerCase()} ${se.ic}.`);
+  if (se.k === 'out' && G.sc.wall) storm(se.yr);
+}
+function storm(yr) {
+  const W = G.sc.wall, need = W.need + yr;
+  for (const n of W.dikes) {
+    const i = G.ix[n]; if (G.own[i] === 'reb' || G.tr[i] >= need || rnd() > .6) continue;
+    const o = G.own[i]; G.own[i] = 'reb'; G.tr[i] = 4 + 2 * yr; G.rl[i] = 'Povo das Marés'; G.fort[i] = 0; G.q[i] = []; delete G.cs[i]; if (real(o) && Fa(o).alive && !owned(o).length) { Fa(o).alive = false; if (o === G.player && !G.auto) endGame(null, 'elim'); }
+    for (const j of [i, ...G.A[i]]) if (G.m.regions[G.m.terr[j].r] === W.reg) G.fld[j] = 3;
+    log(real(o) ? o : G.player, `A tempestade rompe ${n}: o mar alaga a costa baixa e o Povo das Marés desembarca.`);
+    if (!G.auto) toast(`A tempestade rompe ${n}!`);
+  }
+}
+const artsOf = f => (G.sc.arts || []).filter(a => G.own[G.ix[a.t]] === f);
 const clean = f => countB(f, 'sol') + countB(f, 'hid') + countB(f, 'rsv');
 const greenLead = () => { const a = G.order.filter(f => Fa(f).alive && real(f)).sort((x, y) => clean(y) - clean(x)); return a[0] && clean(a[0]) >= 2 && (!a[1] || clean(a[0]) > clean(a[1])) ? a[0] : null; };
 // fim de cada turno da facção: acumula turismo, cultura total, economia; confere vitórias e ameaças
@@ -829,7 +1163,7 @@ function vicRound() {
 const threatOf = f => Fa(f).hold > 0 || Object.keys(Fa(f).thr || {}).length > 0;
 function vicModal() {
   const me = G.player, fs = G.order.filter(f => Fa(f).alive && Fa(f).entered);
-  const rows = Object.entries(VIC).filter(([k]) => vicOn(k)).map(([k, V]) => {
+  const rows = Object.entries(VIC).filter(([k]) => vicOn(k)).sort(([a], [b]) => (b === 'sha' || b === 'tro') - (a === 'sha' || a === 'tro')).map(([k, V]) => {
     const lead = fs.slice().sort((a, b) => V.p(b) - V.p(a))[0], pm = V.p(me), pl = lead ? V.p(lead) : 0;
     return `<div class="tech"><div><b>${esc(V.n)}</b> <span class="hint">${esc(V.fx)}</span><p>Você ${pbar(pm, 1)} ${Math.round(100 * pm)}%${lead && lead !== me ? ` · líder ${esc(fname(lead))} ${Math.round(100 * pl)}%` : ''}</p></div></div>`;
   }).join('');
@@ -837,6 +1171,7 @@ function vicModal() {
 }
 // ---------- parte 14: modo Civilização, gerador de mundo (MC-01 a MC-08, MC-14 a MC-16) ----------
 // tudo sai de uma semente: o mesmo código gera o mesmo mundo
+const CIV_SEAS = ['Mar das Gaivotas', 'Mar Esmeralda', 'Mar dos Ventos', 'Baía Serena', 'Mar de Âmbar', 'Mar das Tormentas', 'Mar Profundo', 'Mar de Cobalto', 'Estreito dos Corsários', 'Mar das Brumas', 'Mar do Poente', 'Mar das Correntes', 'Golfo de Prata', 'Mar das Baleias', 'Mar Turquesa', 'Mar dos Recifes', 'Mar de Coral', 'Mar Sombrio', 'Golfo das Âncoras', 'Mar do Nascente', 'Mar das Ilhas', 'Mar de Vidro', 'Mar dos Faróis', 'Mar Bravio']; // v88
 const CIV_SIZE = { p: { n: 'Pequeno', t: 40, f: 4 }, m: { n: 'Médio', t: 70, f: 6 }, g: { n: 'Grande', t: 110, f: 8 }, e: { n: 'Enorme', t: 160, f: 10 } };
 const CIV_TYPE = { cont: 'Continentes', pan: 'Pangeia', arq: 'Arquipélago', mar: 'Mar interior' };
 const CIV_START = { ant: 'Antiguidade', med: 'Idade Média', pol: 'Idade Moderna' };
@@ -917,11 +1252,18 @@ function civMap(o) {
   });
   L.forEach((c, a) => {
     const t = ter[a], riv = 'mhd'.includes(t) ? false : nbL[a].some(b => 'mh'.includes(ter[b])) && R() < .55, dep = [];
-    const pool = POOL[t].concat(coast[a] ? ['pei', 'per'] : []);
+    const pool = POOL[t].concat(coast[a] ? ['pei', 'per'] : [], riv ? ['arg'] : []); // v85: argila nas margens dos rios
     if (R() < .7) dep.push(pool[Math.floor(R() * pool.length)]); if (R() < .25) { const d = pool[Math.floor(R() * pool.length)]; if (!dep.includes(d)) dep.push(d); }
     geo[terr[a].n] = t + (riv ? 'r' : '') + (dep.length ? ' ' + dep.join(',') : '');
   });
-  return { m: { w, h, regions, terr, adj, sea, credit: `Mundo gerado · semente ${o.seed}` }, geo, ter, nbL, coast, R };
+  // v88: mares do mundo gerado. As células de mar se juntam em zonas de umas 12 células: a semente de cada zona é a
+  // célula de mar mais longe das já escolhidas e a zona cresce pela água. Sem sorteio (não muda o resto do mundo).
+  const seaC = cells.map((_, i) => i).filter(i => !land.has(i)), K = Math.max(3, Math.round(seaC.length / 12)), zs = [], dz = new Map(seaC.map(i => [i, 1e9]));
+  for (let k = 0; k < K && seaC.length; k++) { let b = -1, bd = -1; for (const i of seaC) if (dz.get(i) > bd) { bd = dz.get(i); b = i; } if (k && bd < 2 * sp) break; zs.push(b); for (const i of seaC) dz.set(i, Math.min(dz.get(i), Math.hypot(pts[i][0] - pts[b][0], pts[i][1] - pts[b][1]))); }
+  const zc = new Map(zs.map((c, z) => [c, z])), zq = [...zs];
+  for (let k = 0; k < zq.length; k++) for (const d of nbr[zq[k]]) if (!land.has(d) && !zc.has(d)) { zc.set(d, zc.get(zq[k])); zq.push(d); }
+  const zones = zs.map((c, z) => { const t = new Set(), a = new Set(); for (const [s, v] of zc) if (v === z) for (const d of nbr[s]) { if (ix.has(d)) t.add(ix.get(d)); else if (zc.has(d) && zc.get(d) !== z) a.add(zc.get(d)); } return { n: CIV_SEAS[(z + o.seed) % CIV_SEAS.length] + (z >= CIV_SEAS.length ? ' ' + (Math.floor(z / CIV_SEAS.length) + 1) : ''), x: Math.round(pts[c][0]), y: Math.round(pts[c][1]), t: [...t].sort((p, q) => p - q), a: [...a].sort((p, q) => p - q) }; });
+  return { m: { w, h, regions, terr, adj, sea, zones, credit: `Mundo gerado · semente ${o.seed}` }, geo, ter, nbL, coast, R };
 }
 // MC-10, MC-14 a MC-16: facções geradas, tribos, ruínas e maravilhas naturais
 const CIV_C = ['#c8443a', '#3f6fd1', '#d6b33a', '#3f9a6b', '#8a6bbf', '#c86f3a', '#5fae9a', '#b8892f', '#d16aa0', '#7f95a3'];
@@ -961,10 +1303,16 @@ function civSetup(o) {
 const AGENDA = {
   mar: ['admira maravilhas', (a, b) => wwCount(b) ? 10 : 0], exr: ['teme exércitos grandes', (a, b) => power(b) > 1.3 * power(a) ? -10 : 0],
   paz: ['aprecia quem vive em paz', (a, b) => Fa(b).ww ? -5 : 8], cie: ['respeita a ciência', (a, b) => Fa(b).tech.length > Fa(a).tech.length ? 8 : 0],
+  // v81 (IA-23): mais quatro, e todo líder da IA passa a ter uma, em qualquer cenário
+  com: ['valoriza parceiros de comércio', (a, b) => G.routes.some(r => rLive(r) && tk(r.f, r.o) === tk(a, b)) ? 8 : 0],
+  fe: ['zela pela própria fé', (a, b) => facFaith(a) && facFaith(b) ? (facFaith(a) === facFaith(b) ? 8 : -6) : 0],
+  exp: ['desconfia de impérios em expansão', (a, b) => owned(b).length > 1.4 * owned(a).length ? -8 : 0],
+  pal: ['honra a palavra dada', (a, b) => (Fa(b).agr || 0) ? -10 : 5],
 };
-const agendaRel = (a, b) => { const A = Fa(a).agenda && AGENDA[Fa(a).agenda]; if (!A) return null; const v = A[1](a, b); return v ? [`agenda: ${A[0]}`, v] : null; };
+const agendaOf = n => { const K = Object.keys(AGENDA); let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return K[h % K.length]; }; // a mesma pessoa tem sempre a mesma agenda
+const agendaRel = (a, b) => { const A = a !== G.player && Fa(a).agenda && AGENDA[Fa(a).agenda]; if (!A) return null; const v = A[1](a, b); return v ? [`agenda: ${A[0]}`, v] : null; };
 function civInit() {
-  for (const f of G.order) { const F = Fa(f); G.lv[F.capI] = Math.max(2, G.lv[F.capI] - 1); F.agenda = Object.keys(AGENDA)[Math.floor(rnd() * 4)]; F.nFund = 0; }
+  for (const f of G.order) { const F = Fa(f); G.lv[F.capI] = Math.max(2, G.lv[F.capI] - 1); F.agenda = Object.keys(AGENDA)[Math.floor(rnd() * Object.keys(AGENDA).length)]; F.nFund = 0; }
   G.seen = new Set(); civSee();
 }
 // MC-11: névoa de guerra do jogador; satélites (K-113) revelam tudo
@@ -1030,7 +1378,7 @@ civSetup({});
 // UI-11: bônus de ataque (o mesmo do combate) e chance de vencer atacando até o fim
 function atkBonus(i, j) {
   const a = G.own[i], A = Fa(a), aw = armyOf(a), dw = armyOf(G.own[j]), hc = OPEN.includes(G.ter[j]) && (aw.includes('cav') || aw.includes('kni')) && !dw.includes('lin');
-  return armyAtk(aw, j) + (hc ? 1 : 0) + ((G.win[i] || 0) >= (pol(a, 'dis') ? 2 : 3) ? 1 : 0) + (prin(i, 'gue') && G.fai[j] !== G.fai[i] ? 1 : 0) + genBonus(a, i) + (A.ofs ? 1 : 0) + (G.bld[i].some(k => STRUCT[k].atk && nb(i, k)) ? 1 : 0) + (A.camp && hasW(a, 'csg') ? 1 : 0) + ldCB(a, j, 'atk');
+  return armyAtk(aw, j) + (hc ? 1 : 0) + ((G.win[i] || 0) >= (pol(a, 'dis') ? 2 : 3) ? 1 : 0) + (prin(i, 'gue') && G.fai[j] !== G.fai[i] ? 1 : 0) + genBonus(a, i) + (A.ofs ? 1 : 0) + (G.bld[i].some(k => STRUCT[k].atk && nb(i, k)) ? 1 : 0) + (A.camp && hasW(a, 'csg') ? 1 : 0) + ldCB(a, j, 'atk') + ((A.asup || {})[j] === G.round ? 1 : 0); // v90: apoio aéreo
 }
 // v52: guarda o resultado por par e tamanho das tropas; oddsLeft diz quantas tropas sobram, em média, quando o ataque vence
 const OC = new Map(); let oddsLeft = 0;
@@ -1108,7 +1456,7 @@ function eraCrisis() {
 }
 // UI-12: guia em camadas. Primeiro o turno básico; depois comércio, diplomacia, governo e vitórias
 const GUIDE = [
-  [['ref', 'Posicione os reforços clicando nos seus territórios'], ['camp', 'Na barra sob o mapa, abra Militar e declare campanha (não custa nada) para poder atacar'], ['atk', 'Clique num território seu e depois num vizinho inimigo'], ['obra', 'Clique num território seu e ponha uma obra na fila'], ['res', 'Escolha uma pesquisa'], ['end', 'Encerre o turno']],
+  [['ref', 'Posicione os reforços clicando nos seus territórios'], ['atk', 'Para atacar, clique num território seu e depois num vizinho inimigo (é opcional)'], ['obra', 'Clique num território seu e ponha uma obra na fila'], ['res', 'Escolha uma pesquisa'], ['end', 'Encerre o turno']],
   [['routes', 'Abra Comércio e veja onde cabem rotas'], ['dipl', 'Abra Diplomacia e veja o que cada facção aceita'], ['govm', 'Abra Governo e fé'], ['vicm', 'Abra Vitórias e veja quem está perto de vencer']],
   [['lens', 'Troque a lente do mapa (Relevo, Terreno, Recursos…) e leia a legenda'], ['empire', 'Numa região sua, abra o Rendimento da região e depois o Resumo do império'], ['techs', 'Abra a Árvore de tecnologias e veja o que está por descobrir'], ['sup', 'Numa região sua, abra Abastecimento e mande comida ou produção a outra']],
 ];
@@ -1132,15 +1480,13 @@ function advice() {
   const add = (ic, t, k, lab, i) => L.push({ ic, t, k, lab, i });
   if (G.offers.length || (G.dem && G.dem.to === me)) add('🤝', 'Há proposta diplomática esperando a sua resposta.', 'dipl', 'Responder');
   if (!F.res && Object.values(TK).some(t => techOk(me, t))) add('🔬', 'Nenhuma pesquisa em andamento: o saber deste turno se perde.', 'techs', 'Escolher pesquisa');
-  const idle = T.filter(i => !G.q[i].length && Object.keys(STRUCT).some(k => canQueue(me, k, i)));
-  if (idle.length) add('🏗', `${idle.length} território(s) sem obra na fila: ${idle.slice(0, 3).map(tname).join(', ')}${idle.length > 3 ? '…' : ''}.`, 'works', 'Abrir Obras');
   if ((F.gf || []).length) add('🌟', `${F.gf.map(t => GF[t].n).join(', ')} à sua espera.`, 'fig', 'Usar');
   const cv = CIVIC.filter(c => civOk(me, c) && F.cu >= civCost(c));
   if (cv.length && !anar(me)) add('🎭', `Cultura suficiente para adotar ${cv[0].n}${cv.length > 1 ? ' ou outra cívica' : ''}.`, 'civ', 'Ver cívicas');
   if (Object.keys(slots(me)).some(t => freeSlot(me, t) > 0 && Object.entries(POL).some(([k, p]) => p.t === t && civ(me, p.c) && !pol(me, k)))) add('📜', 'Há vaga de política livre e uma política que cabe nela.', 'pol', 'Ver políticas');
   if (!F.pan && has(me, 'mis') && F.cu >= 10) add('🙏', 'Você já pode escolher um panteão.', 'fe', 'Ver crenças');
   if (govrN(me) < govrMax(me) && T.some(i => !govrAt(i))) add('🧑‍💼', `${govrMax(me) - govrN(me)} governador(es) sem território.`, 'gvr', 'Nomear');
-  if (G.phase === 'atk' && myRoutes(me).length < routeMax(me) && F.gold >= ECON.route && routeCands(me).length) add('🚢', 'Há vaga de rota comercial e uma rota possível.', 'routes', 'Ver rotas');
+  if (myRoutes(me).length < routeMax(me) && F.gold >= ECON.route && routeCands(me).length) add('🚢', 'Há vaga de rota comercial e uma rota possível.', 'routes', 'Ver rotas');
   const risk = T.map(i => [i, ...riskOf(i)]).filter(x => x[1] >= .5).sort((a, b) => (b[0] === F.capI) - (a[0] === F.capI) || b[1] - a[1]).slice(0, 3);
   for (const [i, p, w] of risk) add('⚠', `${tname(i)}${i === F.capI ? ' (capital)' : ''} em risco: ${tname(w)} tem ${G.tr[w]} tropas contra as suas ${G.tr[i]} e venceria ${Math.round(100 * p)}% das vezes.`, 'sel', 'Ver', i);
   return L;
@@ -1185,20 +1531,22 @@ function guideHtml() {
 const mktHtml = me => { const g = goods(me), L = Object.keys(DEP).filter(d => !g.has(d) && G.order.some(o => o !== me && Fa(o).alive && real(o) && goodsAll(o).has(d))); return `<h4>Mercado mundial</h4><p class="hint">Compre o acesso a um bem por 5 turnos. O preço sobe quando poucos produzem.</p><p>${L.map(d => `<button class="mini" data-a="buy" data-d="${d}" ${Fa(me).gold >= mktPrice(d) ? '' : 'disabled'}>${DEP[d].ic} ${esc(DEP[d].n)} ${mktPrice(d)}💰</button>`).join(' ') || 'Nada à venda agora.'}</p>${bought(me).length ? `<p class="hint">Comprado: ${bought(me).map(d => DEP[d].n).join(', ')}</p>` : ''}`; };
 const coloPair = f =>{ for (const i of owned(f).filter(i => G.lv[i] >= 3).sort((a, b) => G.lv[b] - G.lv[a])) { const j = G.A[i].find(j => G.own[j] === f && G.lv[j] === 1 && !occupied(j)); if (j != null) return [i, j]; } return null; };
 const paOf = f => 99 || ECON.pa + agePA(f) + (has(f, 'adm') ? 1 : 0) + ({ rep: 1, abs: 1, dem: 2 }[gov(f)] || 0) + Math.min(2, Math.floor(owned(f).filter(i => G.lv[i] >= 3).length / 3)); // S-04
-const troopCost = f => Math.max(1, Math.round(((has(f, 'con') ? 1 : ECON.troop) - (gov(f) === 'feu' ? 1 : 0)) * (pol(f, 'csc') ? .75 : 1))); // G-05, G-20
+const troopCost = f => Math.max(1, Math.round(((has(f, 'con') ? 1 : ECON.troop) - (gov(f) === 'feu' || gov(f) === 'jun' ? 1 : 0)) * (pol(f, 'csc') ? .75 : 1) * (pol(f, 'smp') ? 1.25 : 1))); // G-05, G-20
 // ---------- obras em turnos (parte 2: P-01 a P-04, P-08, P-11) ----------
 // pedra barateia muralhas, templos e maravilhas; madeira, portos, oficinas e quartéis (R-25, R-26)
-const CHEAP = { ped: ['for', 'tem', 'mar', 'cas', 'cat', 'aqu'], mad: ['por', 'ofi', 'qua', 'pal', 'ser'] };
+const CHEAP = { ped: ['for', 'tem', 'mar', 'cas', 'cat', 'aqu'], mad: ['por', 'ofi', 'qua', 'pal', 'ser'], arg: ['ofi', 'cel', 'aqu'], ura: ['nuc'], bau: ['bae'], trr: ['elc', 'sol'] }; // v84: argila, urânio, bauxita e terras raras
+// jazidas que o jogador vê: as de era avançada (hid) só depois da tecnologia que as revela
+const depSeen = i => G.dep[i].filter(d => !DEP[d].hid || G.auto || has(G.player, REVEAL[d]));
 const STONE = ['for', 'tem', 'mon', 'pdr', 'cas', 'cat']; // Grandes Pirâmides (C-200)
 const pCost = (f, k, i) => {
   const g = real(f) ? goods(f) : new Set(), c = Object.entries(CHEAP).some(([d, ks]) => ks.includes(k) && g.has(d)), p = STONE.includes(k) && hasW(f, 'pir');
-  const t = i == null ? 1 : STRUCT[k].road ? ({ m: 2, w: 2, d: 1.5 }[G.ter[i]] || 1) : ({ m: 1.25, w: 1.25 }[G.ter[i]] || 1); // L-11; v26: relevo encarece obras
-  const gv = (STRUCT[k].road && pol(f, 'est') ? .5 : 1) * (k === 'cas' && gov(f) === 'feu' ? .75 : 1) * (STRUCT[k].wonder && gov(f) === 'abs' ? .75 : 1) * (gov(f) === 'pce' && ['zin', 'zen'].includes(STRUCT[k].need) ? .75 : 1) * (STRUCT[k].wonder ? 1 - ldv(f, 'MV') / 100 : 1); // v40: LD-MV // G-10 // G-22, G-05, G-07
+  const t = i == null || nb(i, 'tun') ? 1 : STRUCT[k].road ? ({ m: 2, w: 2, d: 1.5 }[G.ter[i]] || 1) : ({ m: 1.25, w: 1.25 }[G.ter[i]] || 1); // L-11; v26: relevo encarece obras
+  const gv = (!STRUCT[k].wonder && pol(f, 'obr') ? .85 : 1) * (STRUCT[k].road && pol(f, 'est') ? .5 : 1) * (k === 'cas' && gov(f) === 'feu' ? .75 : 1) * (STRUCT[k].wonder && gov(f) === 'abs' ? .75 : 1) * (gov(f) === 'pce' && ['zin', 'zen'].includes(STRUCT[k].need) ? .75 : 1) * (STRUCT[k].wonder ? 1 - ldv(f, 'MV') / 100 : 1); // v40: LD-MV // G-10 // G-22, G-05, G-07
   return Math.round(STRUCT[k].pc * G.len.k * (has(f, 'eng') ? .75 : 1) * (c ? .75 : 1) * (p ? .75 : 1) * t * gv);
 };
 const qMax = f => has(f, 'adm') ? 5 : 3;
 function prodOf(i) {
-  return real(G.own[i]) ? Math.max(1, Math.round(yieldOf(i).prod * (govrAt(i) === 'int' ? 1.25 : 1) * (1 + G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].pm || 0), 0)) * (gov(G.own[i]) === 'ppu' ? 1.25 : 1))) : 0; // C-47, G-09 // F-03
+  return real(G.own[i]) ? Math.max(1, Math.round(yieldOf(i).prod * (govrAt(i) === 'int' ? (govrLv(i) > 1 ? 1.4 : 1.25) : 1) * (1 + G.bld[i].reduce((s, k) => s + (nb(i, k) && STRUCT[k].pm || 0), 0)) * (gov(G.own[i]) === 'ppu' ? 1.25 : 1) * (G.spf && G.spf[i] && G.spf[i].gre >= G.round ? .5 : 1))) : 0; // C-47, G-09 // F-03; v87: greve
 }
 const queued = (i, k) => G.q[i].some(x => x.k === k);
 const hasWonder = f => owned(f).some(j => built(j, 'mar') || queued(j, 'mar'));
@@ -1229,7 +1577,8 @@ function canQueue(f, k, i) {
   if (!S.z && (S.coast && !coastal(i) || S.lv && G.lv[i] < S.lv)) return false;
   if (S.need && ![].concat(S.need).some(b => built(i, b))) return false;
   if (S.dep && !S.dep.some(d => G.dep[i].includes(d))) return false;
-  if (S.rioReq && !G.riv[i]) return false;
+  if (S.rioReq && !G.riv[i] || S.noRio && G.riv[i] || S.terReq && !S.terReq.includes(G.ter[i])) return false;
+  if (S.needA && !built(i, S.needA)) return false;
   if (S.near && ![i, ...G.A[i]].some(j => S.near.includes(G.ter[j]))) return false;
   if (S.ww && owned(f).some(j => queued(j, k))) return false;
   return !reqF(f, k);
@@ -1245,11 +1594,45 @@ function finishWork(i, n) {
   const f = G.own[i], x = G.q[i].splice(n, 1)[0]; G.bld[i].push(x.k); Fa(f).nB++;
   log(f, `${fname(f)} conclui ${sName(x.k)} em ${tname(i)}.`);
   if (STRUCT[x.k].wonder) era(f, G.bld.filter(b => b.some(k => STRUCT[k].wonder)).length === 1 ? 3 : 1, `concluiu ${sName(x.k)}`); // E-10
+  if (STRUCT[x.k].wonder) gainCard(f); // v79: maravilha concluída rende carta de gestão
   if (STRUCT[x.k].ww) for (let j = 0; j < G.N; j++) { const n0 = G.q[j].length; G.q[j] = G.q[j].filter(y => y.k !== x.k); if (G.q[j].length < n0 && real(G.own[j])) log(G.own[j], `${fname(G.own[j])} perde a obra de ${sName(x.k)}: outra facção terminou primeiro.`); }
+}
+// v63 (P-14): foco de produção. Região sem obra na fila não perde a produção: ela vira o recurso do foco escolhido.
+// r = quantos ⚒ valem 1 unidade; tech = tecnologia que libera o foco. O foco padrão é a alimentação. Vale só para o jogador (a IA segue como antes).
+const FOCO = {
+  com: { ic: '🌾', n: 'Alimentação', un: 'comida', r: 3, d: 'Vira comida no estoque da região, que cresce de porte mais depressa e resiste à fome.' },
+  our: { ic: '💰', n: 'Riqueza', un: 'ouro', r: 4, tech: 'com', d: 'Vira ouro no tesouro do império. A república mercantil rende 50% a mais.' },
+  sab: { ic: '🔬', n: 'Ciência', un: 'saber', r: 5, tech: 'esc', d: 'Vira saber para a pesquisa em andamento.' },
+  cul: { ic: '🎭', n: 'Cultura', un: 'cultura', r: 4, tech: 'alv', d: 'Vira cultura, que paga as cívicas e as crenças.' },
+  fes: { ic: '🎉', n: 'Festividades', un: 'estabilidade', r: 6, tech: 'civ', d: 'Vira estabilidade para o império, até +3 por turno somando todas as regiões.' },
+};
+const focoWhy = (f, k) => { const t = FOCO[k].tech; return t && !has(f, t) ? `exige a tecnologia ${tName(t)}` : ''; };
+const focoOf = i => { const f = G.own[i], k = f === G.player && G.foc && G.foc[i]; return k && FOCO[k] && !focoWhy(f, k) ? k : 'com'; };
+// v76 (P-14): fila vazia não é pendência. Região sem obra produz o foco dela, sem aviso e sem exigir escolha.
+const focoGain = (i, k) => Math.max(1, Math.round((prodOf(i) + supNet(i, 'prod')) / FOCO[k].r * (k === 'our' && gov(G.own[i]) === 'rme' ? 1.5 : 1)));
+function focoApply(f, i) {
+  const F = Fa(f), k = focoOf(i), g = focoGain(i, k);
+  if (k === 'com') G.food[i] += g;
+  else if (k === 'our') F.gold += g;
+  else if (k === 'sab') F.sci += g;
+  else if (k === 'cul') F.cu = (F.cu || 0) + g;
+  else if (k === 'fes') { const v = Math.min(g, 3 - (F.fesN || 0)); F.fesN = (F.fesN || 0) + v; F.stab = Math.min(100, F.stab + v); }
+}
+// caixa do foco na aba de obras da região
+function focoBox(i) {
+  const me = G.player, fk = focoOf(i), idle = !G.q[i].length, lock = Object.keys(FOCO).filter(k => focoWhy(me, k));
+  return `<details class="rbox foco"${idle ? ' open' : ''}><summary><h5>Foco da produção: ${FOCO[fk].ic} ${FOCO[fk].n} <span class="hint">${idle ? 'ativo: a região está produzindo' : 'vale quando a fila esvaziar'}</span></h5></summary>
+    <p class="hint">Construir é opcional. Sem obra na fila, os ${prodOf(i) + supNet(i, 'prod')} ⚒ desta região viram o que você escolher aqui.</p>
+    <div class="cats">${Object.keys(FOCO).map(k => { const w = focoWhy(me, k); return `<button class="mini ${k === fk ? 'on' : ''}" data-a="foco" data-i="${i}" data-k="${k}" aria-pressed="${k === fk}" ${w ? 'disabled' : ''} title="${esc(FOCO[k].d + (w ? ' Bloqueado: ' + w + '.' : ''))}">${FOCO[k].ic} ${FOCO[k].n} <small>${w ? '🔒' : '+' + focoGain(i, k)}</small></button>`; }).join('')}</div>
+    <p class="hint adv">${FOCO[fk].ic} <b>${FOCO[fk].n}:</b> +${focoGain(i, fk)} de ${FOCO[fk].un} por turno. ${esc(FOCO[fk].d)}</p>
+    ${lock.length ? `<p class="hint">🔒 ${lock.map(k => `${FOCO[k].n} ${esc(focoWhy(me, k))}`).join('; ')}.</p>` : ''}
+    <p class="hint"><button class="mini" data-a="focoAll" data-k="${fk}" title="Põe este foco em todas as suas regiões. Cada uma só o usa quando a fila dela esvazia.">Usar ${FOCO[fk].n} em todas as regiões</button></p></details>`;
 }
 // produção do território entra no item do topo; o excesso passa ao seguinte
 function produce(f) {
+  const foc = f === G.player ? !G.auto : G.diff === 2 && real(f); if (foc) Fa(f).fesN = 0; // P-14: vale para o jogador; no Difícil, a IA também aproveita (em comida). Com a IA ligada sempre, as simulações deram mais vitórias por domínio
   for (const i of owned(f)) {
+    if (foc && !G.q[i].length) { focoApply(f, i); continue; } // P-14: fila vazia, a produção segue o foco
     let p = prodOf(i) + supNet(i, 'prod') + (G.q[i].length ? ldv(f, 'OB') : 0);
     while (p > 0 && G.q[i].length) {
       const x = G.q[i][0], use = Math.min(p, pCost(f, x.k, i) - x.p);
@@ -1261,7 +1644,7 @@ function produce(f) {
 // manutenção (P-11 e A-44): tropas primeiro; sem ouro, desertam. Depois as obras, a mais cara desativa primeiro.
 function upkeepOf(f) {
   let b = 0, ex = 0;
-  for (const i of owned(f)) { for (const k of G.bld[i]) b += STRUCT[k].up || 0; ex += Math.max(0, G.tr[i] - ECON.freeT); }
+  for (const i of owned(f)) { for (const k of G.bld[i]) b += STRUCT[k].up || 0; ex += Math.max(0, G.tr[i] - ECON.freeT - (pol(f, 'smp') ? 2 : 0)); }
   return { b, t: Math.floor(ex / ECON.perT) };
 }
 function payUpkeep(f) {
@@ -1281,7 +1664,7 @@ function payUpkeep(f) {
   if (off) log(f, `${fname(f)} sem ouro: ${off} construção(ões) desativada(s) neste turno.`);
   F.upk = u.b + u.t; F.gold = pay;
 }
-const techOk = (f, t) => !has(f, t.k) && (t.req || []).every(r => has(f, r));
+const techOk = (f, t) => !has(f, t.k) && (!t.mg || G.sc.magic) && (t.req || []).every(r => has(f, r)); // v96: magia só nos cenários com magic
 const inflCost = (f, j) => Math.max(1, G.tr[j] + 1 - (has(f, 'ret') ? 1 : 0));
 const canRecruitAt = (f, i) => G.own[i] === f && (i === Fa(f).capI || nb(i, 'qua'));
 // v49 (UI-16): a influência vale para todo neutro ou rebelde que faça fronteira (terra ou mar) com qualquer território seu; a recusa diz o motivo
@@ -1296,17 +1679,57 @@ function inflWhy(f, j) {
 }
 const canInfl = (f, j) => !inflWhy(f, j);
 // v49: por que não dá para atacar j a partir de i ('' = pode)
-function atkWhy(f, i, j) {
-  if (G.own[i] !== f || !G.A[i].includes(j)) return 'Sem fronteira com um território seu.';
-  const d = G.own[j];
+// v62 (D-19): atacar quem está em trégua ou aliança é possível, mas rompe o tratado; brk diz qual ('' = nenhum ou aliado de equipe)
+const brk = (f, d) => real(d) && d !== f && peace(f, d) && !(Fa(f).team && Fa(f).team === Fa(d).team) ? (G.ally && G.ally.has(tk(f, d)) ? 'aliança' : 'trégua') : '';
+// soft (v78): ignora os reforços ainda por distribuir, que o próprio ataque coloca no território de origem
+function atkWhy(f, i, j, soft) {
+  if (G.own[i] !== f || !G.AZ[i].includes(j)) return 'Sem fronteira com um território seu.';
+  const d = G.own[j], F = Fa(f);
   if (d === f) return 'O território já é seu.';
-  if (!hostile(f, j)) return real(d) && allied(f, d) ? 'Aliado.' : 'Em trégua: rompa a trégua no painel de facções para atacar.';
-  if (G.phase !== 'atk') return 'Ataques acontecem na fase de ações.';
-  if (!Fa(f).camp) return 'Declare campanha para atacar.';
-  if (G.tr[i] < 2) return `${tname(i)} precisa de 2 ou mais tropas para atacar.`;
-  if (!seaOk(f, i, j)) return 'Sem frota disponível para atravessar o mar neste turno.';
+  if (d === 'off') return 'Território fora deste cenário.';
+  if (!hostile(f, j) && !brk(f, d)) return 'Aliado de equipe: não pode ser atacado.';
+  const pend = f === G.player && F.reinf > 0 && G.phase !== 'mov' ? F.reinf : 0;
+  if (pend && !soft) return `Distribua os reforços antes de atacar (faltam ${F.reinf}).`;
+  if (G.phase === 'mov') return 'O remanejamento já começou: os ataques deste turno terminaram.';
+  if (G.phase !== 'atk' && !pend) return 'Distribua os reforços antes de atacar.';
+  if (pend) { if (G.tr[i] + pend < 2) return `${tname(i)} precisa de 2 ou mais tropas para atacar.`; if (!hostile(f, j) && !brk(f, d)) return 'Ataque indisponível agora.'; if (!seaOk(f, i, j)) return seaNo(); if (G.round <= openR() && real(d) && Fa(d).capI === j) return `Abertura: capitais ficam protegidas até o fim da rodada ${openR()}.`; return ''; }
+  if (G.tr[i] < 2) return `${tname(i)} precisa de 2 ou mais tropas para atacar: uma sempre fica guardando o lugar.`;
+  if (real(f) && F.cq >= cqMax(f)) return `Limite de ${cqMax(f)} conquista(s) por turno atingido: as tropas precisam consolidar o terreno.`;
+  if (!seaOk(f, i, j)) return seaNo();
   if (G.round <= openR() && real(d) && Fa(d).capI === j) return `Abertura: capitais ficam protegidas até o fim da rodada ${openR()}.`;
-  return canAtk(f, i, j) ? '' : 'Ataque indisponível agora.';
+  return brk(f, d) || canAtk(f, i, j) ? '' : 'Ataque indisponível agora.';
+}
+// tenta atacar j a partir de i: explica a recusa, avisa das consequências de romper tratado ou abre a batalha
+function tryAttack(i, j) {
+  const me = G.player, F = Fa(me), n = F.reinf;
+  if (n > 0 && G.turnF === me && !atkWhy(me, i, j, true)) { // v78: o ataque não exige distribuir antes; o que falta vai para o território que ataca, com confirmação
+    modal(`<h2>Atacar ${esc(tname(j))} a partir de ${esc(tname(i))}?</h2><p>Você ainda tem <b>${n}</b> reforço(s) por distribuir. Para atacar agora, eles vão todos para ${esc(tname(i))}, que fica com ${G.tr[i] + n} tropas.</p>`, [[`Pôr ${n} em ${tname(i)} e atacar`, () => { G.tr[i] += n; F.reinf = 0; G.sel = i; render(); setTimeout(() => tryAttack(i, j), 0); }], ['Voltar e distribuir', null]]);
+    return true;
+  }
+  const w = atkWhy(me, i, j);
+  if (w) { toast(w); return false; }
+  const b = brk(me, G.own[j]);
+  if (b) { warModal(i, j, b); return true; }
+  G.sel = i; G.tgt = j; render(); showBattlePanel(); return true;
+}
+function warModal(i, j, b) {
+  const me = G.player, d = G.own[j], F = Fa(me), cb = G.cb.has(me + '>' + d);
+  const lost = G.pacts.filter(p => tk(p.a, p.b) === tk(me, d) && (!p.u || p.u >= G.round)).map(p => PACT[p.k].n.toLowerCase());
+  const help = G.order.filter(x => x !== me && x !== d && Fa(x).alive && (pact(x, d, 'def') || pact(x, d, 'ali')) && G.truce.has(tk(x, me)));
+  const others = G.order.filter(x => x !== me && x !== d && Fa(x).alive).length;
+  const L = [
+    `Sua estabilidade cai 15: de ${Math.round(F.stab)} para ${Math.max(0, Math.round(F.stab) - 15)}.`,
+    b === 'aliança' ? `A aliança e a trégua com ${fname(d)} acabam: vocês passam a ser inimigos.` : `A trégua com ${fname(d)} acaba: os dois lados passam a poder se atacar.`,
+    lost.length ? `Acabam junto: ${lost.join(', ')}.` : '',
+    cb ? `Você tem motivo de guerra contra ${fname(d)}: as outras facções não tratam isto como traição.` : `${fname(d)} passa a ver você como traidor (opinião −40)${others ? ` e as outras ${others} facções perdem confiança em você (−10 cada)` : ''}. Novos acordos ficam mais difíceis pelo resto da partida.`,
+    help.length ? `Entram na guerra contra você, por defesa mútua: ${help.map(fname).join(', ')}.` : 'Nenhuma outra facção entra na guerra por causa deste ataque.',
+    'Atacar neste turno soma cansaço de guerra.',
+  ].filter(Boolean);
+  modal(`<h2>Atacar ${esc(tname(j))} rompe a ${b} com ${esc(fname(d))}</h2><p>O que acontece se você confirmar:</p><ul>${L.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="hint">Chance de vencer esta batalha atacando até o fim: ${Math.round(100 * odds(i, j))}%.</p>`,
+    [[`Romper a ${b} e atacar`, () => {
+      G.truce.delete(tk(me, d)); F.stab = Math.max(0, F.stab - 15); betray(me, d); log(me, `Você rompe a ${b} com ${fname(d)} ao atacar ${tname(j)} (−15 de estabilidade).`);
+      if (canAtk(me, i, j)) { G.sel = i; G.tgt = j; render(); showBattlePanel(); } else render();
+    }], ['Não atacar', () => { G.sel = j; G.tab = 'reg'; sideOpen(); render(); }]]);
 }
 // v24: sem pontos de ação. Com chave, a ação só vale 1 vez por turno (festas, impostos, agitadores, espião, enviado)
 const spend = (f, k) => { if (!k) return true; const U = Fa(f).used || (Fa(f).used = {}); if (U[k] === G.round) return false; U[k] = G.round; return true; };
@@ -1341,7 +1764,7 @@ function act(f, a, x, y) {
   }
   if (a === 'camp') {
     if (F.camp) return 'A campanha já foi declarada.';
-    F.camp = true; F.nC = (F.nC || 0) + 1; log(f, `${fname(f)} declara campanha militar.`);
+    F.camp = true; F.nC = (F.nC || 0) + 1; log(f, `${fname(f)} parte para o ataque.`);
   } else if (a === 'rec') {
     if (F.recOn) return 'O recrutamento já está aberto neste turno.';
     if (F.gold < troopCost(f)) return 'Ouro insuficiente.';
@@ -1464,7 +1887,7 @@ function checkRoutes() {
     return ok;
   });
 }
-const routeGold = f => { const m = (pol(f, 'tar') ? 1 : 0) + (gov(f) === 'tcn' ? 1 : 0) + (monoOf(f).length ? 1 : 0); return Math.round(G.routes.reduce((s, r) => s + (rLive(r) && (r.f === f || r.o === f) && r.f !== r.o ? RT[r.k].g + (pact(r.f, r.o, 'com') ? 1 : 0) + (pol(f, 'liv') ? 1 : 0) + m : 0), 0) * (gov(f) === 'pce' ? .5 : 1)); }; // DP-05, T-19, T-20, G-10, G-11
+const routeGold = f => { const m = (pol(f, 'tar') ? 1 : 0) + (gov(f) === 'tcn' ? 1 : 0) + (gov(f) === 'oli' ? 1 : 0) + (monoOf(f).length ? 1 : 0); return Math.round(G.routes.reduce((s, r) => s + (rLive(r) && (r.f === f || r.o === f) && r.f !== r.o ? RT[r.k].g + (pact(r.f, r.o, 'com') ? 1 : 0) + (pol(f, 'liv') ? 1 : 0) + m : 0), 0) * (gov(f) === 'pce' ? .5 : 1)); }; // DP-05, T-19, T-20, G-10, G-11
 const routeSci = f => turnMemo('rs', f, () => G.routes.filter(r => rLive(r) && (r.f === f || r.o === f) && r.f !== r.o && r.k === 'car' && Fa(r.f === f ? r.o : r.f).tech.some(t => !has(f, t))).length + 2 * G.routes.filter(r => rLive(r) && r.k === 'dig' && (r.f === f || r.o === f)).length); // T-07; cache por turno: rota nova só rende no turno seguinte
 const routeGoods = f => G.routes.filter(r => r.f === f && rLive(r)).flatMap(r => r.k === 'int' ? worked(r.b) : r.gd); // T-13
 // T-14: rota com quem já tem a tecnologia barateia 20%
@@ -1491,20 +1914,24 @@ function tradeRes(f, a, b) {
 }
 
 // ---------- cartas de benefício (nomes da era); usar uma carta não gasta ação ----------
-const drawCard = () => ({ k: Math.floor(rnd() * 12) });
+// v79: baralho de guerra (0 a 11) e de gestão (12 a 23). d = 0 compra de guerra, d = 1 de gestão, sem d de qualquer um.
+const drawCard = d => ({ k: Math.floor(rnd() * (d == null ? 24 : 12)) + (d ? 12 : 0) });
+function gainCard(f) { const F = Fa(f); if (F.cards.length >= 5) return; const c = drawCard(1); F.cards.push(c); if (f === G.player && !G.auto) toast('Nova carta de gestão: ' + cardName(c) + '.'); }
+let cardWhy = '';
 const cardName = c => CARDS[G.era.cards][c.k];
 const cardFx = c => c.k === 7 && G.air ? CARDS.airFx : CARDS.efx[c.k];
 // alvo exigido: own, enemy, adj (inimigo vizinho), turn (inimigo vizinho fraco), two (dois territórios seus)
-const cardNeeds = k => ({ 1: 'own', 4: 'enemy', 5: 'enemyF', 6: 'two', 7: G.air ? null : 'adj', 8: 'enemyF', 10: 'enemyF', 11: 'turn' }[k] || null);
+const cardNeeds = k => ({ 1: 'own', 4: 'enemy', 5: 'enemyF', 6: 'two', 7: G.air ? null : 'adj', 8: 'enemyF', 10: 'enemyF', 11: 'turn', 12: 'own', 13: 'own', 17: facFaith(G.turnF) == null ? null : 'faith', 18: 'enemyF', 19: 'own', 21: 'enemyF', 22: 'own' }[k] || null);
 function playCard(f, h, target, t2) {
   const F = Fa(f), c = F.cards[h]; if (!c || c.k == null) return false;
+  cardWhy = '';
   const k = c.k, o = target != null ? G.own[target] : null;
   const adjOwn = j => G.A[j].some(i => G.own[i] === f);
-  if (k === 0) { if (G.phase !== 'ref') return false; F.reinf += 4; }
+  if (k === 0) { if (G.phase === 'mov') return false; F.reinf += 4; }
   else if (k === 1) { if (o !== f) return false; G.fort[target] = 2; }
   else if (k === 2) { if (G.phase === 'mov') return false; F.ofs = true; }
   else if (k === 3) F.stab = Math.min(100, F.stab + 20);
-  else if (k === 4) { if (!hostile(f, target)) return false; G.tr[target] = Math.max(1, Math.ceil(G.tr[target] / 2)); }
+  else if (k === 4) { if (!hostile(f, target)) return false; G.tr[target] -= Math.min(3, Math.floor(G.tr[target] / 2)); }
   else if (k === 5 || k === 8 || k === 10) {
     if (!real(o) || allied(f, o) || (k !== 10 && !hostile(f, target))) return false;
     if (k === 5) agitHit(o, 15);
@@ -1517,11 +1944,54 @@ function playCard(f, h, target, t2) {
     else { if (!hostile(f, target) || !adjOwn(target)) return false; let kill = 0; for (let n = 0; n < 3; n++) if (d6() >= 4 && G.tr[target] - kill > 1) kill++; G.tr[target] -= kill; log(f, `${cardName(c)} eliminam ${kill} tropa(s) em ${tname(target)}.`); }
   }
   else if (k === 9) F.navLeft += 2;
-  else if (k === 11) { if (!hostile(f, target) || !adjOwn(target) || G.tr[target] > 3 || capOwner(target)) return false; if (real(o)) Fa(o).stab = Math.max(0, Fa(o).stab - 5); G.own[target] = f; G.fort[target] = 0; delete G.rl[target]; if (real(o) && !owned(o).length) eliminate(o, f); }
+  else if (k === 11) { if (!hostile(f, target) || !adjOwn(target) || G.tr[target] > 3 || capOwner(target)) return false; if (real(o) && Fa(o).stab >= 50) { cardWhy = `${fname(o)} está estável demais (estabilidade ${Math.round(Fa(o).stab)}, precisa estar abaixo de 50).`; return false; } if (real(o)) Fa(o).stab = Math.max(0, Fa(o).stab - 5); G.own[target] = f; G.fort[target] = 0; delete G.rl[target]; if (real(o) && !owned(o).length) eliminate(o, f); }
+  if (k >= 12 && (cardWhy = cardMgmt(f, k, target))) return false;
   F.cards.splice(F.cards.indexOf(c), 1);
   log(f, `${fname(f)} usa ${cardName(c)}${target != null ? ' em ' + tname(target) : ''}.`);
   checkWin();
   return true;
+}
+
+// v79 (CT-20 a CT-31): cartas de gestão. Devolve o motivo quando não dá para usar; vazio quando o efeito foi aplicado.
+const engK = (f, t) => { const q = G.q[t]; G.q[t] = []; const k = ['est', 'pav', 'frv', 'rdv', 'tav'].find(k => canQueue(f, k, t)); G.q[t] = q; return k; };
+const pilgT = f => { const x = facFaith(f); return x == null ? [] : G.own.map((o, j) => j).filter(j => G.own[j] !== 'off' && G.fai[j] !== x && G.A[j].some(i => G.fai[i] === x)); };
+function cardMgmt(f, k, t) {
+  const F = Fa(f), o = t != null ? G.own[t] : null;
+  if ([12, 13, 19, 22].includes(k) && o !== f) return 'Escolha um território seu.';
+  if (k === 12) { const x = G.q[t][0]; if (!x) return 'Não há obra na fila deste território.'; x.p += 3 * (prodOf(t) + supNet(t, 'prod')); if (x.p >= pCost(f, x.k, t)) finishWork(t, 0); }
+  else if (k === 13) { if (occupied(t)) return 'Território ocupado ainda não produz.'; G.food[t] += 8; }
+  else if (k === 14) F.gold += myRoutes(f).some(r => rLive(r)) ? 12 : 8;
+  else if (k === 15) { if (!F.res) return 'Escolha uma pesquisa antes.'; F.sci += Math.ceil(techCost(TK[F.res], f) / 2); research(f); }
+  else if (k === 16) F.cu = (F.cu || 0) + 10;
+  else if (k === 17) { const x = facFaith(f); if (x == null) F.cu = (F.cu || 0) + 8; else { if (!pilgT(f).includes(t)) return 'Escolha um território sem a sua fé, vizinho de onde ela já está.'; G.fai[t] = x; } }
+  else if (k === 18 || k === 21) { if (!real(o) || o === f) return 'Escolha um território de outra facção.'; if (k === 18) remember(o, f, 'embaixador hábil', 20); else if (f === G.player && !G.auto) intelModal(o); }
+  else if (k === 19) { const b = engK(f, t); if (!b) return 'Não há estrada a fazer ou a melhorar aqui.'; let n = G.q[t].findIndex(x => x.k === b); if (n < 0) n = G.q[t].push({ k: b, p: 0, t: G.round }) - 1; finishWork(t, n); }
+  else if (k === 20) { F.ww = 0; F.stab = Math.min(100, F.stab + 5); }
+  else if (k === 22) { G.tr[t] += 3; (F.mercs = F.mercs || []).push({ u: G.round + 4, n: 3, i: t }); }
+  else if (k === 23) F.gold += Math.min(10, owned(f).length);
+  return '';
+}
+function intelModal(o) {
+  const X = Fa(o), q = owned(o).filter(i => G.q[i].length).map(i => `<li>${esc(tname(i))}: ${G.q[i].map(x => esc(sName(x.k))).join(', ')}</li>`).join('');
+  modal(`<h3>Relatório: ${esc(fname(o))}</h3><p>💰 ${Math.round(X.gold)} de ouro · 🔬 ${X.res ? 'pesquisando ' + esc(tName(X.res)) : 'sem pesquisa em andamento'} · ⚖ estabilidade ${Math.round(X.stab)} · cansaço de guerra ${X.ww || 0}</p><p><b>Cartas na mão:</b> ${X.cards.map(c => esc(cardName(c))).join(', ') || 'nenhuma'}</p><p><b>Obras em fila:</b></p><ul>${q || '<li>nenhuma</li>'}</ul>`, [['Fechar']]);
+}
+// os mercenários da carta vão embora no fim do contrato (saem de onde chegaram e, se faltar, das maiores pilhas; sempre fica 1)
+function mercsLeave(f) {
+  const F = Fa(f); if (!F.mercs || !F.mercs.length) return;
+  F.mercs = F.mercs.filter(m => {
+    if (m.u > G.round) return true;
+    let n = m.n; for (const i of [m.i, ...owned(f).sort((a, b) => G.tr[b] - G.tr[a])]) { if (G.own[i] !== f) continue; const d = Math.min(n, G.tr[i] - 1); G.tr[i] -= d; n -= d; if (!n) break; }
+    log(f, `Os mercenários de ${fname(f)} encerram o contrato e partem.`); return false;
+  });
+}
+function aiMgmtT(f, k) { // IA: alvo de cada carta de gestão
+  const F = Fa(f), T = owned(f);
+  if (k === 12) return T.filter(i => G.q[i].length).sort((a, b) => (pCost(f, G.q[b][0].k, b) - G.q[b][0].p) - (pCost(f, G.q[a][0].k, a) - G.q[a][0].p))[0];
+  if (k === 13) return settled(f).filter(i => !growMax(i)).sort((a, b) => G.lv[b] - G.lv[a])[0] ?? settled(f)[0];
+  if (k === 17) return pilgT(f).sort((a, b) => (G.own[b] === f) - (G.own[a] === f))[0];
+  if (k === 18 || k === 21) { const o = G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o)).sort((a, b) => power(b) - power(a))[0]; return o && owned(o)[0]; }
+  if (k === 19) return T.find(i => engK(f, i));
+  if (k === 22) return T.filter(i => G.A[i].some(j => hostile(f, j))).sort((a, b) => (threat(f, b) - G.tr[b]) - (threat(f, a) - G.tr[a]))[0] ?? T[0];
 }
 
 // ---------- combate ----------
@@ -1535,14 +2005,14 @@ const bldDef = j => G.bld[j].reduce((s, k) => s + (nb(j, k) && STRUCT[k].def && 
 const turnMemo = (n, f, fn) => { const k = G.round + ':' + G.cur; if (!G.memo || G.memo.k !== k) G.memo = { k }; const m = G.memo[n] || (G.memo[n] = {}); return f in m ? m[f] : (m[f] = fn()); };
 const armyOf = f => turnMemo('army', f, () => armyOf0(f));
 const armyOf0 = f => real(f) ? Object.keys(ARMY).filter(k => has(f, ARMY[k].tech) && (!ARMY[k].good.length || goodOk(f, ARMY[k].good))) : [];
-const armyDef = j => { const d = G.own[j], a = armyOf(d); return (a.includes('mec') ? 2 : a.includes('msq') || a.includes('lin') || (a.includes('bes') && (nb(j, 'for') || nb(j, 'cas'))) ? 1 : 0) + (G.dug[j] ? (has(d, 'mtr') ? 2 : 1) : 0); }; // A-06 a A-11, A-45, K-89
-const armyAtk = (a, j) => Math.max(a.includes('leg') || a.includes('msq') || a.includes('lin') ? 1 : 0, a.includes('mec') || (a.includes('bld') && !'mfsw'.includes(G.ter[j])) ? 2 : 0); // A-08 a A-11
-function defBonus(j, i) { const d = G.own[j]; return terrDef(j) + Math.max(0, (i != null && armyOf(G.own[i]).includes('fes') ? 0 : bldDef(j)) - (i != null && has(G.own[i], 'mat') ? 1 : 0)) + armyDef(j) + (hasW(d, 'gmu') && !(i != null && isSea(i, j)) ? 1 : 0) + (G.fort[j] > 0 || (capOwner(j) && capOwner(j) === d) || (Fa(d).ab === 'tenaz' && G.tr[j] >= 5) ? 1 : 0) + lastStand(j) + ldCB(d, j, 'def') + (i != null && isSea(i, j) && seaSup(i, j) < 0 ? 1 : 0); }
+const armyDef = j => { const d = G.own[j], a = armyOf(d); return (a.includes('mec') ? 2 : a.includes('msq') || a.includes('lin') || a.includes('gol') || (a.includes('bes') && (nb(j, 'for') || nb(j, 'cas'))) ? 1 : 0) + (G.dug[j] ? (has(d, 'mtr') ? 2 : 1) : 0); }; // A-06 a A-11, A-45, K-89
+const armyAtk = (a, j) => Math.max(a.includes('leg') || a.includes('msq') || a.includes('lin') || a.includes('aqf') ? 1 : 0, a.includes('mec') || a.includes('drb') || (a.includes('bld') && !'mfsw'.includes(G.ter[j])) ? 2 : 0); // A-08 a A-11
+function defBonus(j, i) { const d = G.own[j]; return terrDef(j) + Math.max(0, (i != null && armyOf(G.own[i]).includes('fes') ? 0 : bldDef(j)) - (i != null && has(G.own[i], 'mat') ? 1 : 0)) + armyDef(j) + (hasW(d, 'gmu') && !(i != null && isSea(i, j)) ? 1 : 0) + (G.fort[j] > 0 || (capOwner(j) && capOwner(j) === d) || (Fa(d).ab === 'tenaz' && G.tr[j] >= 5) ? 1 : 0) + lastStand(j) + (has(d, 'mrg') && nb(j, 'for') ? 1 : 0) + (govrAt(j) === 'cmd' ? 1 : 0) + ldCB(d, j, 'def') + (i != null && isSea(i, j) && nb(j, 'btc') ? 1 : 0) + (i != null && isSea(i, j) && seaSup(i, j) < 0 ? 1 : 0); }
 // v45 (D-14): última resistência. A capital de quem tem até 2 territórios defende com +1 (guerrilha e milícias)
 const lastStand = j => { const d = G.own[j]; return real(d) && Fa(d).capI === j && owned(d).length <= 2 ? 1 : 0; };
-// D-07: distância, por território próprio, até a base de suprimento mais próxima (capital, quartel ou porto)
+// D-07: distância, por território próprio, até a base de suprimento mais próxima (capital, quartel, porto ou depósito de suprimentos)
 function supplyDist(f) {
-  const dist = Array(G.N).fill(99), q = owned(f).filter(i => i === Fa(f).capI || nb(i, 'qua') || nb(i, 'por'));
+  const dist = Array(G.N).fill(99), q = owned(f).filter(i => i === Fa(f).capI || nb(i, 'qua') || nb(i, 'por') || nb(i, 'dps') || nb(i, 'efv'));
   q.forEach(i => dist[i] = 0);
   for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of G.A[i]) if (G.own[j] === f && dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } }
   return dist;
@@ -1550,7 +2020,7 @@ function supplyDist(f) {
 // L-04 e L-05: remanejamento. Vizinho seu sempre; pela estrada até 2 territórios (3 com pavimentada), todos com estrada;
 // de um porto seu para qualquer outro porto seu.
 function moveDests(f, i) {
-  const out = new Set(G.A[i].filter(j => G.own[j] === f)), r = road(i);
+  const out = new Set(G.AZ[i].filter(j => G.own[j] === f)), r = road(i) && road(i) + (nb(i, 'pnt') ? 1 : 0); // C-142
   if (r) {
     let fr = [i]; const seen = new Set([i]);
     for (let s = 0; s < r + 1; s++) fr = fr.flatMap(a => G.A[a].filter(b => (G.own[b] === f || pact(f, G.own[b], 'pas')) && !isSea(a, b) && road(b) && !seen.has(b) && seen.add(b)));
@@ -1565,7 +2035,7 @@ function moveDests(f, i) {
 const lowSupply = (i) => real(G.own[i]) && !netOf(G.own[i]).linked.has(i) && !G.A[i].some(j => pact(G.own[i], G.own[j], 'pas')) && supplyDist(G.own[i])[i] > ECON.sup + (hasW(G.own[i], 'rce') ? 2 : 0);
 // v50 (M-12): supremacia naval. Diferença entre a frota (travessias por turno) de quem ataca e de quem defende
 const fleet = f => real(f) ? navOf(f) : 0;
-const seaSup = (i, j) => fleet(G.own[i]) - fleet(G.own[j]);
+const seaSup = (i, j) => { if (!esq(G.own[i])) return fleet(G.own[i]) - fleet(G.own[j]); const zs = zLink(i, j); return zs.length ? Math.max(...zs.map(z => sqN(G.own[i], z) - (real(G.own[j]) ? sqN(G.own[j], z) : 0))) : 0; };
 // desembarque limitado a 2 dados: sem porto na origem, sem navegação e sem frota 2 acima da do defensor
 const landCap = (i, j) => { const a = G.own[i], A = Fa(a); return isSea(i, j) && A.ab !== 'almirante' && !nb(i, 'por') && !(A.real && (has(a, 'nav') || hasW(a, 'frl'))) && seaSup(i, j) < 2; };
 function diceFor(i, j) {
@@ -1611,6 +2081,8 @@ function eliminate(d, a) {
 const agitHit = (o, n) => { const O = Fa(o); O.stab = Math.max(0, O.stab - (O.agR === G.round ? Math.ceil(n / 3) : n)); O.agR = G.round; };
 const blitzCost = f => Math.max(0, Fa(f).cq + 1 - ECON.blitz) * ECON.blitzS;
 function conquer(i, j, n) {
+  if (G.sc.shadow) G.shd[j] = G.own[i] === G.sc.shadow.f ? 1 : 0; // v97: quem toma da Sombra limpa o território
+  if (G.foc) delete G.foc[j]; // v74: território que troca de dono volta a pedir a decisão de obra ou foco
   const a = G.own[i], d = G.own[j];
   const bc = real(a) ? blitzCost(a) : 0;
   if (bc) { Fa(a).stab = Math.max(0, Fa(a).stab - bc); log(a, `${fname(a)} avança rápido demais: −${bc} de estabilidade e 1 tropa deixada para trás em ${tname(j)}.`); }
@@ -1634,26 +2106,80 @@ function conquer(i, j, n) {
   }
   checkWin();
 }
-// alcance aéreo: distância em territórios a partir de qualquer território seu
+// v90 (A-60): alcance em passos; um passo é um território ou um mar. Bases: capitais que você controla, aeródromos e
+// bases aéreas; com porta-aviões, também os seus portos. Alcance pela era: 2 na Grande Guerra, 4 na Segunda, 6 na Guerra Fria
+const AIR_R = { w1: 2, w2: 4, gf: 6 };
+const airR = () => G.air ? AIR_R[G.sc.tech] ?? G.air.r : 0;
+const airBases = f => owned(f).filter(i => G.order.some(o => Fa(o).capI === i) || nb(i, 'aer') || nb(i, 'bae') || (armyOf(f).includes('pta') && nb(i, 'por')));
+// sobrevoo proibido: terra de facção em paz com você, sem aliança nem acordo de passagem
+const airBan = (f, n) => n < G.N && real(G.own[n]) && G.own[n] !== f && peace(f, G.own[n]) && !allied(f, G.own[n]) && !pact(f, G.own[n], 'pas');
+const airNb = n => n < G.N ? G.A[n].concat(G.zc[n].map(z => G.N + z)) : G.mz[n - G.N].a.map(z => G.N + z).concat(G.mz[n - G.N].t);
+// busca em largura a partir das bases; livre = pode passar por cima de quem não autorizou
+const rngOf = (f, m) => m === 'm' ? msR(f) : airR() + (airR() && countB(f, 'ccm') ? 1 : 0); // v91: centro de comando +1
+function airBfs(f, free, m = 'a') {
+  const M = G.N + G.mz.length, d = Array(M).fill(99), p = Array(M).fill(-1), q = m === 'm' ? owned(f).filter(i => nb(i, 'sil')) : airBases(f), R = rngOf(f, m); q.forEach(i => d[i] = m !== 'm' && nb(i, 'hng') ? -1 : 0);
+  for (let h = 0; h < q.length; h++) { const x = q[h]; if (d[x] >= R || (d[x] > 0 && !free && airBan(f, x))) continue; for (const y of airNb(x)) if (d[y] > d[x] + 1) { d[y] = d[x] + 1; p[y] = x; q.push(y); } }
+  return { d, p };
+}
+// guardado por rodada, vez e registro (toda conquista entra no registro e muda as bases)
+const AIRC = new Map(); let airK = '';
+const airD = (f, free, m = 'a') => { const k = [G.round, G.turnF, G.logN, G.ally && G.ally.size, G.truce && G.truce.size, G.pacts.length].join('|'); if (k !== airK) { AIRC.clear(); airK = k; } const c = f + m + (free ? '+' : ''); if (!AIRC.has(c)) AIRC.set(c, airBfs(f, free, m)); return AIRC.get(c); };
+function airInfo(f, j, m = 'a') {
+  const c = { s: airD(f, false, m), l: airD(f, true, m) };
+  const R = rngOf(f, m), ok = c.s.d[j] <= R, viaBan = !ok && c.l.d[j] <= R, T = ok ? c.s : c.l, path = [];
+  if (ok || viaBan) for (let x = T.p[j]; x >= 0 && T.p[x] >= 0; x = T.p[x]) path.unshift(x);
+  if (m === 'm') { const bad = [...new Set(path.filter(n => airBan(f, n)).map(n => G.own[n]))]; return { d: Math.max(0, T.d[j]), R, ok, viaBan, path, bad, icp: path.concat(j).filter(n => n < G.N && real(G.own[n]) && G.own[n] !== f && !peace(f, G.own[n]) && nb(n, 'rdr')).length, red: T.d[j] > Math.ceil(R / 2) }; }
+  const bad = [...new Set(path.filter(n => airBan(f, n)).map(n => G.own[n]))];
+  const icp = path.filter(n => n < G.N && hostile(f, n) && real(G.own[n]) && ['aaa', 'aer', 'bae'].some(k => nb(n, k))).length
+    + G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).pat && !peace(f, o) && airD(o, false).d[j] <= R).length;
+  return { d: Math.max(0, T.d[j]), R, ok, viaBan, path, bad, icp, red: T.d[j] > Math.ceil(R / 2) };
+}
+// quatro missões (A-62 a A-65)
+const AIRM = {
+  bom: ['Bombardear tropas', 'mata 1 tropa', j => G.tr[j] >= 2],
+  est: ['Bombardeio estratégico', 'a obra do topo da fila perde 1 turno de produção; sem fila, as obras de defesa param por 2 turnos', j => G.q[j].length > 0 || G.bld[j].some(k => STRUCT[k].def && nb(j, k))],
+  apo: ['Apoio aéreo', '+1 no maior dado dos seus ataques contra este território neste turno', j => G.AZ[j].some(i => G.own[i] === G.player || G.own[i] === G.turnF)],
+};
+const airHitT = I => G.air.hit + (I.red ? 1 : 0);
+const airOdds = (I, k) => { const live = Math.pow((G.air.aa - 1) / 6, 1 + I.icp); return { live: Math.round(100 * live), ok: Math.round(100 * live * (k === 'apo' ? 1 : (7 - airHitT(I)) / 6)) }; };
 function airRange(f) {
   const dist = Array(G.N).fill(99), q = owned(f); q.forEach(i => dist[i] = 0);
   for (let h = 0; h < q.length; h++) { const i = q[h]; for (const j of G.A[i]) if (dist[j] > dist[i] + 1) { dist[j] = dist[i] + 1; q.push(j); } }
   return dist;
 }
-const airTargets = f => { if (!Fa(f).planes || !Fa(f).camp) return []; const d = airRange(f); return d.map((v, j) => j).filter(j => d[j] <= G.air.r && d[j] > 0 && hostile(f, j) && G.tr[j] >= 2); };
-function airStrike(f, j) {
-  const F = Fa(f); if (!F.planes || !F.camp || G.tr[j] < 2 || !hostile(f, j)) return null;
-  F.planes--;
-  const aa = d6(), down = aa >= G.air.aa, hit = down ? 0 : d6(), kill = !down && hit >= G.air.hit;
-  if (kill) G.tr[j]--;
-  log(f, `${fname(f)} bombardeia ${tname(j)}: ${down ? 'avião abatido' : kill ? '1 tropa eliminada' : 'errou o alvo'}.`);
-  return { aa, down, hit, kill };
+// alvos: território inimigo ao alcance (lv = aceita passar por cima de quem não autorizou, só o jogador, com aviso)
+const airTargs = f => [...new Set(Object.keys(AIRM).flatMap(k => airTargets(f, k, true)))];
+const airTargets = (f, k = 'bom', lv) => { if (!Fa(f).planes || !(Fa(f).camp || f === G.player)) return []; return [...Array(G.N).keys()].filter(j => hostile(f, j) && G.own[j] !== 'off' && AIRM[k][2](j) && (I => I.ok || (lv && I.viaBan))(airInfo(f, j)) && !airBases(f).includes(j)); };
+function airStrike(f, j, k = 'bom') {
+  const F = Fa(f), I = airInfo(f, j); if (!F.planes || !(F.camp || f === G.player) || !hostile(f, j) || !AIRM[k][2](j) || !(I.ok || (f === G.player && I.viaBan))) return null;
+  warOn(f); F.planes--; G.airN = (G.airN || 0) + 1;
+  // sobrevoo sem permissão: o dono ganha motivo de guerra e perde 30 de opinião (A-61)
+  for (const o of I.bad) { G.cb.add(o + '>' + f); remember(o, f, 'sobrevoou nosso território sem permissão', -30); log(o, `Aviões de ${fname(f)} sobrevoam ${fname(o)} sem permissão.`); }
+  const ic = Array.from({ length: I.icp }, d6), aa = d6(), down = aa >= G.air.aa || ic.some(x => x >= G.air.aa), hit = down || k === 'apo' ? 0 : d6(), kill = !down && (k === 'apo' || hit >= airHitT(I));
+  let fx = '';
+  if (kill && k === 'bom') { G.tr[j]--; fx = '1 tropa eliminada'; }
+  else if (kill && k === 'est') { const q = G.q[j][0]; if (q) { q.p = Math.max(0, q.p - prodOf(j)); fx = sName(q.k) + ' perde 1 turno de produção'; } else { spf(j).sdf = G.round + 2; fx = 'obras de defesa param por 2 turnos'; } }
+  else if (kill && k === 'apo') { (F.asup = F.asup || {})[j] = G.round; OC.clear(); fx = 'apoio aéreo: +1 no maior dado contra este território neste turno'; }
+  log(f, `${fname(f)}: ${AIRM[k][0].toLowerCase()} sobre ${tname(j)}: ${down ? 'avião abatido' : kill ? fx : 'errou o alvo'}.`);
+  return { aa, ic, down, hit, kill, k, fx, I };
 }
+// patrulha (A-65): seus aviões ficam em alerta até o seu próximo turno; ataque aéreo inimigo no seu alcance rola interceptação
+function airPatrol(f) { const F = Fa(f); if (!F.planes || F.pat) return 'Sem avião livre ou patrulha já no ar.'; F.planes--; F.pat = true; log(f, `${fname(f)} põe aviões em patrulha.`); return 'Patrulha no ar até o seu próximo turno.'; }
+// cartão do alvo: distância, caminho, interceptações e as missões com a chance
+function airCard(j) {
+  const me = G.player, I = airInfo(me, j), nm = n => n < G.N ? tname(n) : G.mz[n - G.N].n;
+  const ms = Object.entries(AIRM).filter(([k, m]) => m[2](j)).map(([k, m]) => { const o = airOdds(I, k); return `<div class="tech"><div><b>${m[0]}</b> <span class="hint">${m[1]} · chega ${o.live}% · efeito ${o.ok}%</span></div><button class="mini pri" data-a="airgo" data-i="${j}" data-k="${k}">Enviar</button></div>`; }).join('');
+  modal(`<h2>✈ ${esc(tname(j))}</h2><p class="hint">${I.d} passo(s) de ${I.R}${I.red ? ' · metade final do alcance: acerta com 1 a menos no dado' : ' · alcance cheio'} · ${I.icp ? I.icp + ' interceptação(ões) no caminho (antiaéreo, base aérea ou patrulha inimiga)' : 'sem interceptação além do antiaéreo do alvo'}.</p>
+  <p class="hint">Caminho: ${I.path.length ? I.path.map(n => esc(nm(n))).join(' → ') + ' → ' : ''}${esc(tname(j))}.</p>
+  ${I.bad.length ? `<p class="warn">Passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo de passagem: ganham motivo de guerra contra você e perdem 30 de opinião. Não há outro caminho no alcance.</p>` : ''}
+  <div class="techs">${ms || '<p>Nenhuma missão cabe neste alvo.</p>'}</div><p class="hint">${Fa(me).planes} avião(ões) livre(s). <button class="mini" data-a="apat" ${Fa(me).planes && !Fa(me).pat ? '' : 'disabled'}>Patrulha (1 avião)</button></p>`, [['Fechar']]);
+}
+
 
 // ---------- turnos ----------
 // ---------- v40 (L1): líderes da partida inteira, com poderes da biblioteca LD (src/leaders.js) ----------
 const leadersOf = (sid, d) => (sid === 'civ' && civLeaders(d)) || (LEAD[sid] && LEAD[sid][d.id]) || [{ n: d.L, ab: d.ab, y: '', d: '', fx: [] }];
-const lfx = (f, c) => { const F = Fa(f); return F && F.fx ? F.fx.filter(x => x[0] === c) : []; };
+const lfx = (f, c) => { const F = Fa(f); return F && F.fx ? [...F.fx, ...artsOf(f).flatMap(a => a.fx)].filter(x => x[0] === c) : []; }; // v97: artefatos somam aos poderes do líder
 const ldv = (f, c, m) => lfx(f, c).reduce((s, x) => s + (m == null || x[1] === m ? x[x.length - 1] : 0), 0);
 const ldCB = (f, j, m) => lfx(f, 'CB').reduce((s, x) => s + (x[1] === m && (!x[2] || (x[2] === 'hm' ? ['h', 'm'].includes(TERR[G.ter[j]].def) : G.cul[j] === f)) ? x[3] : 0), 0);
 const RN = { food: 'comida', prod: 'produção', gold: 'ouro', sci: 'saber', pre: 'prestígio', stab: 'estabilidade' };
@@ -1685,6 +2211,7 @@ function ldSetup(ld, rl) {
     const F = Fa(f), d = G.sc.f.find(x => x.id === f), Ls = d ? leadersOf(G.sc.id, d) : [{ n: F.L, ab: F.ab, y: '', d: '', fx: [] }];
     const k = f === G.player ? Math.max(0, Math.min(ld || 0, Ls.length - 1)) : rl ? Math.floor(rnd() * Ls.length) : 0, x = Ls[k];
     Object.assign(F, { lead: k, L: x.n, ab: x.ab, Ly: x.y, Ld: x.d, fx: x.fx });
+    if (!G.sc.civ) F.agenda = agendaOf(x.n);
   }
   for (const f of G.order) {
     const F = Fa(f);
@@ -1705,15 +2232,17 @@ function beginTurn(f) {
   // Grande Biblioteca (C-202): tecnologias que duas outras facções já têm
   if (hasW(f, 'gbi')) TECH.forEach(t => { if (!has(f, t.k) && G.order.filter(o => o !== f && Fa(o).alive && has(o, t.k)).length >= 2) { F.tech.push(t.k); log(f, `A Grande Biblioteca dá ${tName(t.k)} a ${fname(f)}.`); } });
   owned(f).forEach(i => { if (G.fort[i] > 0) G.fort[i]--; if (G.occ[i] > 0) G.occ[i]--; });
-  F.conq = false; F.cq = 0; F.ofs = false; G.phase = 'ref'; G.sel = G.tgt = null; G.card = null; G.mode = null; G.seaUsed = new Set(); G.mv = []; G.arr = []; G.acted = new Set();
+  F.conq = false; F.cq = 0; F.ofs = false; G.phase = 'ref'; G.sel = G.tgt = null; G.card = null; G.mode = null; G.seaUsed = new Set(); G.zUse = {}; G.mv = []; G.arr = []; G.acted = new Set();
   for (const [i, n] of Object.entries(F.recQ)) if (G.own[i] === f) G.tr[i] += n;
   F.recQ = {};
   // v43: levante nacional. Capital sob ameaça recebe milícia; quem está encurralado (≤ 1/4 do tamanho inicial) recebe mais
+  mercsLeave(f);
   checkRoutes();
   for (const r of myRoutes(f)) if (r.k === 'mar' && rLive(r) && navOf(f) < 2 && rnd() < 1 / 6) { r.cut = G.round; log(f, `Piratas atacam a rota marítima de ${fname(f)} saindo de ${tname(r.a)}: ela não rende nesta rodada.`); } // T-17
   const inc = income(f); F.gold += inc.gold; F.sci += anar(f) ? 0 : inc.sci; F.pre += inc.pre; for (const x of lfx(f, 'CT')) if (G.round % x[2] === 0 && F.cards.length < 5) F.cards.push(drawCard()); govTurn(f); succession(f); figures(f); events(f);
   payUpkeep(f); produce(f); grow(f); society(f); diploTurn(f); if (real(f)) era12Turn(f); research(f);
-  F.navLeft = navOf(f); F.planes = planesOf(f);
+  F.navLeft = navOf(f); F.planes = planesOf(f); sqTurn(f); // v89
+  F.pat = false; F.asup = {}; // v90
   F.pa = paOf(f); F.camp = F.recOn = F.tradeOn = F.bldOn = false;
   if (F.stab < 35) {
     let p = (35 - F.stab) / 35 * .5; if (F.ab === 'carisma') p /= 2;
@@ -1739,8 +2268,8 @@ function finishTurn(f) {
   if (f === G.player) G.offers = [];
   for (const i of owned(f)) G.dug[i] = G.tr[i] >= 2 && !G.acted.has(i) && !G.arr[i] ? 1 : 0; // A-45: quem fica parado se entrincheira
   const F = Fa(f);
-  F.ww = F.camp && gov(f) !== 'ppu' ? Math.min(30, F.ww + (gov(f) === 'rep' ? 2 : 1)) : Math.max(0, F.ww - 2);
-  if ((F.conq || F.ab === 'espiao') && F.cards.length < 5) F.cards.push(drawCard());
+  F.ww = F.camp && gov(f) !== 'ppu' ? Math.min(30, F.ww + (gov(f) === 'rep' || gov(f) === 'sdm' ? 2 : 1)) : Math.max(0, F.ww - 2);
+  if ((F.conq || F.ab === 'espiao') && F.cards.length < 5) F.cards.push(drawCard(F.conq ? 0 : undefined)); // conquista rende carta de guerra
   G.sel = G.tgt = null; G.card = null;
 }
 async function advance() {
@@ -1748,7 +2277,7 @@ async function advance() {
   G.cur++;
   if (G.cur >= G.order.length) {
     G.cur = 0; await rebelsAct(); if (G.over) return;
-    G.round++; ageCheck(); plague(); congress(); climate(); vicRound(); if (G.sc.civ) civRound(); histPush();
+    G.round++; ageCheck(); plague(); congress(); climate(); vicRound(); seasonRound(); if (G.sc.civ) civRound(); histPush();
     if (G.round > G.rounds) return endGame(null, 'turns');
     for (const e of G.sc.ev.filter(e => evRound(e) === G.round)) { applyEvent(e); render(); if (G.over) return; const g = G; if (!G.auto) await modal(`<p class="kick">${esc(G.sc.n)} · rodada ${G.round}</p><h2>${esc(e.n)}</h2><p>${esc(e.d)}</p>`, [['Continuar']]); live(g); }
     checkWin();
@@ -1772,6 +2301,7 @@ async function loop0() {
 async function playerEnd() {
   if (G.turnF !== G.player || G.busy || G.over) return;
   if (G.pend) return toast('Ocupe o território conquistado primeiro.');
+  if (Fa(G.player).reinf > 0) return toast(`Distribua os reforços antes de encerrar o turno (faltam ${Fa(G.player).reinf}).`);
   repMark(); finishTurn(G.player); hideBattle(); await advance(); render(); loop();
 }
 
@@ -1786,6 +2316,7 @@ function applyEvent(e) {
     else if (op === 'team') Fa(a).team = b;
     else if (op === 'truce') { if (!allied(a, b)) G.truce.add(tk(a, b)); }
     else if (op === 'endtruce') G.truce.delete(tk(a, b));
+    else if (op === 'wed') { if (Fa(a).alive && Fa(b).alive && !pact(a, b, 'cas')) { G.truce.add(tk(a, b)); G.pacts.push({ k: 'cas', a, b, u: 0 }); } } // v99
     else if (op === 'active') Fa(a).passive = false;
     else if (op === 'leader') { Fa(a).L = b; Fa(a).ab = c; }
     else if (op === 'air') Fa(a).airX += b;
@@ -1838,7 +2369,7 @@ function endGame(w, why) {
   const rows = rank.map(f => `<tr><td><i class="dot" style="background:${Fa(f).c}"></i>${esc(fname(f))}${f === G.player ? ' (você)' : ''}</td><td>${owned(f).length}</td><td>${capsHeld(f)}</td><td>${score(f)}</td></tr>`).join('');
   const t = why === 'elim' ? 'Derrota' : pw ? (w === G.player ? 'Vitória!' : 'Vitória da aliança!') : 'Derrota';
   const sub = why === 'elim' ? 'Seus últimos territórios caíram.' : why === 'obj' ? `${fname(w)} cumpriu o objetivo: ${objText(Fa(w))}` : why === 'leg' ? `${fname(w)} chegou a ${legWin()} pontos de legado: ciência, obras e cultura.` : why === 'dom' ? `${fname(w)} e aliados dominaram o mapa.` : VIC[why] ? `${fname(w)} vence por ${VIC[why].n.toLowerCase()}: ${VIC[why].fx}.` : `Fim das ${G.rounds} rodadas. Vence quem mais cresceu: territórios ganhos desde o início, +2 por capital e +2 por alvo do objetivo controlado.`;
-  modal(`<p class="kick">${esc(G.sc.n)}</p><h2>${t}</h2><p>${esc(sub)}</p><table class="rank"><tr><th>Facção</th><th>Terr.</th><th>Cap.</th><th>Pontos</th></tr>${rows}</table>${histChart()}${timeline() ? '<h4>Linha do tempo</h4><ul class="tl">' + timeline() + '</ul>' : ''}`, [['Jogar de novo', () => startScenario(G.sc.id, G.player, G.diff, false, G.lenK)], ['Escolher cenário', showSetup]]);
+  modal(`<p class="kick">${esc(G.sc.n)}</p><h2>${t}</h2><p>${esc(sub)}</p><table class="rank"><tr><th>Facção</th><th>Terr.</th><th>Cap.</th><th>Pontos</th></tr>${rows}</table>${histChart()}${timeline() ? '<h4>Linha do tempo</h4><ul class="tl">' + timeline() + '</ul>' : ''}`, [['Jogar de novo', () => startScenario(G.sc.id, G.player, G.diff, false, G.lenK, 0, false, G.nvM)], ['Escolher cenário', showSetup]]);
 }
 
 // ---------- salvar ----------
@@ -1846,15 +2377,15 @@ function endGame(w, why) {
 const SLOT = n => SAVE + '-' + n;
 function snapshot() {
   const F = {}; G.order.forEach(f => { const X = Fa(f); F[f] = Object.fromEntries(Object.entries(X).filter(([k]) => !['tS', 'tN', 'tSet'].includes(k))); });
-  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
+  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
 }
 function save() { try { G.snap = snapshot(); localStorage.setItem(SAVE, G.snap); } catch (e) { } }
 function loadSave(k = SAVE) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function restore(s) {
   if (s && s.civ) civSetup(s.civ); // MC-08: o mundo volta pela semente
   const sc = s && s.v === 5 && SCEN.find(x => x.id === s.sc); if (!sc) return false;
-  startScenario(sc.id, s.player, s.diff, true, s.len);
-  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
+  startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv);
+  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, fld: s.fld || G.fld, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
   for (const [f, v] of Object.entries(s.F)) Object.assign(G.F[f], v);
   G.sub = s.sub || G.sub;
   render(); loop(); return true;
@@ -1921,7 +2452,8 @@ function bestAttack(f, minEdge, probe) {
 function aiCards(f, phase) {
   const F = Fa(f), border = owned(f).filter(i => G.A[i].some(j => hostile(f, j)));
   if (phase === 'ref') {
-    for (let h = F.cards.length - 1; h >= 0; h--) { const c = F.cards[h]; if (c.k === 0 || (c.k === 3 && F.stab < 55)) playCard(f, h); }
+    for (let h = F.cards.length - 1; h >= 0; h--) { const c = F.cards[h]; if (c.k === 0 || (c.k === 3 && F.stab < 55)) playCard(f, h); else if (c.k >= 12) playCard(f, h, aiMgmtT(f, c.k)); }
+    if (F.cards.length >= 5) { const h = F.cards.findIndex(c => c.k >= 12); if (h >= 0) F.cards.splice(h, 1); } // mão cheia de carta sem uso: descarta uma para voltar a comprar
     return;
   }
   const use = (k, t, t2) => { const h = F.cards.findIndex(c => c.k === k); return h >= 0 && playCard(f, h, t, t2); };
@@ -1939,17 +2471,17 @@ function aiCards(f, phase) {
     if (foe && power(foe) > power(f)) use(10, owned(foe)[0]);
     use(1, hot);
   }
-  if (F.camp && owned(f).some(i => G.A[i].some(j => isSea(i, j) && hostile(f, j)))) use(9);
+  if (F.camp && owned(f).some(i => G.AZ[i].some(j => isSea(i, j) && hostile(f, j)))) use(9);
   if (F.camp && bestAttack(f, 1)) use(2);
 }
 // ---------- IA de governo: a cada ponto de ação, escolhe a opção de maior valor ----------
 const TECH_W = { adm: 6, eng: 4, com: 4.5, tat: 4, nav: 2.5, con: 4, ret: 3.5, log: 4, arq: 5, dou: 4 };
 function aiOptions(f) {
   const F = Fa(f), T = owned(f), o = [];
-  const border = T.filter(i => G.A[i].some(j => hostile(f, j)));
+  const border = T.filter(i => G.AZ[i].some(j => hostile(f, j)));
   const hot = border.slice().sort((a, b) => (threat(f, b) - G.tr[b]) - (threat(f, a) - G.tr[a]))[0];
   if (!F.camp && !F.passive) {
-    let n = 0; for (const i of T) for (const j of G.A[i]) if (canAtk(f, i, j, true) && G.tr[i] - G.tr[j] - defBonus(j) >= 2) n++;
+    let n = 0; for (const i of T) for (const j of G.AZ[i]) if (canAtk(f, i, j, true) && G.tr[i] - G.tr[j] - defBonus(j) >= 2) n++;
     const dfs = (F.hit || -9) >= G.round - 1 || G.order.some(o => o !== f && real(o) && Fa(o).alive && Fa(o).hold > 0 && !allied(f, o)); // v47: alguém segurando o objetivo também mobiliza; v43: invadida, a IA contra-ataca em vez de se encolher pelo cansaço
     if (n) o.push([4 + Math.min(3, n * .5) + (G.round > 2 ? .5 : 0) + (dfs ? 1.5 : -F.ww * .15) - (F.stab < 30 ? 1.5 : 0), 'camp']); // D-10: cansaço e instabilidade seguram a IA
   }
@@ -1989,7 +2521,7 @@ function aiBVal(f, k, i) {
   if (!S.z) { // parte 4: catálogo, avaliado pelos rendimentos e efeitos
     const W = { food: G.lv[i] < 4 ? .6 : .15, prod: .7, gold: 1, sci: .8, pre: .5, stab: F.stab < 60 ? .7 : .2 };
     let v = Object.entries(S.y || {}).reduce((s, [r, a]) => s + a * W[r], 0) + (S.lg ? .6 : 0) + (S.ww ? 4.5 : 0) + (S.nav ? .8 : 0) + (S.rf ? 2.2 : 0)
-      + (S.vic ? 8 : 0) + (S.mk && !goods(f).has(S.mk) ? 2.5 : 0) + .5 * (S.hp || 0) + .4 * (S.cu || 0) + .5 * (S.hl || 0) + (S.sciLv ? .8 * G.lv[i] : 0) + (S.pm ? 1.5 : 0) + (S.sd ? .3 : 0) - .3 * Math.max(0, S.plu || 0); // parte 12
+      + (S.vic ? 8 : 0) + (S.mk && !goods(f).has(S.mk) ? 2.5 : 0) + .5 * (S.hp || 0) + .4 * (S.cu || 0) + .5 * (S.hl || 0) + (S.sciLv ? .8 * G.lv[i] : 0) + (S.pm ? 1.5 : 0) + (S.sd ? .3 : 0) - .3 * Math.max(0, S.plu || 0) + (S.ag || 0) + (k === 'rep' && !n && has(f, 'ele') && !goods(f).has('ene') ? 2.5 : 0); // parte 12; v65: ag e represa
     if (S.def) v += th >= G.tr[i] * .7 ? 2 * S.def : .2;
     if (S.atk) v += th ? 1.6 : .3;
     const near = !growMax(i) && G.food[i] >= growNeed(i) * .5;
@@ -2005,7 +2537,7 @@ function aiBVal(f, k, i) {
   const y = { ...S.y }, g = goods(f), W = { food: G.lv[i] < 4 ? .6 : .15, prod: .7, gold: 1, sci: .8, pre: .5, stab: .3 };
   if (k === 'agr' && G.riv[i]) y.food++;
   y[Object.keys(S.y)[0]] += Math.min(3, G.A[i].filter(j => G.own[j] === f && built(j, k)).length);
-  let v = { zin: 1.5, zen: 1.5, zcu: .4 * S.cu, ztu: .5 * S.hp }[k] || 0; // parte 12: zonas de base
+  let v = { zin: 1.5, zen: 1.5 + (built(i, 'rep') && !g.has('ene') ? 2 : 0), zcu: .4 * S.cu, ztu: .5 * S.hp }[k] || 0; // parte 12: zonas de base
   for (const d of G.dep[i]) if (DEP[d].z === S.z) { for (const [r, a] of Object.entries(DEP[d].y)) y[r] = (y[r] || 0) + a; if (!g.has(d)) v += DEP[d].lux ? 1.2 : d === 'fer' || d === 'cav' ? 1 : 0; }
   for (const [r, a] of Object.entries(y)) v += a * W[r];
   return v;
@@ -2059,13 +2591,13 @@ function aiGovern(f) {
 }
 async function aiTurn(f) {
   const F = Fa(f), g = G, wait = async ms => { if (!G.fast && !G.auto) await sleep(ms); live(g); };
-  hegCheck(); aiBreakTruces(f); aiDiplo(f);
+  hegCheck(); aiBreakTruces(f); aiDiplo(f); aiFleet(f); // v89
   aiCards(f, 'ref');
-  const T = owned(f), border = T.filter(i => G.A[i].some(j => hostile(f, j)));
+  const T = owned(f), border = T.filter(i => G.AZ[i].some(j => hostile(f, j)));
   if (!border.length) { G.tr[T[0]] += F.reinf; F.reinf = 0; }
   else {
     let stage = null, sv = -1;
-    for (const i of border) for (const j of G.A[i]) if (hostile(f, j) && seaOk(f, i, j)) { const s = (tval(f, j) + hegB(f, j)) / (G.tr[j] + 2) + G.tr[i] * .05; if (s > sv) { sv = s; stage = i; } }
+    for (const i of border) for (const j of G.AZ[i]) if (hostile(f, j) && seaOk(f, i, j)) { const s = (tval(f, j) + hegB(f, j)) / (G.tr[j] + 2) + G.tr[i] * .05; if (s > sv) { sv = s; stage = i; } }
     if (stage == null) stage = border[0];
     const capHot = border.includes(F.capI) && threat(f, F.capI) > G.tr[F.capI]; // IA-21: capital ameaçada recebe a guarda primeiro
     const hot = capHot ? F.capI : border.slice().sort((a, b) => (threat(f, b) - G.tr[b]) - (threat(f, a) - G.tr[a]))[0];
@@ -2080,9 +2612,10 @@ async function aiTurn(f) {
     // aviação: castiga a maior pilha inimiga ao alcance, de preferência vizinha
     if (G.air) {
       while (F.planes > 0) {
-        const ts = airTargets(f).filter(j => real(G.own[j]) || G.own[j] === 'reb'); if (!ts.length) break;
-        const j = ts.sort((a, b) => (G.tr[b] + (G.A[b].some(i => G.own[i] === f) ? 4 : 0)) - (G.tr[a] + (G.A[a].some(i => G.own[i] === f) ? 4 : 0)))[0];
-        const r = airStrike(f, j); if (G.own[j] === G.player && !G.fast && !G.auto) { showAir(f, j, r, true); await wait(600); }
+        const ts = airTargets(f).filter(j => real(G.own[j]) || G.own[j] === 'reb'), es = ts.length ? [] : airTargets(f, 'est').filter(j => real(G.own[j]));
+        if (!ts.length && !es.length) { if (!F.pat) airPatrol(f); break; }
+        const k = ts.length ? 'bom' : 'est', j = (ts.length ? ts : es).sort((a, b) => (G.tr[b] + (G.A[b].some(i => G.own[i] === f) ? 4 : 0)) - (G.tr[a] + (G.A[a].some(i => G.own[i] === f) ? 4 : 0)))[0];
+        const r = airStrike(f, j, k); if (G.own[j] === G.player && !G.fast && !G.auto) { showAir(f, j, r, true); await wait(600); }
       }
     }
     const edge = G.diff === 2 ? 1 : 2;
@@ -2142,6 +2675,7 @@ const PACT = {
   com: { n: 'Acordo comercial', fx: '+1 ouro por rota entre os dois', min: 0 },
   pes: { n: 'Pacto de pesquisa', fx: 'cada um paga 3 ouro e ganha +2 saber por turno durante 10 turnos (exige biblioteca nos dois)', min: 10 },
   def: { n: 'Defesa mútua', fx: 'quem atacar um dos dois entra em guerra com o outro', min: 40 },
+  cas: { n: 'Casamento', fx: 'une as duas casas: uma reconhece a outra para o Trono, +1 estabilidade por turno e sucessão garantida; romper custa relação com todas as casas (só entre casas nobres, até 2 por casa)', min: 5 }, // v99
   ali: { n: 'Aliança', fx: 'defesa mútua, ataques proibidos e vitória por dominação compartilhada (exige 10 turnos de trégua)', min: 60 },
 };
 const pact = (a, b, k) => k === 'ali' ? G.ally.has(tk(a, b)) : G.pacts.some(p => p.k === k && tk(p.a, p.b) === tk(a, b) && (!p.u || p.u >= G.round));
@@ -2154,8 +2688,10 @@ function relOf(a, b) {
   const nr = G.routes.filter(r => rLive(r) && tk(r.f, r.o) === tk(a, b)).length; if (nr) why.push(['comércio entre nós', 5 * nr]);
   if (facFaith(a) && facFaith(a) === facFaith(b)) why.push(['mesma fé', 10]);
   if (pol(b, 'pro')) why.push(['protecionismo deles', -5]);
+  if (pol(b, 'cul')) why.push(['culto ao líder deles', -5]); // G-114
+  const ba = BLOC[gov(a)], bb = BLOC[gov(b)]; if (ba && bb) why.push(ba === bb ? ['mesmo ' + BLOCN[ba], 10] : ['ideologias rivais', -10]); // G-118
   if (threatOf(b)) why.push(['perto de vencer', -20]); // aviso de ameaça
-  const agd = G.sc.civ && agendaRel(a, b); if (agd) why.push(agd); // IA-09
+  const agd = agendaRel(a, b); if (agd) why.push(agd); // IA-09, IA-23
   if (G.truce.has(tk(a, b))) why.push(['trégua em vigor', 10]);
   if (allied(a, b)) why.push(['aliados', 20]);
   if (owned(a).some(i => G.A[i].some(j => G.own[j] === b))) why.push(['fronteira disputada', -5]);
@@ -2165,6 +2701,7 @@ function relOf(a, b) {
 }
 // DP-21: agravo para quem rompe trégua ou acordo; DP-22: motivo de guerra (exigência recusada) evita o agravo
 function betray(f, o) {
+  if (pact(f, o, 'cas')) { Fa(f).stab = Math.max(0, Fa(f).stab - 10); G.order.forEach(x => { if (x !== f) remember(x, f, 'rompeu um casamento', -15); }); log(f, `${fname(f)} rompe o casamento com ${fname(o)}. Todas as casas lembram.`); } // v99
   G.pacts = G.pacts.filter(p => tk(p.a, p.b) !== tk(f, o)); G.ally.delete(tk(f, o));
   if (G.cb.has(f + '>' + o)) { G.cb.delete(f + '>' + o); log(f, `${fname(f)} tem motivo de guerra contra ${fname(o)}.`); return; }
   Fa(f).agr = (Fa(f).agr || 0) + 1; remember(o, f, 'rompeu a trégua conosco', -40);
@@ -2194,6 +2731,7 @@ function accept(o, f, k, rep) {
   if (!G.truce.has(tk(o, f)) && !allied(o, f)) return [false, 'estamos em guerra: proponham trégua antes'];
   if (pact(o, f, k)) return [false, 'acordo já existe'];
   if (k === 'pes' && (!bib(o) || !bib(f) || Fa(o).gold < 3 || Fa(f).gold < 3)) return [false, 'os dois precisam de biblioteca e 3 ouro'];
+  if (k === 'cas' && (!G.sc.wed || weds(o) >= 2 || weds(f) >= 2)) return [false, G.sc.wed ? 'não há mais filhos para casar' : 'só entre casas nobres']; // v99
   if (k === 'ali' && G.round - (G.truceT[tk(o, f)] || G.round) < 10) return [false, 'pouco tempo de trégua (10 turnos)'];
   if (k === 'ali' && G.order.filter(x => x !== o && Fa(x).alive && Fa(x).entered && !allied(o, x) && x !== f).length < 1) return [false, 'não há inimigo comum'];
   return R.v >= PACT[k].min ? [true, ''] : [false, (bad || 'relação fria') + ` (relação ${R.v}, precisa de ${PACT[k].min})`];
@@ -2242,7 +2780,7 @@ function aiDiplo(f) {
     if (o === f || !Fa(o).alive || !Fa(o).entered) continue;
     const pact2 = G.heg && f !== G.heg && o !== G.heg; // IA-20: diante de uma potência dominante, os outros se procuram
     if ((G.cool[f + '>' + o] || 0) > G.round || rnd() > (pact2 ? .6 : .25)) continue;
-    const opts = (G.truce.has(tk(f, o)) ? ['com', 'pas', 'pes', 'def', 'ali'] : ['truce']).filter(k => accept(f, o, k)[0] && accept(o, f, k)[0]);
+    const opts = (G.truce.has(tk(f, o)) ? [...(G.sc.wed ? ['cas'] : []), 'com', 'pas', 'pes', 'def', 'ali'] : ['truce']).filter(k => accept(f, o, k)[0] && accept(o, f, k)[0]);
     const human = o === G.player && !G.auto;
     if (opts.length && !human) { propose(f, o, opts[0]); continue; }
     if (opts.length) { G.offers.push({ f, k: opts[0] }); G.cool[f + '>' + o] = G.round + 4; continue; }
@@ -2273,7 +2811,7 @@ function diploModal() {
     const cool = (G.cool[me + '>' + o] || 0) > G.round;
     const notes = [];
     const btn = (k, rep) => { const [ok, why] = accept(o, me, k, rep), lb = k === 'truce' ? (rep ? 'Trégua + 5 ouro' : 'Propor trégua') : k === 'gift' ? 'Presente 5💰' : PACT[k].n; notes.push(`<li class="${ok ? 'ok' : ''}"><b>${lb}</b>${PACT[k] ? ': ' + esc(PACT[k].fx) : k === 'gift' ? ': melhora a relação' : ': encerra a guerra entre vocês'}. ${ok ? '✓ Deve aceitar.' : '✗ Deve recusar: ' + esc(why)}</li>`); return `<button class="mini ${ok ? 'pri' : ''}" data-a="dprop" data-f="${o}" data-k="${k}" data-r="${rep ? 1 : 0}" title="${esc(ok ? 'Deve aceitar.' : 'Deve recusar: ' + why)}" ${my && !cool ? '' : 'disabled'}>${lb}${ok ? ' ✓' : ''}</button>`; };
-    const opts = st === 'guerra' ? [btn('truce'), btn('truce', 1)] : st === 'trégua' ? Object.keys(PACT).filter(k => !pact(me, o, k)).map(k => btn(k)) : [];
+    const opts = st === 'guerra' ? [btn('truce'), btn('truce', 1)] : st === 'trégua' ? Object.keys(PACT).filter(k => !pact(me, o, k) && (k !== 'cas' || G.sc.wed)).map(k => btn(k)) : [];
     return `<div class="tech"><div><b><i class="dot" style="background:${Fa(o).c}"></i>${esc(fname(o))}</b> <span class="hint">${st} · relação ${R.v}${ps.length ? ' · ' + esc(ps.join(', ')) : ''}</span>
       <p class="hint">${R.why.map(([t, v]) => `${esc(t)} (${v > 0 ? '+' : ''}${v})`).join(' · ') || 'sem histórico'}</p><p>${opts.join(' ')} ${btn('gift')}${cool ? ' <span class="hint">recusou há pouco: aguarde</span>' : ''}</p><details class="rdet"><summary>O que cada proposta faz e se ${esc(fname(o))} aceita</summary><ul class="bl dn">${notes.join('')}</ul></details></div></div>`;
   }).join('');
@@ -2286,26 +2824,77 @@ function diploModal() {
 
 // ---------- mapa ----------
 let svg, vb, P = [], B = [];
+// v67 (MC-05): rios desenhados. Nos mapas com relevo real o traçado vem de maps/rios.js (v71, ver o fim desta função).
+// Sem relevo, o dado do mapa só diz se o território tem rio e o traçado é calculado aqui, uma vez por mapa:
+// nasce na divisa com o vizinho mais alto (montanha, depois colina), passa ao lado da cidade e deságua no litoral
+// ou segue para o vizinho que também tem rio. Fica sob o sombreado do relevo, para parecer parte do terreno.
+function drawRivers() {
+  const m = G.m, g = svg.querySelector('#rivers'); if (!g) return;
+  const key = G.sc.map + ':' + G.riv.map(r => r ? 1 : 0).join('');
+  if (m.rvK !== key) {
+    const pts = i => { const p = P[i], L = p.getTotalLength(), a = []; for (let k = 0; k < 48; k++) { const q = p.getPointAtLength(L * k / 48); a.push([q.x, q.y]); } return a; };
+    const near = (a, x, y) => a.reduce((b, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? q : b);
+    const hgt = j => ({ m: 3, h: 2, f: 1, s: 1 })[G.ter[j]] || 0, land = (i, j) => !isSea(i, j) && G.own[j] !== 'off';
+    m.rv = []; m.rvK = key;
+    for (let i = 0; i < G.N; i++) {
+      if (!G.riv[i] || G.own[i] === 'off') continue;
+      const t = m.terr[i], o = pts(i), N = G.A[i].filter(j => land(i, j)), r = k => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+      // nascente: vizinho mais alto; sem vizinho por terra, o ponto do contorno mais longe do mar
+      const up = N.slice().sort((a, b) => hgt(b) - hgt(a) || a - b)[0];
+      const far = () => o.reduce((b, q) => { const d = Math.min(...m.terr.map((u, j) => j === i ? 1e9 : Math.hypot(u.x - q[0], u.y - q[1]))); return d > b[2] ? [q[0], q[1], d] : b; }, [t.x, t.y, -1]);
+      const S = up != null ? near(o, m.terr[up].x, m.terr[up].y) : near(o, 2 * t.x - far()[0], 2 * t.y - far()[1]);
+      // foz: no litoral, o ponto do contorno mais longe dos outros territórios; no interior, a divisa com um vizinho de rio mais baixo, ou o mais baixo
+      let E;
+      if (coastal(i)) E = far();
+      else { const dn = N.filter(j => j !== up).sort((a, b) => (G.riv[b] ? 1 : 0) - (G.riv[a] ? 1 : 0) || hgt(a) - hgt(b) || a - b)[0]; E = dn != null ? near(o, m.terr[dn].x, m.terr[dn].y) : [2 * t.x - S[0], 2 * t.y - S[1]]; }
+      // passa ao lado do centro (a cidade fica na margem) e serpenteia
+      const dx = E[0] - S[0], dy = E[1] - S[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, off = Math.min(L * .16, 9) * (r(1) < .5 ? -1 : 1);
+      const C = [t.x + nx * off, t.y + ny * off], f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+      // meandros: pontos ao longo de nascente, cidade e foz, deslocados para os lados em zigue-zague irregular e depois suavizados
+      const n = Math.max(6, Math.min(16, Math.round(L / 5))), amp = Math.min(3.2, L * .06), q = [];
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, A = u < .5 ? S : C, B = u < .5 ? C : E, v = u < .5 ? u * 2 : u * 2 - 2 + 1, e = k && k < n ? ((k % 2 ? 1 : -1) * (.45 + r(k + 9) * .55)) * amp : 0;
+        q.push([A[0] + (B[0] - A[0]) * v + nx * e + (r(k + 40) - .5) * amp * .5, A[1] + (B[1] - A[1]) * v + ny * e + (r(k + 70) - .5) * amp * .5]);
+      }
+      let d = 'M' + f(q[0]);
+      for (let k = 1; k < n; k++) d += 'Q' + f(q[k]) + ' ' + f([(q[k][0] + q[k + 1][0]) / 2, (q[k][1] + q[k + 1][1]) / 2]);
+      m.rv.push([i, d + 'L' + f(q[n])]);
+    }
+  }
+  // v71: com relevo real, o traçado vem da elevação (maps/rios.js): rio principal, afluentes e largura que cresce rumo à foz.
+  // Primeiro todas as margens, depois toda a água, para os trechos e os rios vizinhos se emendarem sem costura.
+  const V = typeof RELIEF !== 'undefined' && RELIEF[G.sc.map] && RELIEF[G.sc.map].v || {}, px = w => .9 + (w - .4) * 1.5, tip = i => G.riv[i] ? `<title>Rio em ${esc(m.terr[i].n)}: permite irrigação, moinho, roda d'água, cais fluvial e represa</title>` : '';
+  // v72: os rios reais aparecem em todos os territórios do mapa, não só nos que a regra marca com rio
+  const real = Object.keys(V).map(Number).filter(i => G.own[i] !== 'off').map(i => [i]), fake = m.rv.filter(([i]) => !V[i]);
+  g.innerHTML = real.map(([i]) => V[i].map(([d, w]) => `<path class="rvk" d="${d}" stroke-width="${(px(w) + 1.3).toFixed(2)}"/>`).join('')).join('')
+    + real.map(([i]) => V[i].map(([d, w]) => `<path class="rv" data-i="${i}" d="${d}" stroke-width="${px(w).toFixed(2)}">${tip(i)}</path>`).join('')).join('')
+    + fake.map(([i, d]) => `<clipPath id="rvc${i}"><path d="${P[i].getAttribute('d')}"/></clipPath><g clip-path="url(#rvc${i})"><path class="rvk" d="${d}" stroke-width="3.2"/><path class="rv" data-i="${i}" d="${d}" stroke-width="1.9">${tip(i)}</path></g>`).join('');
+}
 function buildMap() {
   const m = G.m; svg = $('#map');
   vb = { x: 0, y: 0, w: m.w, h: m.h };
   // UI (celular): começa aproximado na capital do jogador, que o mapa inteiro fica miúdo em 360 px
   const cap = innerWidth <= 820 && G.player && G.F[G.player] && m.terr[G.F[G.player].capI];
   if (cap) { vb.w = m.w * .5; vb.h = m.h * .5; vb.x = Math.max(0, Math.min(m.w - vb.w, cap.x - vb.w / 2)); vb.y = Math.max(0, Math.min(m.h - vb.h, cap.y - vb.h / 2)); }
-  let h = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${REB.c}"/><rect width="2" height="6" fill="#00000055"/></pattern><pattern id="fora" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="#2a313b"/><rect width="1.4" height="7" fill="#ffffff12"/></pattern>${terrDefs()}${svDefs()}</defs><rect x="${-m.w}" y="${-m.h}" width="${m.w * 3}" height="${m.h * 3}" class="sea"/>`;
+  // v69 (UI-38): chão da cidade se desfaz no terreno em vez de ficar num disco com sombra
+  const cg = '<radialGradient id="cg_soil"><stop offset="0" stop-color="#5d5138" stop-opacity=".5"/><stop offset=".55" stop-color="#5d5138" stop-opacity=".32"/><stop offset="1" stop-color="#5d5138" stop-opacity="0"/></radialGradient>' + Object.entries(CITY).map(([k, c]) => `<radialGradient id="cg_${k}"><stop offset="0" stop-color="${c.g}" stop-opacity=".8"/><stop offset=".5" stop-color="${c.g}" stop-opacity=".55"/><stop offset="1" stop-color="${c.g}" stop-opacity="0"/></radialGradient>`).join('');
+  let h = `<defs>${cg}<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${REB.c}"/><rect width="2" height="6" fill="#00000055"/></pattern><pattern id="fora" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="#2a313b"/><rect width="1.4" height="7" fill="#ffffff12"/></pattern>${terrDefs()}${svDefs()}</defs><rect x="${-m.w}" y="${-m.h}" width="${m.w * 3}" height="${m.h * 3}" class="sea"/>`;
   if (m.bg) h += `<path d="${m.bg}" class="bgl"><title>Terra fora do jogo</title></path>`;
   const RL = typeof RELIEF !== 'undefined' && RELIEF[G.sc.map]; // relevo real (maps/relevo.js)
   if (RL) h += `<image id="relc" href="${RL.c}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/>`;
-  h += '<g>' + m.terr.map((t, i) => `<path d="${t.d}" data-i="${i}" class="t"><title>${esc(t.n)}</title></path>`).join('') + '</g>' + (RL ? `<image id="relS" href="${RL.s}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/>` : '') + '<g id="rib"></g><g id="brd"></g>';
+  h += '<g>' + m.terr.map((t, i) => `<path d="${t.d}" data-i="${i}" class="t"><title>${esc(t.n)}</title></path>`).join('') + '</g><g id="rivers"></g>' + (RL ? `<image id="relS" href="${RL.s}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none"/>` : '') + '<g id="rib"></g><g id="brd"></g>';
   const sl = seaEnds(m);
   h += '<g class="sealinks">' + m.sea.map(([a, b, w], k) => { const A = m.terr[a], C = m.terr[b], tt = `<title>Travessia por mar: ${esc(A.n)} e ${esc(C.n)}</title>`; if (!w) { const [x1, y1, x2, y2] = sl[k]; return `<g data-k="${k}">${tt}<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><circle cx="${x1}" cy="${y1}" r="2.2"/><circle cx="${x2}" cy="${y2}" r="2.2"/></g>`; } const [L, R] = A.x < C.x ? [A, C] : [C, A]; return `<g data-k="${k}">${tt}<line x1="${L.x}" y1="${L.y}" x2="0" y2="${L.y}"/><line x1="${R.x}" y1="${R.y}" x2="${m.w}" y2="${R.y}"/></g>`; }).join('') + '</g>';
+  h += '<g id="seaz" hidden>' + (m.zones || []).map((z, k) => `<text x="${z.x}" y="${z.y}" data-zk="${k}"><title>${esc(z.n)}: costa de ${z.t.length} território(s)</title>${esc(z.n)}</text>`).join('') + '</g><g id="fleets"></g>';
   h += '<g id="roads"></g><g id="hl"></g><g id="badges">' + m.terr.map((t, i) => `<g class="b" data-i="${i}"><g class="sv"></g><circle class="cap" r="14" hidden/><circle class="bc" r="10"/><text class="bn" y="4">0</text><text class="ic" x="13" y="-8"></text><g class="pl"><text class="nm" y="23">${esc(t.n)}</text><text class="lvn" y="32.5"></text></g></g>`).join('') + '</g>';
   svg.innerHTML = h; brdKey = ''; ribOn = false;
   P = [...svg.querySelectorAll('path.t')]; B = [...svg.querySelectorAll('g.b')]; NM = null;
   seaVia();
+  drawRivers();
   setVB();
 }
 // v53: distância de cada território ao vizinho mais próximo; dá a escala das cidades e o zoom máximo do mapa
+const inR = () => G.m.inr || (G.m.inr = G.m.terr.map((t, i) => { const p = P[i], L = p.getTotalLength(); let m = 1e9; for (let k = 0; k < 64; k++) { const q = p.getPointAtLength(L * k / 64); m = Math.min(m, Math.hypot(q.x - t.x, q.y - t.y)); } return m; }));
 const nnD = () => G.m.nn || (G.m.nn = G.m.terr.map((t, i) => Math.min(...G.m.terr.map((o, j) => j === i ? 1e9 : Math.hypot(o.x - t.x, o.y - t.y)))));
 const zMax = () => Math.max(10, Math.min(16, G.m.w / (Math.min(...nnD()) * 7)));
 function upp() { const r = svg.getBoundingClientRect(); return r.width ? Math.max(vb.w / r.width, vb.h / r.height) : 1; }
@@ -2313,8 +2902,8 @@ function setVB() {
   svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
   const r = svg.getBoundingClientRect(), u = upp(), k = u * Math.max(.62, Math.min(1, r.width / 900));
   // v53: cada cidade cabe no próprio território: a escala segue a distância até o vizinho mais próximo
-  const nn = nnD(); // v29: as construções crescem com o zoom
-  B.forEach((g, i) => { const t = G.m.terr[i]; g.setAttribute('transform', `translate(${t.x},${t.y}) scale(${k})`); const z = Math.min(3.3, nn[i] / u / 100); g.firstChild.toggleAttribute('hidden', z < .8); g.firstChild.setAttribute('transform', `scale(${z.toFixed(2)})`); }); // cidade que ficaria miúda não é desenhada: de longe o mapa mostra só cores, tropas e nomes
+  const nn = nnD(), ir = inR(); // v29; v76: em ilha ou faixa estreita a cidade encolhe para não passar da costa: as construções crescem com o zoom
+  B.forEach((g, i) => { const t = G.m.terr[i]; g.setAttribute('transform', `translate(${t.x},${t.y}) scale(${k})`); const z = Math.min(5.5, nn[i] / u / 100, Math.max(ir[i] / u / 14, nn[i] / u / 210)); g.firstChild.toggleAttribute('hidden', z < .8); g.firstChild.setAttribute('transform', `scale(${z.toFixed(2)})`); cstPlace(g, t, k * +z.toFixed(2)); }); // cidade que ficaria miúda não é desenhada: de longe o mapa mostra só cores, tropas e nomes
   svg.classList.toggle('names', (1 / u) * Math.sqrt(G.m.w * G.m.h / G.N) > 85);
   if (svg.classList.contains('names')) declutter(k);
 }
@@ -2338,14 +2927,15 @@ const TMARK = {
 const bx = (x, y, w, h, d, f, t, s) => `<path d="M${x} ${y}v${-h}h${w}v${h}z" fill="${f}"/><path d="M${x} ${y - h}l${d} ${-d * .6}h${w}l${-d} ${d * .6}z" fill="${t}"/><path d="M${x + w} ${y - h}l${d} ${-d * .6}v${h}l${-d} ${d * .6}z" fill="${s}"/>`;
 const hs = (x, y, w, h, d, r, wl, wd, rf, rd) => `<path d="M${x} ${y}v${-h}h${w}v${h}z" fill="${wl}"/><path d="M${x + w} ${y}v${-h}l${d / 2} ${-r}l${d / 2} ${r - d * .6}v${h}z" fill="${wd}"/><path d="M${x - .35} ${y - h}h${w + .7}l${d / 2 - .35} ${-r}h${-w}z" fill="${rf}"/><path d="M${x + d / 2 - .1} ${y - h - r}h${w}" stroke="${rd}" stroke-width=".45" fill="none"/>`;
 const pg = (x, y, w, d, f) => `<path d="M${x} ${y}l${d} ${-d * .6}h${w}l${-d} ${d * .6}z" fill="${f}"/>`;
-const SHD = '<ellipse cx=".8" cy="4.3" rx="6.2" ry="1.9" fill="#000" opacity=".3" stroke="none"/>';
+const SHD = '<ellipse cx=".4" cy="2.6" rx="9.5" ry="4.6" fill="url(#cg_soil)" stroke="none"/>';
 const tree = (x, y, c1, c2) => `<path d="M${x} ${y}v-1.2" stroke="#5a3d22" stroke-width=".5"/><path d="M${x - 1.5} ${y - 1}l1.5 -2.6l1.5 2.6z" fill="${c1}"/><path d="M${x - 1.1} ${y - 2.4}l1.1 -2.2l1.1 2.2z" fill="${c2}"/>`;
+const rt = (x, y, c1, c2) => `<ellipse cx="${x + .4}" cy="${y + .3}" rx="1" ry=".5" fill="#000" fill-opacity=".2" stroke="none"/><circle cx="${x}" cy="${y - .6}" r="1" fill="${c1}" stroke="none"/><circle cx="${x - .28}" cy="${y - .9}" r=".6" fill="${c2}" stroke="none"/>`;
 const SV = {
-  farm: SHD + pg(-6, 4.2, 5, 3, '#cdb648') + pg(-.8, 4.2, 5, 3, '#7fae4a') + pg(-4.2, 2.4, 5, 3, '#9cc25a') + pg(1, 2.4, 4.4, 3, '#d9c260') + '<path d="M-5 3.6l3 -1.8M-3.8 3.6l3 -1.8M-2.6 3.6l3 -1.8M2 1.8l3 -1.8M3.2 1.8l3 -1.8" stroke="#8a7a22" stroke-width=".3" fill="none"/>' + hs(2.4, -.2, 2.4, 1.3, 1.3, 1, '#e6d8b6', '#b9a680', '#a8563a', '#7a3a26'),
-  past: SHD + pg(-6, 4.2, 9, 4.6, '#86b55a') + '<path d="M-6 4.2l4.6 -2.76h9l-4.6 2.76z" fill="none" stroke="#6b4a2a" stroke-width=".55"/><path d="M-6 4.2v-1.2M-1.4 1.44v-1.2M3 4.2v-1.2M7.6 1.44v-1.2" stroke="#6b4a2a" stroke-width=".5"/>' + '<ellipse cx="-1" cy="2.6" rx="1.1" ry=".7" fill="#f2ead8"/><ellipse cx="2.2" cy="2" rx="1.1" ry=".7" fill="#8a5a3a"/><ellipse cx="3.6" cy="3.2" rx="1" ry=".65" fill="#f2ead8"/>',
+  farm: SHD + '<g stroke="#5f5a26" stroke-opacity=".35" stroke-width=".12">' + pg(-8, 4.6, 4.6, 2.6, '#c9b64c') + pg(-3.2, 4.6, 3.6, 2.6, '#86ad4e') + pg(.6, 4.6, 4.2, 2.6, '#b7c35a') + pg(-5.2, 2.9, 3.8, 2.4, '#9cc05a') + pg(-1.2, 2.9, 3.2, 2.4, '#d6c463') + pg(2.2, 2.9, 3.8, 2.4, '#7fa648') + pg(-2.4, 1.4, 4.4, 2.2, '#c2b550') + pg(2.2, 1.4, 3, 2.2, '#94b855') + '</g><path d="M-7 4l2.6 -1.56M-6 4l2.6 -1.56M-5 4l2.6 -1.56M1.6 4l2.6 -1.56M2.8 4l2.6 -1.56M-.4 2.3l2.4 -1.44M.6 2.3l2.4 -1.44" stroke="#6f6a22" stroke-width=".22" stroke-opacity=".6" fill="none"/>' + hs(4.4, -.7, 1.9, 1, 1.1, .9, '#e6d8b6', '#b9a680', '#a8563a', '#7a3a26') + rt(6.6, -.2, '#3d7d42', '#57a05a'),
+  past: SHD + '<path d="M-7.4 2.9q.3 -2.5 3.5 -3q2.3 -1.8 5.7 -1q3.9 -.5 5.1 1.8q1 2.3 -1.9 3.5q-3.1 1.4 -6.6 .9q-4.6 .4 -5.8 -2.2z" fill="#86b257" stroke="#4f6f2c" stroke-opacity=".35" stroke-width=".12"/>' + '<path d="M-5 1.6q2.4 -1.6 5.2 -1.2q2.2 .4 2.6 1.6q-1.6 1.5 -4.4 1.4q-2.6 .1 -3.4 -1.8z" fill="#9cc566" stroke="none"/><path d="M1.6 3.6q2.2 -.2 3.6 -1.3" stroke="#a9cf73" stroke-width=".5" stroke-opacity=".7" fill="none"/>' + '<path d="M-6.9 4q3 1.5 6.9 1.2q3.5 .1 6 -1.5" fill="none" stroke="#6b4a2a" stroke-width=".28"/><path d="M-6.9 4v-.9M-4.6 4.9v-.9M-2.2 5.2v-.9M.2 5.2v-.9M2.6 4.9v-.9M4.8 4.2v-.9" stroke="#6b4a2a" stroke-width=".36" fill="none"/>' + '<ellipse cx="-3.4" cy="1.9" rx=".95" ry=".58" fill="#f2ead8"/><circle cx="-2.45" cy="1.52" r=".36" fill="#f2ead8"/><path d="M-3.9 2.4v.5M-2.9 2.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="-0.6" cy="2.9" rx=".95" ry=".58" fill="#8a5a3a"/><circle cx="-1.5499999999999998" cy="2.52" r=".36" fill="#8a5a3a"/><path d="M-1.1 3.4v.5M-0.09999999999999998 3.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="1.6" cy="1.5" rx=".95" ry=".58" fill="#f2ead8"/><circle cx="2.55" cy="1.12" r=".36" fill="#f2ead8"/><path d="M1.1 2v.5M2.1 2v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="3.4" cy="2.9" rx=".95" ry=".58" fill="#5a4334"/><circle cx="2.45" cy="2.52" r=".36" fill="#5a4334"/><path d="M2.9 3.4v.5M3.9 3.4v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/><ellipse cx="-1.2" cy="0.7" rx=".95" ry=".58" fill="#c9a077"/><circle cx="-0.25" cy="0.31999999999999995" r=".36" fill="#c9a077"/><path d="M-1.7 1.2v.5M-0.7 1.2v.5" stroke="#3a2a1c" stroke-width=".2" fill="none"/>' + '<path d="M-5.6 3.1h1.5v.4h-1.5z" fill="#7a5a36"/>' + hs(4.6, -.4, 1.9, 1, 1.1, .9, '#d8c8a4', '#a8966e', '#8a5a3a', '#5e3a22') + rt(-6.2, .4, '#3d7d42', '#57a05a'),
   fish: SHD + pg(-6, 4.2, 9, 4.4, '#3f86b0') + '<path d="M-4 2.8q1 -.6 2 0t2 0M0 4q1 -.6 2 0t2 0" stroke="#9fd0ee" stroke-width=".3" fill="none"/>' + bx(-5.6, 3.4, 3.4, .5, 2.6, '#8a5f33', '#b88a55', '#6b4726') + '<path d="M0 2.4h5l-1 1.5h-3z" fill="#7a4a26"/><path d="M2.4 2.4v-5" stroke="#4a3018" stroke-width=".4"/><path d="M2.6 -2.4l2.8 4.2h-2.8z" fill="#f4efe2"/>',
-  wood: SHD + pg(-6, 4.2, 9, 4.2, '#5f8f4a') + tree(-3.6, 3.4, '#2f7a45', '#3f9a58') + tree(-.6, 1.8, '#2a6f3f', '#3a8f52') + tree(2.6, 3, '#2f7a45', '#46a25e') + tree(4.8, 1.2, '#2a6f3f', '#3a8f52') + '<circle cx="-.2" cy="3.8" r=".7" fill="#b98a55"/><circle cx="1.1" cy="3.8" r=".7" fill="#a87a48"/><circle cx=".45" cy="2.9" r=".7" fill="#c49a66"/>',
-  mine: SHD + '<path d="M-6 4.2L-2.6 -3.4L.6 -.4L2.6 -2.6L6.6 4.2Z" fill="#8f877e"/><path d="M-2.6 -3.4L.6 -.4L-.8 4.2H-6Z" fill="#a9a198"/><path d="M-2.6 -3.4l1 1.2l-.9 .5l.8 1" stroke="#f1eee8" stroke-width=".4" fill="none"/>' + '<path d="M-.6 4.2V2A1.6 1.6 0 0 1 2.6 2V4.2Z" fill="#16110d"/><path d="M-.9 4.2V1.9M2.9 4.2V1.9M-1.1 1.9H3.1" stroke="#7a5630" stroke-width=".55"/>' + bx(3.4, 4.4, 1.8, .9, .8, '#6b5a48', '#c9a23a', '#4d4034'),
+  wood: SHD + [[-5.2, 1.2], [-2.6, -.2], [.4, -1], [3.2, -.4], [5.6, .8], [-4, 3.2], [-1.2, 2], [1.8, 1.4], [4.4, 2.8], [-2.2, 4.4], [.8, 3.8], [3, 4.8]].map(([x, y], k) => rt(x, y, k % 3 ? '#2c6e3f' : '#25613a', k % 2 ? '#3f9156' : '#4a9d5e')).join('') + '<circle cx="6.2" cy="4.2" r=".55" fill="#b98a55"/><circle cx="7.2" cy="4.2" r=".55" fill="#a87a48"/><circle cx="6.7" cy="3.5" r=".55" fill="#c49a66"/>',
+  mine: SHD + '<ellipse cx="0" cy="1.6" rx="6.2" ry="3.2" fill="#a39a8c" stroke-opacity=".4"/><ellipse cx=".3" cy="1.9" rx="4.7" ry="2.35" fill="#8a8175" stroke-opacity=".4"/><ellipse cx=".6" cy="2.2" rx="3.2" ry="1.5" fill="#6f675d" stroke-opacity=".4"/><ellipse cx=".9" cy="2.5" rx="1.7" ry=".75" fill="#4f4841" stroke="none"/><path d="M-5.6 .8q2.6 -2 5.6 -2.2M-3.9 1.4q2 -1.4 4.2 -1.5" stroke="#d9d2c4" stroke-width=".3" stroke-opacity=".7" fill="none"/><path d="M6 2.4q-2.4 .4 -4.4 .2" stroke="#cdb78a" stroke-width=".6" fill="none"/>' + hs(-6.6, -.6, 2, 1, 1.1, .9, '#d8ccb4', '#a89c84', '#7a6a58', '#54483c') + bx(5, 4.6, 1.5, .8, .7, '#6b5a48', '#c9a23a', '#4d4034'),
   ind: SHD + bx(-5.6, 4.2, 6, 3, 2.4, '#b9a28c', '#d6c4ae', '#8c7864') + '<path d="M-5.6 1.2l1.5 -1.4v1.4l1.5 -1.4v1.4l1.5 -1.4v1.4l1.5 -1.4v1.4" fill="#8f7d6a"/><rect x="-4.6" y="2.2" width="1.2" height="2" fill="#3a2c20"/><rect x="-2.4" y="2" width="1.6" height="1" fill="#f2d98a"/>' + bx(1.6, 3.2, 1.5, 6.4, 1, '#9a5a44', '#bd7860', '#6f3d2d') + '<circle cx="3.2" cy="-4.6" r="1.1" fill="#e6e2da" opacity=".85" stroke="none"/><circle cx="4.5" cy="-5.6" r=".8" fill="#e6e2da" opacity=".6" stroke="none"/>',
   mkt: SHD + pg(-6, 4.2, 9, 4.2, '#c2ad84') + '<path d="M-5 3.4l2 -3.4l2 3.4z" fill="#d9483a"/><path d="M-1 3.4l-2 -3.4l1.6 -1l2 3.4z" fill="#a8342a"/><path d="M-4 3.4l1 -3.4M-2 3.4l-1 -3.4" stroke="#f4efe2" stroke-width=".45"/>' + '<path d="M.6 4l2 -3.4l2 3.4z" fill="#e0b83c"/><path d="M4.6 4l-2 -3.4l1.6 -1l2 3.4z" fill="#b08a22"/><path d="M1.6 4l1 -3.4M3.6 4l-1 -3.4" stroke="#fff6d8" stroke-width=".45"/>' + bx(-1.6, 4.4, 1.3, .9, .8, '#a8743e', '#c9955a', '#7a5228'),
   port: SHD + pg(-6.4, 4.4, 10, 4.6, '#3f86b0') + bx(-6, 3.6, 5, .5, 2.8, '#8a5f33', '#b88a55', '#6b4726') + hs(-5.4, 1.2, 2.8, 1.5, 1.4, 1.1, '#e6d8b6', '#b9a680', '#7a5a8a', '#52386a') + '<path d="M.4 2.6h5.6l-1.1 1.7h-3.4z" fill="#6b3f22"/><path d="M3 2.6v-6.2" stroke="#3a2412" stroke-width=".45"/><path d="M3.2 -3.2l3 4.8h-3z" fill="#f4efe2"/><path d="M2.8 -2.6l-2.2 4.2h2.2z" fill="#e2dccb"/><path d="M3 -3.6h1.6l-.5 .5l.5 .5H3" fill="#d9483a"/>',
@@ -2359,13 +2949,13 @@ const SV = {
   won: SHD + bx(-5.6, 4.2, 8.4, 1.8, 3, '#d9ae42', '#f6da78', '#a8842a') + bx(-4, 2.6, 5.8, 1.8, 2.4, '#e0b84a', '#f8e08a', '#b08a2a') + bx(-2.4, 1, 3.2, 1.8, 1.8, '#e6c052', '#fbe79a', '#b8922e') + bx(-.9, -.6, 1, 3.6, .8, '#f0cf6a', '#fff2b8', '#c09a34') + '<path d="M-.1 -6.2l.5 1.2l1.3 .1l-1 .8l.3 1.3l-1.1 -.7l-1.1 .7l.3 -1.3l-1 -.8l1.3 -.1z" fill="#fff6c8" stroke="#b08a2a" stroke-width=".25"/>',
 };
 const SVN = { farm: 'Agricultura', past: 'Pecuária', fish: 'Pesca', wood: 'Floresta', mine: 'Mineração', ind: 'Indústria e ofícios', mkt: 'Comércio', port: 'Porto', tmpl: 'Fé e cultura', civ: 'Obras públicas', sci: 'Saber', mil: 'Exército', fort: 'Defesa', cult: 'Espetáculos', air: 'Aviação', won: 'Maravilha' };
-const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt', mkt: 'mer car ban bol arm', port: 'por stl cia frl', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil', fort: 'for pal cas fab bkr', cult: 'anf tea etd', air: 'aer apt' };
+const SVK = { farm: 'agr faz cel irr moi arz pla jar', past: 'pec etc har chq', fish: 'pes psq slg', wood: 'flo ser cvo', mine: 'min pdr mna gar fun', ind: 'ofi frr egh rfn txt rdg efv ola', mkt: 'mer car ban bol arm', port: 'por stl cia frl acn cfl pct bnv', tmpl: 'tem mos cat mon', civ: 'aqu san hos tri frm pco acq rsa rep ete pnt tun', sci: 'aca acd obs uni epb', mil: 'qua ars pov acm sil dps fmu hml mem aaa ccm hng', fort: 'for pal cas fab bkr btc tvg rdr cmn', cult: 'anf tea etd', air: 'aer apt' };
 const SVZ = { agr: 'farm', pec: 'past', pes: 'fish', flo: 'wood', min: 'mine', com: 'mkt', por: 'port', rel: 'tmpl', mil: 'mil', sci: 'sci' };
 const SVY = { food: 'farm', prod: 'ind', gold: 'mkt', sci: 'sci', pre: 'tmpl', stab: 'civ' };
 const svOf = k => { const S = STRUCT[k]; if (!S || S.road) return null; if (S.wonder) return 'won'; for (const c in SVK) if (SVK[c].split(' ').includes(k)) return c; return S.def ? 'fort' : S.air ? 'air' : S.rf || S.atk ? 'mil' : S.nav ? 'port' : SVZ[S.z] || SVY[Object.keys(S.y || {})[0]] || 'ind'; };
 // v53 (UI-27): símbolos das melhorias e cidades geradas. A cidade é um conjunto de prédios em volume sobre um chão batido,
 // com estilo por era e cenário; cresce de aldeia a metrópole, ganha muralha com porte ou fortificação e um marco no centro.
-const svDefs = () => Object.entries(SV).map(([k, d]) => `<symbol id="sv-${k}" viewBox="-7 -7 14 14" overflow="visible"><g stroke="#17120d" stroke-width=".28" stroke-linejoin="round" stroke-linecap="round">${d}</g></symbol>`).join('');
+const svDefs = () => Object.entries(SV).map(([k, d]) => `<symbol id="sv-${k}" viewBox="-7 -7 14 14" overflow="visible"><g stroke="#2b2219" stroke-width=".15" stroke-linejoin="round" stroke-linecap="round">${d}</g></symbol>`).join('');
 const CITY = {
   anc: { w: '#dcc79e', d: '#b39a6e', t: '#ead9b4', g: '#bfa878', flat: 1, mix: ['#b5533a', '#7c3524'] },
   med: { w: '#e8dcc2', d: '#b5a585', t: '#b5533a', r: '#7c3524', g: '#b9a67e' },
@@ -2376,50 +2966,101 @@ const CITY = {
 };
 const cityStyle = () => ({ ant: 'anc', pre: 'anc', med: 'med', fan: 'med', jap: 'jp', pol: 'gun', gf: 'mod' })[G.sc.tech] || 'ind';
 const cityMemo = new Map();
-function cityHtml(i, lv, wall, cap, urb = []) {
-  const st = cityStyle(), key = [G.sc.id, i, lv, wall, cap, st, urb.map(u => u.join(':'))].join(); if (cityMemo.has(key)) return cityMemo.get(key);
-  const C = CITY[st], n = [3, 6, 10, 15][lv - 1], rx = [5.5, 8, 11, 14][lv - 1] + urb.length * .7, ry = rx * .42; let s = i * 7919 + 13;
-  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, B = [];
-  for (let k = 0; k < n; k++) { const a = r() * 6.283, q = Math.sqrt(r()) * .92, x = Math.cos(a) * q * rx, y = Math.sin(a) * q * ry, w = 2 + r() * 1.5, h = C.tall ? 2 + r() * (1 + lv * C.tall) : C.flat ? 1.2 + r() * 1.1 : .9 + r() * .5; B.push([y, C.mix && r() < .4 ? hs(x - w / 2, y, w, .9, 1.5, 1.3, C.w, C.d, ...C.mix) : C.flat ? bx(x - w / 2, y, w, h, 1.3, C.w, C.t, C.d) + (C.tall ? `<path d="M${x - w / 2 + .5} ${y - h + .8}h${w - 1}M${x - w / 2 + .5} ${y - h + 1.8}h${w - 1}" stroke="#eaf3fa" stroke-width=".3" opacity=".8"/>` : `<rect x="${x - .35}" y="${y - .9}" width=".7" height=".9" fill="#5a4630" stroke="none"/>`) : hs(x - w / 2, y, w, h, 1.5, 1.5, C.w, C.d, C.t, C.r)]); }
-  if (lv >= 2) { // marco no centro: templo em degraus, torre de menagem, torre de castelo ou arranha-céu
+// v75 (UI-40): a cidade assenta no terreno. Em vez de um prato oval com prédios soltos, há uma mancha urbana irregular
+// que se desfaz no relevo, ruas que saem dela e seguem pelos caminhos, quarteirões de casas pequenas com sombra,
+// muralha poligonal acompanhando a mancha, hortas e arvoredo na borda conforme o terreno.
+const CQ = .5, cityR = (L, n) => [5.5, 8, 11, 14][L - 1] + n * .7;
+const CTREE = { f: [14, '#2c6e3f', '#3f9156'], s: [16, '#1f5f38', '#2f8048'], p: [7, '#3d7d42', '#57a05a'], c: [7, '#3d7d42', '#57a05a'], h: [6, '#44763f', '#5f9655'], e: [3, '#6f8444', '#8aa058'], m: [3, '#3a6a45', '#4f8a5a'], t: [2, '#4a6a58', '#63877a'], d: [0], w: [0] };
+const CPLOT = { p: ['#b9b14e', '#86a850', '#cdbb5c'], c: ['#b9b14e', '#86a850', '#cdbb5c'], h: ['#9aa652', '#b5a955', '#7e9c4e'], e: ['#b8a95e', '#a59a52', '#c4b468'], f: ['#86a850', '#9db257', '#7a9c4c'], s: ['#7fa64e', '#93ad52', '#6f9648'] };
+function cityHtml(i, lv, wall, cap, urb = [], ter = 'p') {
+  const st = cityStyle(), key = [G.sc.id, i, lv, wall, cap, st, ter, urb.map(u => u.join(':'))].join(); if (cityMemo.has(key)) return cityMemo.get(key);
+  const C = CITY[st], rx = cityR(lv, urb.length), ry = rx * CQ, f1 = v => v.toFixed(1); let s = i * 7919 + 13;
+  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280, B = [], NO = ' stroke="none"';
+  // mancha urbana: dez pontos de raio variado, ligados em curva
+  const P = Array.from({ length: 10 }, (_, k) => { const a = k * .6283, f = .88 + r() * .26; return [Math.cos(a) * rx * f, Math.sin(a) * ry * f]; });
+  const blob = z => { const q = P.map(p => [p[0] * z, p[1] * z]), m = (a, b) => f1((a[0] + b[0]) / 2) + ' ' + f1((a[1] + b[1]) / 2); return 'M' + m(q[9], q[0]) + q.map((p, k) => `Q${f1(p[0])} ${f1(p[1])} ${m(p, q[(k + 1) % 10])}`).join('') + 'Z'; };
+  const road = C.tall ? '#6b6f74' : '#dcc898';
+  let g = `<path d="${blob(1.7)}" fill="url(#cg_soil)"${NO}/><path d="${blob(1.04)}" fill="${C.g}" fill-opacity=".5"${NO}/>`;
+  // ruas: duas vias principais que atravessam a mancha e continuam para fora, mais um anel nas cidades grandes
+  const j = () => f1((r() - .5) * ry * .5);
+  g += `<g fill="none" stroke="${road}" stroke-linecap="round"><path d="M${f1(-rx * 1.45)} ${j()}Q${f1(-rx * .4)} ${j()} 0 0T${f1(rx * 1.45)} ${j()}" stroke-width=".8"/><path d="M${j()} ${f1(-ry * 1.4)}Q${j()} ${f1(-ry * .5)} 0 0T0 ${f1(ry * 1.5)}" stroke-width=".8"/>${lv >= 3 ? `<path d="${blob(.58)}" stroke-width=".5"/>` : ''}</g>`;
+  // hortas e arvoredo em volta, conforme o terreno do território
+  const pl = CPLOT[ter], tr = CTREE[ter] || CTREE.p;
+  if (pl) for (let k = 0; k < 2 + lv; k++) { const a = r() * 6.283, x = Math.cos(a) * rx * 1.28, y = Math.sin(a) * ry * 1.3; if (Math.abs(x) > 1.6 && Math.abs(y) > .9) g += `<path d="M${f1(x - 1.6)} ${f1(y + .5)}l1.3 -1h2.4l-1.3 1z" fill="${pl[k % 3]}" fill-opacity=".75"${NO}/>`; }
+  const tree2 = (x, y) => `<ellipse cx="${f1(x + .35)}" cy="${f1(y + .25)}" rx=".8" ry=".4" fill="#000" fill-opacity=".2"${NO}/><circle cx="${f1(x)}" cy="${f1(y - .5)}" r=".8" fill="${tr[1]}"${NO}/><circle cx="${f1(x - .22)}" cy="${f1(y - .75)}" r=".48" fill="${tr[2]}"${NO}/>`;
+  for (let k = 0; k < (tr[0] || 0) * (wall ? .6 : 1); k++) { const a = r() * 6.283, q = 1.12 + r() * .42, x = Math.cos(a) * rx * q, y = Math.sin(a) * ry * q; if (Math.abs(x) > 1.2 && Math.abs(y) > .7) B.push([y < 0 ? -99 : y, tree2(x, y)]); }
+  // marco no centro e obras urbanas em seus quarteirões
+  if (lv >= 2) {
     const m = st === 'anc' ? bx(-3, 0, 5, 1.2, 2, '#d3bc8c', '#efdfb8', '#a88e60') + bx(-2.1, -1.2, 3.4, 1.2, 1.6, '#d9c394', '#f2e3c0', '#ae9466') + bx(-1.2, -2.4, 1.8, 1.3, 1.1, '#e0cb9c', '#f6e9c8', '#b49a6c') + '<path d="M-2.6 0v-1M-1.4 0v-1M-.2 0v-1M1 0v-1" stroke="#fff6dc" stroke-width=".35"/>'
       : st === 'jp' ? bx(-2.8, 0, 4.6, 1.6, 1.8, '#d9d2c2', '#efe9dc', '#aaa291') + `<path d="M-3.6 -1.5h6.2l1.6 -1h-6.2z" fill="${C.t}"/>` + bx(-2, -1.9, 3.2, 1.5, 1.4, '#f1eadb', '#fbf6ea', '#c6bca6') + `<path d="M-2.8 -3.3h4.8l1.4 -.9h-4.8z" fill="${C.t}"/>` + bx(-1.2, -3.6, 1.8, 1.3, 1, '#f1eadb', '#fbf6ea', '#c6bca6') + `<path d="M-1.9 -4.8l1.6 -1.6l1.7 1.6l1 -.6l-1.6 -1.7z" fill="${C.r}"/><path d="M-1.9 -4.8h3.3l1 -.6" fill="none" stroke="${C.r}" stroke-width=".5"/>`
       : C.tall ? bx(-1.6, 0, 2.6, 3 + lv * C.tall, 1.4, C.w, C.t, C.d) + `<path d="M-1.1 ${-2.4 - lv * C.tall}v${1.8 + lv * C.tall}M-.2 ${-2.4 - lv * C.tall}v${1.8 + lv * C.tall}" stroke="#eaf3fa" stroke-width=".25" opacity=".8"/><path d="M-.3 ${-3.4 - lv * C.tall}v-1.6" stroke="#d9483a" stroke-width=".3"/>`
       : bx(-2, 0, 3.4, 3.6, 1.8, '#b8b2aa', '#d8d2ca', '#8a847c') + '<path d="M-2 -3.6v-.8h.8v.8h.9v-.8h.9v.8h.8v-.8" fill="none" stroke="#b8b2aa" stroke-width=".6"/>' + `<path d="M-1.2 -4l1.4 -3.2l1.4 3.2z" fill="${st === 'med' ? '#b5533a' : '#66727f'}"/><path d="M1.6 -4l-1.4 -3.2l1 -.6l1.4 3.2z" fill="${st === 'med' ? '#7c3524' : '#434d58'}"/><rect x="-.9" y="-1.4" width="1" height="1.4" fill="#2a2420" stroke="none"/>`;
-    B.push([.1, `<g transform="scale(1.5)">${m}</g>`]);
+    B.push([-.9, `<path d="M-2.6 -1h5.4l1.6 .9h-5.4z" fill="#000" fill-opacity=".22"${NO}/><g transform="translate(.4,-1) scale(1.15)">${m}</g>`]);
   }
-  urb.forEach(([v, n], k) => { const a = -2.5 + k * 6.283 / urb.length, x = Math.cos(a) * rx * .66, y = Math.sin(a) * ry * .66; B.push([y, `<g transform="translate(${x.toFixed(1)},${(y - 2.2).toFixed(1)}) scale(.52)"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title>${SV[v].replace(SHD, '')}</g>`]); });
+  const U = urb.map(([v, n], k) => { const a = -2.5 + k * 6.283 / urb.length, x = Math.cos(a) * rx * .6, y = Math.sin(a) * ry * .6 + .4; B.push([y, `<g transform="translate(${f1(x)},${f1(y - 2)}) scale(.5)"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title>${SV[v].replace(SHD, '')}</g>`]); return [x, y]; });
+  // quarteirões: casas em fileiras, deixando livres as ruas, a praça do marco e os lotes das obras
+  const dx = lv >= 4 ? 2.7 : 2.4, dy = 1.5;
+  for (let b = -Math.ceil(ry / dy); b <= ry / dy; b++) for (let a = -Math.ceil(rx / dx); a <= rx / dx; a++) {
+    const x = a * dx + (b & 1 ? dx / 2 : 0) + (r() - .5) * .6, y = b * dy + (r() - .5) * .4;
+    if (Math.hypot(x / rx, y / ry) > .8 || Math.abs(x) < .8 || (y > -.4 && y < 1.3) || (lv >= 2 && Math.abs(x - .6) < 3.6 && y > -2.2 && y < 2.6) || U.some(p => Math.abs(x - p[0]) < 3 && y - p[1] > -1.3 && y - p[1] < 1.5)) continue;
+    house(x, y);
+  }
+  // arrabaldes: casas fora da mancha, ao longo das vias que saem da cidade
+  if (lv >= 2) for (let k = 0; k < lv * 3; k++) { const e = k % 4, d = 1.14 + r() * .42, o = (r() < .5 ? -1 : 1) * (.8 + r() * .7); e < 2 ? house((e ? 1 : -1) * rx * d, o + .5) : house(o * 1.3, (e > 2 ? 1 : -1) * ry * d + .4); }
+  function house(x, y) {
+    const q = Math.min(1, Math.hypot(x / rx, y / ry)), w = 1.25 + r() * .8, t = r(), u = r(), x0 = x - w / 2, h = C.tall ? 1.3 + t * (1 + lv * C.tall) * (1.15 - q) * 1.5 : C.flat ? .8 + t * .7 : .65 + t * .4;
+    B.push([y, `<path d="M${f1(x0 + .2)} ${f1(y)}h${f1(w)}l1 .55h${f1(-w)}z" fill="#000" fill-opacity=".22"${NO}/>` + (C.mix && u < .4 ? hs(x0, y, w, .7, 1.1, 1, C.w, C.d, ...C.mix) : C.flat ? bx(x0, y, w, h, 1, C.w, C.t, C.d) + (C.tall && h > 2 ? `<path d="M${f1(x0 + .3)} ${f1(y - h + .7)}h${f1(w - .6)}M${f1(x0 + .3)} ${f1(y - h + 1.5)}h${f1(w - .6)}" stroke="#eaf3fa" stroke-width=".22" opacity=".8"/>` : '') : hs(x0, y, w, h, 1.1, 1, C.w, C.d, C.t, C.r))]);
+  }
   B.sort((a, b) => a[0] - b[0]);
-  const wf = `M${-rx - 1.4} 0a${rx + 1.4} ${ry + 1.1} 0 0 0 ${2 * rx + 2.8} 0`, wb = `M${-rx - 1.4} 0a${rx + 1.4} ${ry + 1.1} 0 0 1 ${2 * rx + 2.8} 0`;
-  const wl = (d, f) => `<path d="${d}" fill="none" stroke="#4d4842" stroke-width="2.3" transform="translate(0,-.9)"/><path d="${d}" fill="none" stroke="${f}" stroke-width="1.8" transform="translate(0,-.9)"/><path d="${d}" fill="none" stroke="#e4dfd6" stroke-width=".7" stroke-dasharray=".9 .6" transform="translate(0,-2)"/>`, tw = (x, y) => bx(x - .9, y + .7, 1.8, 3.2, 1, '#b4aea6', '#ded8d0', '#857f77') + `<path d="M${x - .9} ${y - 2.5}v-.6h.6v.6h.6v-.6h.6v.6" fill="none" stroke="#b4aea6" stroke-width=".4"/>`;
-  const trees = wall ? '' : [0, 1, 2, 3].map(k => tree((k % 2 ? 1 : -1) * (rx + .6 - k * .5), (k < 2 ? -1 : 1) * ry * .55, '#2f7a45', '#46a25e')).join('');
-  const h = `<g class="city" stroke="#17120d" stroke-width=".25" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="1" cy=".9" rx="${rx + 2.6}" ry="${ry + 2}" fill="#000" opacity=".28" stroke="none"/><ellipse rx="${rx + 1.6}" ry="${ry + 1.3}" fill="${C.g}" stroke="none" opacity=".92"/>`
-    + (wall ? wl(wb, '#8f8981') : trees)
-    + B.filter(b => b[0] <= .1).map(b => b[1]).join('') + B.filter(b => b[0] > .1).map(b => b[1]).join('')
-    + (wall ? `${wl(wf, '#a39d95')}${tw(-rx - 1.2, .2)}${tw(rx + 1.2, .2)}${tw(-rx * .55, ry + .4)}${tw(rx * .55, ry + .4)}<path d="M-.9 ${ry + 1.3}v-1.5a.9 .9 0 0 1 1.8 0v1.5z" fill="#221c18"/>` : '')
-    + (cap ? `<path d="M0 ${-ry - 1}v-${lv >= 2 ? 9 : 5}" stroke="#3a2a18" stroke-width=".35"/><path d="M0 ${-ry - (lv >= 2 ? 10 : 6)}h3l-.9 .9l.9 .9h-3z" fill="#f2c94c"/>` : '') + '</g>';
+  // muralha: polígono que acompanha a mancha, com torre em cada canto e portão onde a rua sai
+  const W = P.map(p => [p[0] * 1.08, p[1] * 1.08 + .2]), seg = (a, b, f) => { const d = `M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}`; return `<path d="${d}" stroke="#5c564e" stroke-width=".95" fill="none"/><path d="${d}" stroke="${f}" stroke-width=".7" fill="none" transform="translate(0,-.4)"/><path d="${d}" stroke="#ece7dd" stroke-width=".28" stroke-dasharray=".6 .45" fill="none" transform="translate(0,-.78)"/>`; };
+  const tw = p => bx(p[0] - .5, p[1] + .35, 1, 1.6, .6, '#b4aea6', '#ded8d0', '#857f77');
+  const back = [], front = []; if (wall) W.forEach((p, k) => { const n = W[(k + 1) % 10], fr = p[1] + n[1] > .4; (fr ? front : back).push(seg(p, n, fr ? '#b3ada3' : '#9a948b')); (p[1] > .2 ? front : back).push(tw(p)); });
+  const gt = W[2][0] / (W[2][0] - W[3][0]), gyy = W[2][1] + (W[3][1] - W[2][1]) * gt;
+  const h = `<g class="city" stroke="#2b2219" stroke-width=".13" stroke-opacity=".75" stroke-linejoin="round" stroke-linecap="round">${g}${back.join('')}${B.map(b => b[1]).join('')}${front.join('')}`
+    + (wall ? `<path d="M-.8 ${f1(gyy + .5)}v-1.4a.8 .8 0 0 1 1.6 0v1.4z" fill="#221c18"/>` : '')
+    + (cap ? `<path d="M0 ${-ry - 1}v-${lv >= 2 ? 9 : 5}" stroke="#3a2a18" stroke-width=".35" stroke-opacity="1"/><path d="M0 ${-ry - (lv >= 2 ? 10 : 6)}h3l-.9 .9l.9 .9h-3z" fill="#f2c94c"/>` : '') + '</g>';
   cityMemo.set(key, h); return h;
 }
 // melhorias em volta do emblema; a cidade fica acima dele, sobre o terreno
 const SVP = [[-24, 2], [24, 2], [-42, -6], [42, -6], [-36, 16], [36, 16], [-58, -14], [58, -14], [-58, 8], [58, 8]];
+const svp = (i, s) => { const m = G.m, key = i * 16 + s; m.svp = m.svp || {}; if (m.svp[key]) return m.svp[key]; const [x0, y0] = SVP[s], h = (i * 2654435761 + s * 40503) >>> 0, x = x0 + h % 11 - 5, y = y0 + (h >>> 8) % 9 - 4, t = m.terr[i], sc = Math.min(nnD()[i] / 100, Math.max(inR()[i] / 14, nnD()[i] / 210)), pt = svg.createSVGPoint(); let r = [x, y];
+  for (const f of [1, .72, .5, .34]) { r = [Math.round(x * f), Math.round(y * f) + (f < 1 ? 3 : 0)]; pt.x = t.x + r[0] * sc; pt.y = t.y + r[1] * sc; if (P[i].isPointInFill(pt)) break; }
+  return m.svp[key] = r; };
 const URB = new Set(['tmpl', 'mkt', 'ind', 'mil', 'civ', 'sci', 'cult', 'won']); // obras que ficam dentro da cidade; as rurais se espalham pelo território
+// v77 (UI-42): ponto de mar junto à costa do território, o mais perto do centro. Serve de ancoradouro para porto e pesca.
+const coastPt = i => { const m = G.m; m.cst = m.cst || {}; if (i in m.cst) return m.cst[i]; let best = null;
+  if (coastal(i)) { const p = P[i], L = p.getTotalLength(), t = m.terr[i], N = [i, ...G.A[i]], pt = svg.createSVGPoint(), o = Math.max(2, nnD()[i] * .045);
+    for (let k = 0; k < 96; k++) { const q = p.getPointAtLength(L * k / 96), dx = q.x - t.x, dy = q.y - t.y, d = Math.hypot(dx, dy) || 1; pt.x = q.x + dx / d * o; pt.y = q.y + dy / d * o; if (pt.x > 0 && pt.y > 0 && pt.x < m.w && pt.y < m.h && !N.some(j => P[j].isPointInFill(pt)) && (!best || d < best[2])) best = [+pt.x.toFixed(1), +pt.y.toFixed(1), d]; } }
+  return m.cst[i] = best; };
+// obras de costa desenhadas sobre o mar do mapa: sem lâmina d'água própria nem chão
+const SVC = {
+  port: '<path d="M-6.4 3.6q1 -.6 2 0t2 0M1 5q1 -.6 2 0t2 0" stroke="#cfe6f5" stroke-width=".3" stroke-opacity=".7" fill="none"/>' + bx(-7, 1.4, 4.6, .45, 2.4, '#8a5f33', '#b88a55', '#6b4726') + '<path d="M.4 2.6h5.6l-1.1 1.7h-3.4z" fill="#6b3f22"/><path d="M3 2.6v-6.2" stroke="#3a2412" stroke-width=".45"/><path d="M3.2 -3.2l3 4.8h-3z" fill="#f4efe2"/><path d="M2.8 -2.6l-2.2 4.2h2.2z" fill="#e2dccb"/><path d="M3 -3.6h1.6l-.5 .5l.5 .5H3" fill="#d9483a"/><path d="M-4.4 3h2.6l-.5 .9h-1.6z" fill="#7a4a26"/>',
+  fish: '<path d="M-1 4.6q1 -.6 2 0t2 0" stroke="#cfe6f5" stroke-width=".3" stroke-opacity=".7" fill="none"/><path d="M0 2.2h4.6l-.9 1.5h-2.8z" fill="#7a4a26"/><path d="M2.2 2.2v-4.6" stroke="#4a3018" stroke-width=".4"/><path d="M2.4 -2.2l2.6 4h-2.6z" fill="#f4efe2"/><circle cx="-3.4" cy="3" r="1.7" fill="none" stroke="#efe8d4" stroke-width=".25" stroke-dasharray=".5 .4"/><circle cx="-5.1" cy="3" r=".32" fill="#d9483a"/><circle cx="-1.7" cy="3" r=".32" fill="#d9483a"/><circle cx="-3.4" cy="1.3" r=".32" fill="#d9483a"/>',
+};
+// põe cada obra de costa no seu ponto do mapa, qualquer que seja o zoom
+const cstPlace = (g, t, s) => (g._cst || []).forEach(e => { const x = (e.dataset.x - t.x) / s, y = (e.dataset.y - t.y) / s; if (e.dataset.gy == null) return e.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  const gy = +e.dataset.gy, d = Math.hypot(x, y - gy) || 1, k = Math.max(0, 1 - 5 / d), ex = x * k, ey = gy + (y - gy) * k; e.setAttribute('d', `M0 ${gy}Q${(ex * .2).toFixed(1)} ${(gy + (ey - gy) * .75).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`); }); // v83 (UI-62): o caminho para pouco antes do cais
 function svHtml(i) {
   const c = new Map(), o = G.own[i], lv = G.lv[i] || 0, has = lv && (G.tr[i] || real(o)); let wall = false;
   for (const k of G.bld[i]) { const v = svOf(k); if (v === 'fort') wall = true; if (v) c.set(v, (c.get(v) || 0) + 1); }
   if (has && wall) c.delete('fort'); // a fortificação vira a muralha da cidade
   const urb = has ? [...c].filter(([v]) => URB.has(v)) : []; urb.forEach(([v]) => c.delete(v));
-  const L = Math.min(4, lv), cy = -15 - [2.3, 3.4, 4.6, 5.9][L - 1] * 1.6;
-  const city = has ? `<g transform="translate(0,${cy}) scale(1.6)"><title>${esc(pName(i))}${wall ? ' · murada' : ''}</title>${cityHtml(i, L, wall || (L >= 3 && !CITY[cityStyle()].tall), !!capOwner(i), urb)}</g>` : '';
+  const L = Math.min(4, lv), RY = cityR(L, urb.length) * CQ, cy = -14 - RY * 1.6;
+  const city = has ? `<g transform="translate(0,${cy}) scale(1.6)"><title>${esc(pName(i))}${wall ? ' · murada' : ''}</title>${cityHtml(i, L, wall || (L >= 3 && !CITY[cityStyle()].tall), !!capOwner(i), urb, G.ter[i])}</g>` : '';
   // caminhos de terra saem do portão até a guarnição e até cada melhoria rural
-  const gy = has ? cy + ([2.3, 3.4, 4.6, 5.9][L - 1] + urb.length * .3 + 1.6) * 1.6 : 0, rural = [...c].slice(0, SVP.length);
-  const ways = has ? `<path class="svr" d="M0 ${gy}V-11${rural.map((_, k) => { const [x, y] = SVP[k]; return `M0 ${gy}Q${x * .25} ${y + 4} ${x} ${y + 4}`; }).join('')}"/>` : '';
-  return ways + city + rural.map(([v, n], s) => { const [x, y] = SVP[s], z = v === 'won' ? 1.5 : 1.25; return `<g transform="translate(${x},${y}) scale(${z})"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title><use href="#sv-${v}" x="-7" y="-7" width="14" height="14"/>${n > 1 ? `<text x="5" y="6.5" class="svn">${n}</text>` : ''}</g>`; }).join('');
+  const cp = coastPt(i), sea = cp ? [...c].filter(([v]) => SVC[v]) : []; sea.forEach(([v]) => c.delete(v));
+  const gy = has ? cy + (RY + .6) * 1.6 : 0, rural = [...c].slice(0, SVP.length);
+  const docks = sea.map(([v, n], s) => `<g class="cst" data-x="${cp[0]}" data-y="${cp[1]}"><g transform="translate(${s * -15},${s * 4}) scale(1.45)" stroke="#2b2219" stroke-width=".15" stroke-linejoin="round" stroke-linecap="round"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title>${SVC[v]}${n > 1 ? `<text x="5" y="6.5" class="svn">${n}</text>` : ''}</g></g>`).join('');
+  const quay = has && sea.length ? `<path class="svr cst" data-x="${cp[0]}" data-y="${cp[1]}" data-gy="${gy.toFixed(1)}" d=""/>` : ''; // v83: estrada do portão ao cais
+  const ways = quay + (has ? `<path class="svr" d="M0 ${gy}V-11${rural.map((_, k) => { const [x, y] = svp(i, k); return `M0 ${gy}Q${x * .25} ${y + 4} ${x} ${y + 4}`; }).join('')}"/>` : '');
+  return ways + docks + city + rural.map(([v, n], s) => { const [x, y] = svp(i, s), z = v === 'won' ? 1.5 : 1.45; return `<g transform="translate(${x},${y}) scale(${z})"><title>${SVN[v] + (n > 1 ? ' ×' + n : '')}</title><use href="#sv-${v}" x="-7" y="-7" width="14" height="14"/>${n > 1 ? `<text x="5" y="6.5" class="svn">${n}</text>` : ''}</g>`; }).join('');
 }
 const terrDefs = () => Object.entries(TERR).map(([k, T]) => `<pattern id="tr-${k}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${T.c}"/>${TMARK[k] || ''}</pattern>`).join('');
 // faixa da cor do dono por dentro do contorno (recorte do próprio território); feita só quando a visão de relevo abre
 function ribbons() {
   const R = $('#rib'); if (!R) return;
-  const on = G.lens === 'rel'; R.style.display = on ? '' : 'none'; if (!on) return;
+  const on = G.lens === 'rel' || ((G.lens || 'own') === 'own' && !!$('#relc')); R.style.display = on ? '' : 'none'; if (!on) return;
   if (!ribOn) { R.innerHTML = G.m.terr.map((t, i) => `<clipPath id="ck${i}"><path d="${t.d}"/></clipPath><path class="rb" d="${t.d}" clip-path="url(#ck${i})"/>`).join(''); ribOn = true; }
   const ps = R.querySelectorAll('path.rb');
   for (let i = 0; i < G.N; i++) { const o = G.own[i], show = (real(o) || o === 'reb') && !(G.seen && !G.seen.has(i)); ps[i].style.display = show ? '' : 'none'; if (show) ps[i].setAttribute('stroke', Fa(o).c); }
@@ -2531,33 +3172,39 @@ function initPan() {
   });
   const up = e => {
     ptr.delete(e.pointerId);
-    if (dr && !dr.moved && !dr.pinch && !ptr.size && svg.contains(e.target)) { const el = dr.el.closest && dr.el.closest('[data-i]'); if (el) onTerr(+el.dataset.i); }
+    if (dr && !dr.moved && !dr.pinch && !ptr.size && svg.contains(e.target)) { const zk = dr.el.closest && dr.el.closest('[data-zk]'), el = dr.el.closest && dr.el.closest('[data-i]'); if (zk) zoneModal(+zk.dataset.zk); else if (el) onTerr(+el.dataset.i); }
     if (!ptr.size) dr = null;
   };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); // soltar fora do mapa também encerra o toque
   new ResizeObserver(() => G && setVB()).observe(svg);
 }
+let cstNew = false;
 function renderMap() {
   civSee(); if (G.seen) svg.querySelectorAll('.sealinks > g').forEach(l => { const s = G.m.sea[+l.dataset.k]; l.style.display = s && G.seen.has(s[0]) && G.seen.has(s[1]) ? '' : 'none'; });
   const net = G.lens === 'net' ? netOf(G.player) : null;
   drawBorders(); ribbons();
-  const hasRL = !!$('#relc'); if (hasRL) { $('#relc').style.display = G.lens === 'rel' ? '' : 'none'; $('#relS').style.display = G.lens === 'rel' ? 'none' : ''; }
+  { const rv = $('#rivers'); if (rv) rv.style.display = G.lens === 'rel' || G.lens === 'ter' ? '' : 'none'; }
+  { const sz = $('#seaz'); if (sz) { sz.toggleAttribute('hidden', G.lens !== 'mar' && G.nvM !== 'esq'); sz.querySelectorAll('text').forEach(t => t.style.display = !G.seen || G.mz[+t.dataset.zk].t.some(i => G.seen.has(i)) ? '' : 'none'); } } // v88
+  { const fl = $('#fleets'), k = G.nvM === 'esq' ? JSON.stringify(G.order.map(o => Fa(o).sq || 0)) + (G.seen ? G.seen.size : '') : ''; if (fl && fl.dataset.k !== k) { fl.dataset.k = k; fl.innerHTML = !k ? '' : G.mz.map((z, k) => { const s = G.order.filter(o => real(o) && sqN(o, k)); if (!s.length || (G.seen && !z.t.some(i => G.seen.has(i)))) return ''; return `<g class="fz" data-zk="${k}" transform="translate(${z.x} ${z.y + 15})"><title>${esc(z.n)}: ${s.map(o => esc(fname(o)) + ' ' + sqN(o, k)).join(', ')}</title>` + s.map((o, n) => `<g transform="translate(${(n - (s.length - 1) / 2) * 30} 0)"><rect x="-14" y="-8" width="28" height="15" rx="4" fill="${Fa(o).c}"/><text y="4" fill="${light(Fa(o).c) ? '#111' : '#fff'}">⚓${sqN(o, k)}</text></g>`).join('') + '</g>'; }).join(''); } } // v89 // v69: rios só nas lentes de relevo e terreno
+  { const b = $('#lens [data-l="sha"]'); if (b) b.hidden = !G.sc.shadow; }
+  const hasRL = !!$('#relc'), own = (G.lens || 'own') === 'own', relOn = hasRL && (G.lens === 'rel' || own); if (hasRL) { $('#relc').style.display = relOn ? '' : 'none'; $('#relS').style.display = relOn ? 'none' : ''; } // v75 (UI-40): na lente Dono o relevo colorido fica à mostra sob a cor da facção
   for (let i = 0; i < G.N; i++) {
     const o = G.own[i], F = Fa(o);
     const L = o === 'off' ? 'own' : G.lens || 'own', z = zonesAt(i)[0];
-    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (G.dep[i].some(d => DEP[d].lux) ? '#6d4f86' : G.dep[i].length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
+    P[i].setAttribute('fill', L === 'net' ? (net.core.has(i) ? '#c9a227' : net.linked.has(i) ? '#7d6a2a' : o === G.player ? '#5b3a34' : '#2a323d') : L === 'ter' ? TERR[G.ter[i]].c : L === 'rel' ? (hasRL ? '#0000' : `url(#tr-${G.ter[i]})`) : L === 'sha' ? (shaded(i) ? '#4a1a52' : '#2a323d') : L === 'mar' ? (G.zc[i].length > 1 ? '#3f7fb8' : G.zc[i].length ? '#2f5f8a' : '#2a323d') : L === 'zon' ? (z ? ZC[STRUCT[z].z] : '#2a323d') : L === 'res' ? (depSeen(i).some(d => DEP[d].lux) ? '#6d4f86' : depSeen(i).length ? '#4f5d6e' : '#2a323d') : o === 'reb' ? 'url(#hatch)' : o === 'neu' && $('#relS') ? '#8b8a7a' : F.c);
     const fog = !!G.seen && !G.seen.has(i); if (fog) P[i].setAttribute('fill', '#161b22'); // MC-11
-    P[i].setAttribute('stroke', L === 'rel' && !fog ? (hasRL ? '#0000' : TERR[G.ter[i]].c) : P[i].getAttribute('fill')); // fecha as frestas entre partes do mesmo território
+    const tint = hasRL && L === 'own' && o !== 'off' && !fog; P[i].setAttribute('fill-opacity', tint ? (o === 'neu' ? .16 : o === 'reb' ? .5 : .36) : 1); P[i].classList.toggle('tint', tint);
+    P[i].setAttribute('stroke', (L === 'rel' || tint) && !fog ? (hasRL ? '#0000' : TERR[G.ter[i]].c) : P[i].getAttribute('fill')); // fecha as frestas entre partes do mesmo território
     P[i].classList.toggle('off', o === 'off');
     const g = B[i]; g.toggleAttribute('hidden', o === 'off' || fog);
     g.querySelector('.bc').setAttribute('fill', F.c); g.querySelector('.bn').textContent = G.tr[i];
     g.querySelector('.cap').toggleAttribute('hidden', !capOwner(i));
     const lv = G.tr[i] || real(o) ? G.lv[i] || 0 : 0; g.classList.toggle('chg', !!G.chg && G.turnF === G.player && G.chg.includes(i)); const pl = g.querySelector('.pl'); pl.lastChild.textContent = lv ? pName(i) + (subOf(i) ? ' ▲' : '') : ''; pl.classList.toggle('big', lv >= 2);
     P[i].firstChild.textContent = `${G.m.terr[i].n} · ${lv ? pName(i) : 'ermo'} · ${G.tr[i]} tropas`;
-    const drawn = !['res', 'zon', 'ter'].includes(L), sv = drawn ? svHtml(i) : '', sg = g.querySelector('.sv'); if (sg.dataset.k !== sv) { sg.innerHTML = sv; sg.dataset.k = sv; } // v29
-    const ics = L === 'res' ? G.dep[i].map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
+    const drawn = !['res', 'zon', 'ter'].includes(L), sv = drawn ? svHtml(i) : '', sg = g.querySelector('.sv'); if (sg.dataset.k !== sv) { sg.innerHTML = sv; sg.dataset.k = sv; g._cst = [...sg.querySelectorAll('.cst')]; if (g._cst.length) cstNew = true; } // v29
+    const ics = L === 'res' ? depSeen(i).map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
     if (L === 'ter') ics.unshift(TERR[G.ter[i]].ic + (G.riv[i] ? '〰' : ''), LEVEL[G.lv[i]].ic);
-    g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
+    g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ((G.sc.arts || []).some(a => G.ix[a.t] === i) ? '◆' : '') + (G.sc.shadow && G.shd[i] && G.lens !== 'sha' ? '☁' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
     g.classList.toggle('lightbg', light(F.c));
   }
   // parte 5: estradas entre vizinhos que têm estrada (do mesmo dono), com traçado de verdade (roadD); v28
@@ -2565,6 +3212,7 @@ function renderMap() {
   for (let i = 0; i < G.N; i++) if (road(i)) for (const j of G.A[i]) if (j > i && road(j) && G.own[i] === G.own[j] && !isSea(i, j)) { const d = roadD(i, j), k = Math.min(road(i), road(j)); rc.push(`<path d="${d}" class="rk rk${k}"/>`); rl.push(`<path d="${d}" class="rd rd${k}"/>`); }
   for (const r of G.routes) { const a = T[r.a], b = T[r.b], dx = b.x - a.x, dy = b.y - a.y; rl.push(`<path d="M${a.x} ${a.y}Q${(a.x + b.x) / 2 - dy * .18} ${(a.y + b.y) / 2 + dx * .18} ${b.x} ${b.y}" class="rt${r.f === G.player || r.o === G.player ? ' me' : ''}${r.k === 'sup' ? ' sup ' + r.c + (supCut(r) ? ' cut' : '') : ''}"/>`); } // parte 6: rota em arco; v35 abastecimento
   $('#roads').innerHTML = rc.join('') + rl.join('');
+  if (cstNew) { cstNew = false; setVB(); } // v77: obra de costa recém-desenhada vai para o seu ponto do mapa
   legend(net);
   document.querySelectorAll('#lens button').forEach(b => b.classList.toggle('on', b.dataset.l === (G.lens || 'own')));
   const hl = [], me = G.player, my = G.turnF === me;
@@ -2573,7 +3221,7 @@ function renderMap() {
   const md = my && modeTest(G.mode);
   if (md) for (let j = 0; j < G.N; j++) if (md(j)) p(j, G.mode === 'air' || G.mode === 'agit' ? 'ha' : 'hm');
   else if (my && G.sel != null && G.tgt == null) {
-    if (G.phase === 'atk') G.A[G.sel].filter(j => canAtk(me, G.sel, j)).forEach(j => p(j, 'ht'));
+    if (G.phase === 'atk') G.AZ[G.sel].filter(j => canAtk(me, G.sel, j)).forEach(j => p(j, 'ht'));
     if (G.phase === 'mov' && (G.mv[G.sel] || 0) > 0) moveDests(me, G.sel).filter(j => seaOk(me, G.sel, j)).forEach(j => p(j, 'hm'));
   }
   if (G.tgt != null) p(G.tgt, 'hx');
@@ -2587,6 +3235,8 @@ function legend(net) {
   let h = '';
   if (L === 'ter') h = [...new Set(vis.map(i => G.ter[i]))].map(k => it(TERR[k].c, TERR[k].ic + ' ' + TERR[k].n)).join('');
   else if (L === 'zon') { const zs = [...new Set(vis.flatMap(i => zonesAt(i).map(k => STRUCT[k].z)))]; h = zs.length ? zs.map(z => it(ZC[z], ZONE[z])).join('') : '<span>Nenhuma zona construída ainda: obras como fazendas, minas e mercados criam zonas.</span>'; }
+  else if (L === 'mar') h = it('#3f7fb8', 'Costa em 2+ mares') + it('#2f5f8a', 'Costa em 1 mar') + it('#2a323d', 'Sem costa') + '<span>Nomes: os mares do mapa</span>';
+  else if (L === 'sha') h = it('#4a1a52', 'Na Sombra: −1 comida e −1 estabilidade') + it('#2a323d', 'Livre') + `<span>${shadeN()} de ${vis.length} territórios</span>`;
   else if (L === 'res') h = it('#6d4f86', 'Tem luxo') + it('#4f5d6e', 'Só jazidas comuns') + it('#2a323d', 'Sem jazidas') + '<span>Ícones: jazidas do território</span>';
   else if (L === 'net') h = it('#c9a227', 'Núcleo da sua rede') + it('#7d6a2a', 'Ligado à rede') + it('#5b3a34', 'Seu, fora da rede') + it('#2a323d', 'Outros');
   el.hidden = !h; el.innerHTML = h ? '<b>' + $('#lens button.on').textContent + '</b>' + h : '';
@@ -2597,18 +3247,18 @@ function light(c) { const n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 +
 // ---------- interação ----------
 function onTerr(i) {
   if (!G || G.over) return;
-  if (!G.mode && !G.card) G.tab = 'reg'; // v49: clicar no mapa abre a aba da região (com modo ou carta ativos o clique é mira)
+  if (!G.mode && !G.card) { G.tab = 'reg'; if (!(G.turnF === G.player && !G.busy && G.own[i] === G.player && Fa(G.player).reinf > 0)) sideOpen(); } // v74: distribuir reforços não abre o painel a cada clique // v49: clicar no mapa abre a aba da região (com modo ou carta ativos o clique é mira)
   const me = G.player, myTurn = G.turnF === me && !G.busy;
   if (myTurn && G.card) {
     const { h } = G.card, k = Fa(me).cards[h].k;
     if (cardNeeds(k) === 'two' && G.card.src == null) { if (G.own[i] !== me || G.tr[i] < 2) return toast('Escolha um território seu com 2+ tropas.'); G.card.src = i; G.sel = i; toast('Agora clique no destino.'); return render(); }
     const ok = cardNeeds(k) === 'two' ? playCard(me, h, G.card.src, i) : playCard(me, h, i);
-    if (ok) { G.card = null; toast('Carta usada.'); } else toast('Alvo inválido para esta carta.');
+    if (ok) { G.card = null; toast('Carta usada.'); } else toast(cardWhy || 'Alvo inválido para esta carta.');
     return render();
   }
   if (myTurn && G.mode === 'air') {
-    if (!airTargets(me).includes(i)) return toast(`Alvo fora do alcance (${G.air.r} territórios) ou com menos de 2 tropas.`);
-    const r = airStrike(me, i); showAir(me, i, r); if (!Fa(me).planes) G.mode = null; return render();
+    if (!airTargs(me).includes(i)) return toast(`Alvo fora do alcance (${airR()} passos, contando territórios e mares) ou sem missão que caiba.`);
+    return airCard(i);
   }
   if (myTurn && G.mode === 'rec') {
     if (!recruit(me, i)) return toast(Fa(me).gold < troopCost(me) ? 'Ouro insuficiente.' : 'Recrute na capital ou num território com ' + sName('qua') + '.');
@@ -2622,29 +3272,35 @@ function onTerr(i) {
     G.sel = i; return render();
   }
   if (!myTurn) { G.sel = i; return render(); }
-  if (G.phase === 'ref') {
-    G.sel = i;
-    if (G.own[i] === me && Fa(me).reinf > 0) { G.tr[i]++; Fa(me).reinf--; }
-  } else if (G.phase === 'atk') {
-    if (G.tgt != null) return;
-    if (G.sel != null && canAtk(me, G.sel, i)) { G.tgt = i; showBattlePanel(); }
-    else if (!Fa(me).camp && G.sel != null && G.own[G.sel] === me && G.A[G.sel].includes(i) && hostile(me, i)) toast('Para atacar, declare uma Campanha (botão em Militar, não custa nada; acumula cansaço de guerra).');
-    else if (Fa(me).cq >= cqMax(me) && G.sel != null && G.own[G.sel] === me && G.A[G.sel].includes(i) && hostile(me, i)) toast(`Limite de ${cqMax(me)} conquistas por turno atingido: as tropas precisam consolidar o terreno.`);
-    else if (G.sel != null && G.own[G.sel] === me && G.A[G.sel].includes(i) && hostile(me, i) && !seaOk(me, G.sel, i)) toast('Sem frota disponível para atravessar o mar neste turno.');
-    else G.sel = i;
-  } else if (G.phase === 'mov') {
-    if (G.tgt != null) return;
-    if (G.sel != null && G.own[G.sel] === me && (G.mv[G.sel] || 0) > 0 && moveDests(me, G.sel).includes(i)) {
-      if (!seaOk(me, G.sel, i)) return toast('Sem frota disponível para atravessar o mar.');
+  if (G.tgt != null) return;
+  const s = G.sel, mine = G.own[i] === me;
+  if (mine && Fa(me).reinf > 0 && G.phase !== 'mov') { G.sel = i; G.tr[i]++; Fa(me).reinf--; } // reforços por distribuir: cada clique num território seu põe 1 tropa
+  else if (G.phase === 'mov') {
+    if (s != null && G.own[s] === me && (G.mv[s] || 0) > 0 && moveDests(me, s).includes(i)) {
+      if (!seaOk(me, s, i)) return toast(seaNo());
       G.tgt = i; showMovePanel();
     } else G.sel = i;
-  }
+  } else if (s != null && s !== i && G.own[s] === me && !mine && G.own[i] !== 'off' && G.AZ[s].includes(i)) {
+    // território seu e depois um vizinho de outro dono: é um ataque. Em trégua ou aliança, só vira ataque (com aviso) se as tropas permitirem
+    const bk = brk(me, G.own[i]);
+    if (bk && atkWhy(me, s, i, true)) G.sel = i;
+    else if (hostile(me, i) || bk) { if (tryAttack(s, i)) return; G.sel = i; }
+    else G.sel = i;
+  } else G.sel = i;
   render();
+}
+const sideOpen = () => $('#game').classList.remove('noside');
+// v62: encerrar com pesquisa parada ou proposta sem resposta pede confirmação, porque a perda não volta
+function endAsk() {
+  if (G.turnF !== G.player || G.busy || G.over) return;
+  const L = advice().filter(x => x.k === 'techs' || x.k === 'dipl');
+  if (!L.length || Fa(G.player).reinf > 0) return playerEnd();
+  modal(`<h2>Encerrar o turno assim?</h2><ul>${L.map(x => `<li>${x.ic} ${esc(x.t)}</li>`).join('')}</ul>`, [['Encerrar mesmo assim', playerEnd], ['Voltar e resolver', () => { G.tab = 'imp'; G.isub = 'acoes'; sideOpen(); render(); }]]);
 }
 function toPhase(p) {
   if (G.turnF !== G.player || G.busy) return;
   const F = Fa(G.player);
-  if (p === 'atk' && F.reinf > 0) return toast('Posicione todos os reforços primeiro.');
+  if (F.reinf > 0) return toast(`Distribua os reforços primeiro (faltam ${F.reinf}).`);
   if (G.pend) return toast('Ocupe o território conquistado primeiro.');
   G.phase = p; G.tgt = null; G.card = null; G.mode = null; hideBattle(); // v49: a seleção fica, para continuar na mesma região
   if (p === 'mov') G.mv = G.tr.map((t, i) => G.own[i] === G.player ? Math.max(0, Math.min(t - 1, t - (G.arr[i] || 0))) : 0);
@@ -2654,7 +3310,7 @@ function toPhase(p) {
 function modeTest(m) {
   const me = G.player;
   if (!m) return null;
-  if (m === 'air') { const t = new Set(airTargets(me)); return j => t.has(j); }
+  if (m === 'air') { const t = new Set(airTargs(me)); return j => t.has(j); }
   if (m === 'rec') return j => canRecruitAt(me, j);
   if (m === 'infl') return j => canInfl(me, j);
   if (m === 'agit') return j => real(G.own[j]) && hostile(me, j);
@@ -2668,11 +3324,10 @@ function regionAct(a, i, k, j) {
   G.card = null; G.mode = null;
   if (a === 'mvFrom') {
     if (G.phase !== 'mov' || !(G.mv[i] > 0) || !moveDests(me, i).includes(j)) return toast('Sem tropas livres para mover por aqui.');
-    if (!seaOk(me, i, j)) return toast('Sem frota disponível para atravessar o mar.');
+    if (!seaOk(me, i, j)) return toast(seaNo());
     G.sel = i; G.tgt = j; render(); return showMovePanel();
   }
-  if (G.phase !== 'atk') return toast('Isso acontece na fase de ações.');
-  if (a === 'atkFrom') { const w = atkWhy(me, i, j); if (w) return toast(w); G.sel = i; G.tgt = j; render(); return showBattlePanel(); }
+  if (a === 'atkFrom') return void tryAttack(i, j);
   let err = '';
   if (a === 'recAt') { if (!F.recOn) err = act(me, 'rec'); if (!err && !recruit(me, i)) err = F.gold < troopCost(me) ? 'Ouro insuficiente.' : 'Recrute na capital ou num território com ' + sName('qua') + '.'; if (!err) toast(`Recruta a caminho de ${tname(i)}: chega no seu próximo turno.`); }
   else if (a === 'bldAt') { if (!F.bldOn) err = act(me, 'obras'); if (!err) err = act(me, 'bld', k, i); if (!err) toast(`${sName(k)} entrou na fila de ${tname(i)}.`); }
@@ -2683,7 +3338,7 @@ function regionAct(a, i, k, j) {
 // botões de ação do jogador
 function playerAct(a, k) {
   const me = G.player, F = Fa(me);
-  if (G.turnF !== me || G.busy || G.phase !== 'atk') return;
+  if (G.turnF !== me || G.busy) return;
   G.card = null;
   if (G.mode && (G.mode === a || G.mode === 'bld:' + k)) { G.mode = null; return render(); }
   G.mode = null;
@@ -2717,16 +3372,16 @@ function techModal() {
     const lib = [...Object.keys(STRUCT).filter(k => STRUCT[k].tech === t.k).map(sName), ...Object.values(ARMY).filter(a => a.tech === t.k).map(a => a.n)];
     return `<div class="tech ${own ? 'own' : ok ? '' : 'lock'}"><div><b>${esc(tName(t.k))}</b> <span class="hint">${c} 🔬${req ? ' · exige ' + esc(req) : ''}</span><p>${esc(t.fx)}</p>${lib.length ? `<p class="hint">libera: ${esc(lib.join(', '))}</p>` : ''}${on ? `<p class="hint">${pbar(F.sci, c)} ${eta ? `pronta em ${eta} turno(s)` : 'pronta no início do próximo turno'}</p>` : ok ? `<p class="hint">${pbar(F.sci, c)} o saber acumulado cobre ${Math.min(100, Math.round(100 * F.sci / c))}%${si ? ` · cerca de ${Math.max(1, Math.ceil(Math.max(0, c - F.sci) / si))} turno(s)` : ''}</p>` : ''}</div>${own ? '<span class="ok">✓</span>' : on ? '<span class="ok">em pesquisa</span>' : `<button class="mini ${can ? 'pri' : ''}" data-a="tech" data-k="${t.k}" ${can ? '' : 'disabled'}>Pesquisar</button>`}</div>`;
   };
-  modal(`<h2>Tecnologias · ${esc(G.era.n)}</h2><p class="hint">Saber acumulado: ${F.sci} 🔬 (+${si} por turno). Escolher a pesquisa não gasta ação: o saber de cada turno vai para ela e ela fica pronta no início do turno em que o custo for atingido. Trocar de pesquisa não perde nada: o saber fica guardado e vai para a próxima escolha. A árvore só mostra o que você já sabe, o que pode pesquisar agora e, como silhueta, o passo seguinte. Cada tecnologia nova vale 2 de legado. Tropas: ${esc(armyOf(me).map(k => ARMY[k].n).join(', ') || 'só milícia')}.</p>${[['Antiguidade', t => !t.doc && t.e === 0], ['Idade Média', t => !t.doc && t.e === 1], ['Idade Moderna', t => !t.doc && t.e === 2], ['Revolução Industrial', t => t.e === 3], ['Era Moderna', t => t.e === 4], ['Era Atômica', t => t.e === 5], ['Era da Informação', t => t.e === 6], ['Futuro próximo', t => t.e === 7], ['Doutrinas', t => t.doc]].map(([n, fl]) => `<h3>${n}</h3><div class="techs">${sec(TECH.filter(fl))}</div>`).join('')}`, [['Fechar']]);
+  modal(`<h2>Tecnologias · ${esc(G.era.n)}</h2><p class="hint">Saber acumulado: ${F.sci} 🔬 (+${si} por turno). Escolher a pesquisa não gasta ação: o saber de cada turno vai para ela e ela fica pronta no início do turno em que o custo for atingido. Trocar de pesquisa não perde nada: o saber fica guardado e vai para a próxima escolha. A árvore só mostra o que você já sabe, o que pode pesquisar agora e, como silhueta, o passo seguinte. Cada tecnologia nova vale 2 de legado. Tropas: ${esc(armyOf(me).map(k => ARMY[k].n).join(', ') || 'só milícia')}.</p>${[['Antiguidade', t => !t.doc && t.e === 0], ['Idade Média', t => !t.doc && !t.mg && t.e === 1], ['Idade Moderna', t => !t.doc && !t.mg && t.e === 2], ...(G.sc.magic ? [['Magia: Runas, Natureza e Arcano', t => t.mg]] : []), ['Revolução Industrial', t => t.e === 3], ['Era Moderna', t => t.e === 4], ['Era Atômica', t => t.e === 5], ['Era da Informação', t => t.e === 6], ['Futuro próximo', t => t.e === 7], ['Doutrinas', t => t.doc]].map(([n, fl]) => `<h3>${n}</h3><div class="techs">${sec(TECH.filter(fl))}</div>`).join('')}`, [['Fechar']]);
 }
 const pbar = (v, max) => `<span class="bar"><i style="width:${Math.min(100, 100 * v / max)}%;background:var(--brass)"></i></span>`;
 // fila de um território (UI-02 e UI-06)
 function qHtml(i) {
   const me = G.player, F = Fa(me), mine = G.own[i] === me, eta = qEta(i);
-  if (!G.q[i].length) return '<p class="hint">Fila vazia.</p>';
+  if (!G.q[i].length) return '<p class="hint">Nenhuma obra na fila. A produção daqui vai para o foco.</p>';
   return '<ul class="q">' + G.q[i].map((x, n) => {
     const c = pCost(G.own[i], x.k, i), rc = rushCost(me, i, n);
-    const btn = mine && G.turnF === me && G.phase === 'atk' ? (true ? `<button class="mini" data-a="rush" data-i="${i}" data-n="${n}" ${canRush(me, i, n) ? '' : 'disabled'} title="${x.t >= G.round ? 'Não dá para apressar no turno em que a obra começou.' : ''}">Apressar ${rc}💰</button><button class="mini" data-a="unq" data-i="${i}" data-n="${n}" title="Retirar da fila (perde o progresso)">✕</button>` : '') : '';
+    const btn = mine && G.turnF === me ? (true ? `<button class="mini" data-a="rush" data-i="${i}" data-n="${n}" ${canRush(me, i, n) ? '' : 'disabled'} title="${x.t >= G.round ? 'Não dá para apressar no turno em que a obra começou.' : ''}">Apressar ${rc}💰</button><button class="mini" data-a="unq" data-i="${i}" data-n="${n}" title="Retirar da fila (perde o progresso)">✕</button>` : '') : '';
     return `<li>${STRUCT[x.k].ic} ${esc(sName(x.k))} ${pbar(x.p, c)} <span class="hint">${x.p}/${c} ⚒ · ${isFinite(eta[n]) ? eta[n] + ' turno(s)' : 'parada'}</span> ${btn}</li>`;
   }).join('') + '</ul>';
 }
@@ -2737,9 +3392,12 @@ function reqText(k) {
   if (S.need) r.push('exige ' + [].concat(S.need).map(sName).join(' ou ') + ' no território');
   if (S.dep) r.push('jazida: ' + S.dep.map(d => DEP[d].n).join(', '));
   if (S.rioReq) r.push('rio');
+  if (S.noRio) r.push('território sem rio');
+  if (S.terReq) r.push('só em ' + [...S.terReq].map(t => TERR[t].n.toLowerCase()).join(' ou '));
+  if (S.needA) r.push('exige também ' + sName(S.needA) + ' no território');
   if (S.coast || S.sea) r.push('litoral');
   if (S.ter) r.push('terreno: ' + [...S.ter].map(t => TERR[t].n).join(', ') + (S.rio ? ' ou rio' : '') + (S.dz ? ' ou jazida da zona' : ''));
-  if (S.near) r.push('colina ou montanha no território ou ao lado');
+  if (S.near) r.push([...S.near].map(t => TERR[t].n.toLowerCase()).join(' ou ') + ' no território ou ao lado');
   if (S.lv) r.push(LEVEL[S.lv].n.toLowerCase() + ' ou maior');
   const m = reqF(me, k); if (m) r.push('<b>' + esc(m) + '</b>');
   return r.join(' · ');
@@ -2760,16 +3418,18 @@ function chainHtml(k, seen, d) {
   return `<li><span class="cn ${n ? 'has' : ok ? 'can' : 'no'}"><b>${S.ic || '🏛'} ${esc(sName(k))}</b> <span class="hint">${pCost(me, k)}⚒ · ${esc(S.fx || '')}</span><br><span class="hint">${n ? `✓ você tem ${n}` : ok ? '● pode construir agora' : '🔒 ' + reqText(k)}${S.tech ? ` · tecnologia ${esc(tName(S.tech))}${has(me, S.tech) ? ' ✓' : ''}` : ''}</span></span>${kids.length ? `<ul>${kids.map(x => chainHtml(x, seen, d + 1)).join('')}</ul>` : ''}</li>`;
 }
 function worksTab() {
-  const me = G.player, F = Fa(me), T = owned(me), u = upkeepOf(me), my = G.turnF === me && !G.over && !G.busy, can = my && G.phase === 'atk';
+  const me = G.player, F = Fa(me), T = owned(me), u = upkeepOf(me), my = G.turnF === me && !G.over && !G.busy, can = my;
   const os = ['fil', 'con', 'cad'].includes(G.osub) ? G.osub : 'fil';
-  const idle = T.filter(i => !G.q[i].length), busy = T.length - idle.length;
-  const tabs = [['fil', `📋 Filas${idle.length ? ' • ' + idle.length : ''}`], ['con', '🔨 Construir'], ['cad', '🌳 Cadeias']];
-  let h = `<h4>Obras do império</h4><div class="kpis">${kp('🏗', 'Em obra', busy, `de ${T.length} território(s)`, 'Territórios com alguma obra na fila.')}${kp('💤', 'Ociosos', idle.length, idle.length ? 'produção parada' : 'nenhum', 'Território sem obra na fila não aproveita a produção ⚒ dele.', idle.length ? 'warn' : '')}${kp('💰', 'Manutenção', u.b, 'por turno', 'Ouro que as construções prontas custam por turno. Sem ouro, elas são desativadas.')}</div>
+  const opt = i => Object.keys(STRUCT).some(k => canQueue(me, k, i)), empty = T.filter(i => !G.q[i].length), busy = T.length - empty.length, free = empty.filter(opt).length;
+  const fl = i => { const k = focoOf(i); return `${FOCO[k].ic} ${FOCO[k].n}: +${focoGain(i, k)} de ${FOCO[k].un} por turno`; };
+  const tabs = [['fil', '📋 Filas'], ['con', '🔨 Construir'], ['cad', '🌳 Cadeias']];
+  let h = `<h4>Obras do império</h4><div class="kpis">${kp('🏗', 'Em obra', busy, `de ${T.length} território(s)`, 'Territórios com alguma obra na fila.')}${kp('🌾', 'Produzindo', empty.length, empty.length ? 'pelo foco' : 'nenhum', 'Territórios sem obra na fila. Nada se perde e nada fica pendente: a produção deles vira o recurso do foco.')}${kp('➕', 'Com obra possível', free, free ? 'se você quiser' : 'nenhum', 'Territórios sem obra na fila onde ainda há algo que dá para construir. Construir é opcional.')}</div>
     <div class="stabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${k === os}" class="${k === os ? 'on' : ''}" data-a="stab" data-g="osub" data-k="${k}">${l}</button>`).join('')}</div>`;
-  if (!can) h += `<p class="hint adv">${my ? 'Novas obras entram na fila na fase de ações.' : 'Você pode consultar tudo; para mexer nas filas, espere o seu turno.'}</p>`;
+  if (!can) h += `<p class="hint adv">${my ? 'As filas ficam livres assim que a batalha em andamento terminar.' : 'Você pode consultar tudo; para mexer nas filas, espere o seu turno.'}</p>`;
   if (os === 'fil') {
-    h += `<p class="hint">A produção ⚒ de cada território avança a obra do topo da fila dele (até ${qMax(me)} na fila). Apressar custa ouro; retirar perde o progresso.</p>`;
-    h += [...idle, ...T.filter(i => G.q[i].length).sort((a, b) => prodOf(b) - prodOf(a))].map(i => `<div class="rbox${G.q[i].length ? '' : ' idle'}"><h5><button class="lnk" data-a="selObr" data-i="${i}" title="Abrir as obras de ${esc(tname(i))}">${esc(tname(i))}</button> <span class="hint">${esc(pName(i))} · ${prodOf(i)} ⚒ por turno · zonas ${zonesAt(i).length}/${G.lv[i]} · ${G.bld[i].length} construção(ões)${occupied(i) ? ' · ocupado' : ''}</span></h5>${G.q[i].length ? qHtml(i) : '<p class="hint">💤 Sem obra: a produção deste território está parada.</p>'}<button class="mini${G.q[i].length ? '' : ' pri'}" data-a="selObr" data-i="${i}">➕ Escolher obra aqui</button></div>`).join('');
+    h += `<p class="hint">A produção ⚒ de cada território avança a obra do topo da fila dele (até ${qMax(me)} na fila). Com a fila vazia, ela vai para o foco da região (comida, ouro, saber, cultura ou estabilidade), sem aviso nem pendência: construir é opcional. Apressar custa ouro; retirar perde o progresso. Manutenção das construções prontas: ${u.b} de ouro por turno.</p>`;
+    const fb = i => Object.keys(FOCO).map(k => { const w = focoWhy(me, k); return `<button class="mini ${k === focoOf(i) ? 'on' : ''}" data-a="foco" data-i="${i}" data-k="${k}" aria-pressed="${k === focoOf(i)}" aria-label="${FOCO[k].n}" ${w || !can ? 'disabled' : ''} title="${esc(FOCO[k].n + ': ' + FOCO[k].d + (w ? ' Bloqueado: ' + w + '.' : ''))}">${FOCO[k].ic}${w ? '' : ' +' + focoGain(i, k)}</button>`; }).join('');
+    h += [...T.filter(i => G.q[i].length).sort((a, b) => prodOf(b) - prodOf(a)), ...empty].map(i => `<div class="rbox"><h5><button class="lnk" data-a="selObr" data-i="${i}" title="Abrir as obras de ${esc(tname(i))}">${esc(tname(i))}</button> <span class="hint" title="Zonas ${zonesAt(i).length}/${G.lv[i]} · ${G.bld[i].length} construção(ões)">${esc(pName(i))} · ${prodOf(i)} ⚒${occupied(i) ? ' · ocupado' : ''}</span></h5>${G.q[i].length ? qHtml(i) + `<button class="mini" data-a="selObr" data-i="${i}">➕ Escolher obra aqui</button>` : `<p class="hint">Produzindo ${fl(i)}.${opt(i) ? '' : ' Tudo construído por aqui.'}</p><div class="cats fpick" role="group" aria-label="Foco de ${esc(tname(i))}">${fb(i)}</div>${opt(i) ? `<button class="mini" data-a="selObr" data-i="${i}">➕ Construir aqui</button>` : ''}`}</div>`).join('');
   } else if (os === 'con') {
     const by = {}, all = Object.keys(STRUCT).filter(k => !STRUCT[k].air || G.air);
     all.forEach(k => (by[sCat(k)] = by[sCat(k)] || []).push(k));
@@ -2802,8 +3462,8 @@ function useCard(h) {
   const c = Fa(G.player).cards[h];
   if (G.card && G.card.h === h) { G.card = null; return render(); }
   const need = cardNeeds(c.k);
-  if (need) { G.card = { h }; G.mode = null; toast({ own: 'Clique num território seu.', two: 'Clique no território de origem.', adj: 'Clique num inimigo vizinho.', turn: 'Clique num inimigo vizinho com até 3 tropas.' }[need] || 'Clique num território da facção alvo.'); return render(); }
-  if (!playCard(G.player, h)) toast(c.k === 0 ? 'Use na fase de Reforços.' : 'Não dá para usar agora.');
+  if (need) { G.card = { h }; G.mode = null; toast({ 12: 'Clique num território seu com obra na fila.', 19: 'Clique num território seu para receber a estrada.', 22: 'Clique no território seu que recebe os mercenários.' }[c.k] || { faith: 'Clique num território sem a sua fé, vizinho de onde ela já está.', own: 'Clique num território seu.', two: 'Clique no território de origem.', adj: 'Clique num inimigo vizinho.', turn: 'Clique num inimigo vizinho com até 3 tropas.' }[need] || 'Clique num território da facção alvo.'); return render(); }
+  if (!playCard(G.player, h)) toast(c.k === 0 ? 'Use na fase de Reforços.' : cardWhy || 'Não dá para usar agora.');
   render();
 }
 function dipl(o, act) {
@@ -2834,8 +3494,8 @@ function showDice(i, j, r, ai) {
 function showAir(f, j, r, ai) {
   if (!r) return; const b = bt(); placeB(j);
   b.innerHTML = `<div class="bh">✈ ${esc(G.air.n)} de <b style="color:${lc(Fa(f).c)}">${esc(fname(f))}</b> sobre <b>${esc(tname(j))}</b> <span>${G.tr[j]}</span></div>
-  <div class="dice"><div>${dieH(r.aa, 'def' + (r.down ? '' : ' lost'))}</div><div>${r.down ? '' : dieH(r.hit, 'att' + (r.kill ? '' : ' lost'))}</div></div>
-  <p class="bm">Antiaéreo ${r.aa}${r.down ? ': avião abatido.' : ` (abate com ${G.air.aa}+). Bombardeio ${r.hit}: ${r.kill ? '1 tropa eliminada.' : `errou (precisa de ${G.air.hit}+).`}`}${ai ? '' : ` Restam ${Fa(f).planes} aviões.`}</p>${ai ? '' : '<div class="bb"><button data-a="bclose">Fechar</button></div>'}`;
+  <div class="dice"><div>${[r.aa, ...(r.ic || [])].map(x => dieH(x, 'def' + (x >= G.air.aa ? '' : ' lost'))).join('')}</div><div>${r.down || r.k === 'apo' ? '' : dieH(r.hit, 'att' + (r.kill ? '' : ' lost'))}</div></div>
+  <p class="bm">${AIRM[r.k || 'bom'][0]}. Antiaéreo ${r.aa}${r.ic && r.ic.length ? ' e interceptação ' + r.ic.join(', ') : ''}${r.down ? ': avião abatido.' : ` (abate com ${G.air.aa}+). ${r.k === 'apo' ? '' : `Ataque ${r.hit}: `}${r.kill ? r.fx + '.' : `errou (precisa de ${airHitT(r.I)}+).`}`}${ai ? '' : ` Restam ${Fa(f).planes} aviões.`}</p>${ai ? '' : '<div class="bb"><button data-a="bclose">Fechar</button></div>'}`;
 }
 function showBattlePanel(last) {
   const i = G.sel, j = G.tgt, b = bt(); placeB(j);
@@ -2850,7 +3510,7 @@ function showBattlePanel(last) {
 async function doRoll(blitz) {
   if (G.busy || G.tgt == null) return; G.busy = true;
   const g = G, i = G.sel, j = G.tgt, d = G.own[j]; let r;
-  useSea(G.player, i, j);
+  warOn(G.player); useSea(G.player, i, j);
   const ad0 = diceFor(i, j)[0]; // v50: o ataque até o fim para quando os dados caem, para você decidir se segue
   do {
     if (r && diceFor(i, j)[0] < ad0) break;
@@ -2889,7 +3549,12 @@ function doMove() {
 
 // ---------- painel lateral ----------
 function bar(v) { const c = v < 15 ? 'var(--bad)' : v < 35 ? 'var(--warn)' : 'var(--good)'; return `<span class="bar"><i style="width:${v}%;background:${c}"></i></span><b>${Math.round(v)}</b>`; }
-function render() { if (!G) return; renderMap(); renderSide(); }
+function render() {
+  if (!G) return;
+  const P = G.player && Fa(G.player); // v62: com reforços por distribuir a etapa é Reforços; sem eles, Ataques (até o jogador remanejar)
+  if (P && G.turnF === G.player && !G.auto && !G.over && G.phase !== 'mov') G.phase = P.reinf > 0 ? 'ref' : 'atk';
+  renderMap(); renderSide();
+}
 // v50 (C-300): para que serve cada construção. Finalidade, conselho de quando vale a pena e o que ela abre
 const SCAT = {
   zona: ['🗺 Zonas de recurso', 'Comece por aqui. A zona ocupa uma vaga do território (aldeia 1, vila 2, cidade 3, metrópole 4), explora as jazidas dele e abre a cadeia de construções dela. Escolha a que casa com o terreno e as jazidas.'],
@@ -2898,7 +3563,7 @@ const SCAT = {
   gold: ['💰 Ouro e comércio', 'Ouro paga soldo, manutenção, recrutas e obras apressadas. Mercado, porto e banco também dão 1 vaga de rota comercial cada.'],
   sci: ['🔬 Saber', 'O saber de todos os territórios vai para a pesquisa em andamento. Mais saber, tecnologias mais cedo.'],
   stab: ['⚖ Estabilidade e prestígio', 'Estabilidade segura revoltas e o cansaço de guerra. Prestígio paga influência, agitadores e diplomacia.'],
-  war: ['⚔ Guerra e defesa', 'Defesas valem na fronteira, onde o inimigo chega. Quartel e porto perto da frente mantêm o suprimento: sem eles, seus ataques perdem 1 dado.'],
+  war: ['⚔ Guerra e defesa', 'Defesas valem na fronteira, onde o inimigo chega. Quartel, depósito de suprimentos e porto perto da frente mantêm o suprimento: sem eles, seus ataques perdem 1 dado.'],
   log: ['🛣 Estradas e mar', 'Estrada liga o território à rede de bens (os bens ligados liberam obras em todo o império) e deixa as tropas andarem mais longe no remanejamento. Porto e estaleiro dão travessias marítimas.'],
   city: ['🏘 Cidade', 'Obras que deixam o território passar de porte ou evitam perdas.'],
   won: ['🏛 Maravilhas', 'Só existe uma de cada no mundo: quem termina primeiro fica com ela. São caras; comece cedo, num território de produção alta.'],
@@ -2907,7 +3572,7 @@ function sCat(k) {
   const S = STRUCT[k], y = S.y || {};
   if (S.ww || S.wonder) return 'won';
   if (S.road || S.nav || S.z === 'por' || k === 'est' || k === 'pav' || k === 'stl') return 'log';
-  if (S.def || S.defMin || S.tie || S.atk || S.rf || S.air || S.z === 'mil' || ['for', 'pal', 'cas', 'fab', 'bkr', 'ars', 'pov', 'har', 'acm'].includes(k)) return 'war';
+  if (S.def || S.defMin || S.tie || S.atk || S.rf || S.air || S.z === 'mil' || ['for', 'pal', 'cas', 'fab', 'bkr', 'ars', 'pov', 'har', 'acm', 'dps', 'btc', 'hml', 'hng', 'ccm', 'cmn'].includes(k)) return 'war';
   if (['agr', 'pec', 'pes', 'flo', 'min'].includes(S.z)) return 'zona';
   if (y.sci) return 'sci';
   if (y.gold > 0) return 'gold';
@@ -2921,6 +3586,8 @@ const sOpens = k => Object.keys(STRUCT).filter(x => [].concat(STRUCT[x].need || 
 function sFicha(k, i) {
   const me = G.player, S = STRUCT[k], c = pCost(me, k, i), pr = i != null ? prodOf(i) + supNet(i, 'prod') : 0, wait = i != null ? G.q[i].reduce((t, x) => t + pCost(me, x.k, i) - x.p, 0) : 0;
   const eta = i != null ? (pr ? Math.ceil((wait + c) / pr) + ' turno(s)' : 'parada: sem produção') : '', op = sOpens(k);
+  if (i != null) return `<details class="fic fold"><summary><span class="fh2"><b>${S.ic || '🏛'} ${esc(sName(k))}</b><span class="hint">${c} ⚒${eta ? ' · ' + eta : ''}${S.up ? ` · ${S.up} 💰 por turno` : ''}</span></span><button class="mini pri" data-a="bldAt" data-i="${i}" data-k="${k}">Construir</button><span class="fx1">${esc(S.fx || '')}</span></summary>
+    <p>${esc(S.fx || '')}</p><p class="hint">${S.up ? `Manutenção de ${S.up} 💰 por turno.` : 'Sem manutenção.'}${S.lg ? ` Legado ${S.lg}.` : ''}${op.length ? ` Abre caminho para: ${op.map(x => esc(sName(x))).join(', ')}.` : ''}</p></details>`;
   return `<div class="fic"><div class="fh2"><b>${S.ic || '🏛'} ${esc(sName(k))}</b><span class="hint">${c} ⚒${eta ? ' · ' + eta : ''}${S.up ? ` · manutenção ${S.up} 💰 por turno` : ' · sem manutenção'}${S.lg ? ' · legado ' + S.lg : ''}</span></div>
     <p>${esc(S.fx || '')}</p>${op.length ? `<p class="hint">Abre caminho para: ${op.map(x => esc(sName(x))).join(', ')}.</p>` : ''}
     ${i != null ? `<button class="mini pri" data-a="bldAt" data-i="${i}" data-k="${k}">Construir</button>` : ''}</div>`;
@@ -2934,54 +3601,55 @@ function bldList(i) {
 function quickActs(i) {
   const me = G.player, F = Fa(me);
   if (G.own[i] !== me || G.over || G.turnF !== me || G.busy) return '';
-  if (G.phase === 'ref') return F.reinf ? `<div class="row qa"><button class="mini pri" data-a="put1" data-i="${i}">+1 tropa aqui</button><button class="mini" data-a="all">Todas aqui (${F.reinf})</button></div>` : '';
-  if (G.phase === 'atk') { const tc = troopCost(me); return `<div class="row qa">${canRecruitAt(me, i) ? `<button class="mini" data-a="recAt" data-i="${i}" ${F.gold < tc ? 'disabled' : ''} title="A tropa chega aqui no início do seu próximo turno.">🪖 Recrutar 1 tropa · ${tc}💰</button>` : `<span class="hint" title="Construa um ${sName('qua')} aqui para recrutar na frente.">Recruta-se na capital ou onde houver ${sName('qua')}.</span>`}</div>`; }
-  return `<p class="hint qa">Pode mover ${G.mv[i] || 0} tropa(s): use Mover na lista de fronteiras.</p>`;
+  const tc = troopCost(me);
+  return (F.reinf ? `<div class="row qa"><button class="mini pri" data-a="put1" data-i="${i}">+1 tropa aqui</button></div>` : '') +
+    (G.phase === 'mov' ? `<p class="hint qa">Pode mover ${G.mv[i] || 0} tropa(s): use Mover na lista de fronteiras.</p>` : '') +
+    `<div class="row qa">${canRecruitAt(me, i) ? `<button class="mini" data-a="recAt" data-i="${i}" ${F.gold < tc ? 'disabled' : ''} title="${F.gold < tc ? `Falta ouro: custa ${tc} e você tem ${F.gold}.` : 'A tropa chega aqui no início do seu próximo turno.'}">🪖 Recrutar 1 tropa · ${tc}💰</button>` : `<span class="hint" title="Construa um ${sName('qua')} aqui para recrutar na frente.">Recruta-se na capital ou onde houver ${sName('qua')}.</span>`}</div>`;
 }
 // v50 (UI-15, C-300): sub-aba Obras. Fila, o que já existe e o que dá para construir, agrupado por finalidade
 let bcat = null;
 function regionActs(i) {
   const me = G.player;
   if (G.own[i] !== me) return '';
-  const can = !G.over && G.turnF === me && !G.busy && G.phase === 'atk';
-  let h = `<div class="rbox"><h5>Fila de obras <span class="hint">${G.q[i].length}/${qMax(me)} · ${prodOf(i)} ⚒ por turno</span></h5>${qHtml(i)}</div>` + bldList(i);
-  if (!can) return h + (G.turnF === me && !G.over ? '<p class="hint">Novas obras entram na fila na fase de ações.</p>' : '');
+  const can = !G.over && G.turnF === me && !G.busy;
+  let h = `<div class="rbox"><h5>Fila de obras <span class="hint">${G.q[i].length}/${qMax(me)} · ${prodOf(i)} ⚒ por turno</span></h5>${qHtml(i)}</div>`;
+  if (!can) return h + focoBox(i) + bldList(i);
   const ks = Object.keys(STRUCT).filter(k => canQueue(me, k, i)), full = G.q[i].length >= qMax(me), by = {};
   ks.forEach(k => (by[sCat(k)] = by[sCat(k)] || []).push(k));
+  if (!ks.length && !full) return h + focoBox(i) + bldList(i) + `<p class="hint">✓ Nada a construir aqui agora: a produção segue o foco acima. Uma obra nova aparece aqui quando uma tecnologia, uma zona ou outra construção a liberar. <button class="mini" data-a="catalog">Catálogo completo</button></p>`;
   const cats = Object.keys(SCAT).filter(c => by[c]); if (!cats.includes(bcat)) bcat = cats[0];
   h += `<div class="rbox"><h5>Construir aqui <span class="hint">${full ? 'fila cheia' : ks.length + ' opção(ões)'}</span></h5>${ks.length ? `<div class="cats">${cats.map(c => `<button class="mini ${c === bcat ? 'on' : ''}" data-a="bcat" data-k="${c}">${SCAT[c][0]} <small>${by[c].length}</small></button>`).join('')}</div>
     <p class="hint adv">${esc(SCAT[bcat][1])}</p>${by[bcat].map(k => sFicha(k, i)).join('')}` : `<p class="hint">${full ? 'A fila desta região está cheia: espere uma obra terminar ou retire uma.' : 'Nenhuma obra cabe aqui agora.'}</p>`}
     <p class="hint"><button class="mini" data-a="catalog">Catálogo completo</button> mostra também as bloqueadas e o que falta para cada uma.</p></div>`;
-  return h;
+  return h + focoBox(i) + bldList(i);
 }
 // v49 (UI-16): fronteiras da região selecionada, com o que dá para fazer em cada uma
 function bordersHtml(i) {
   const me = G.player, o = G.own[i], my = G.turnF === me && !G.busy && !G.over;
-  const nbs = G.A[i].filter(j => G.own[j] !== 'off');
+  const nbs = G.AZ[i].filter(j => G.own[j] !== 'off');
   if (o === 'off' || !nbs.length) return '';
-  const A = (src, dst, lab) => { const w = atkWhy(me, src, dst); return `<button class="mini ${w ? '' : 'bad'}" data-a="atkFrom" data-i="${src}" data-j="${dst}" ${w ? 'disabled' : ''} title="${esc(w || `Atacar ${tname(dst)} com as tropas de ${tname(src)}.`)}">⚔ ${lab}</button>${G.tr[src] > 1 && hostile(me, dst) ? (pc => `<span class="pct ${pc >= 70 ? 'ok' : pc >= 40 ? 'warn' : 'bad'}" title="Chance de vencer atacando até o fim, com os bônus de dado dos dois lados.">${pc}%</span>`)(Math.round(100 * odds(src, dst))) : ''}`; };
-  const I = j => { const w = G.phase !== 'atk' ? 'A influência acontece na fase de ações.' : inflWhy(me, j); return `<button class="mini" data-a="inflAt" data-i="${j}" ${w ? 'disabled' : ''} title="${esc(w || 'Anexa sem lutar; fica com metade das tropas.')}">⭐ Influenciar · ${inflCost(me, j)}</button>`; };
+  const A = (src, dst, lab) => { const w = atkWhy(me, src, dst, true), bk = brk(me, G.own[dst]); return `<button class="mini ${w ? '' : 'bad'}" data-a="atkFrom" data-i="${src}" data-j="${dst}" ${w ? 'disabled' : ''} title="${esc(w || (bk ? `Atacar rompe a ${bk}: o jogo mostra as consequências antes de confirmar.` : `Atacar ${tname(dst)} com as tropas de ${tname(src)}.`))}">⚔ ${lab}${bk ? ` (rompe a ${bk})` : ''}</button>${w ? `<span class="hint why">${esc(w)}</span>` : ''}${G.tr[src] > 1 && hostile(me, dst) ? (pc => `<span class="pct ${pc >= 70 ? 'ok' : pc >= 40 ? 'warn' : 'bad'}" title="Chance de vencer atacando até o fim, com os bônus de dado dos dois lados.">${pc}%</span>`)(Math.round(100 * odds(src, dst))) : ''}`; };
+  const I = j => { const w = inflWhy(me, j); return `<button class="mini" data-a="inflAt" data-i="${j}" ${w ? 'disabled' : ''} title="${esc(w || 'Anexa sem lutar; fica com metade das tropas.')}">⭐ Influenciar · ${inflCost(me, j)}</button>`; };
   const rows = nbs.map(j => {
     const d = G.own[j], D = Fa(d), rel = d === me ? 'seu' : !real(d) ? (d === 'reb' ? 'rebelde' : 'neutro') : allied(me, d) ? 'aliado' : peace(me, d) ? 'trégua' : 'inimigo';
     let b = '';
     if (my) {
-      if (o === me && d !== me && (rel === 'inimigo' || rel === 'neutro' || rel === 'rebelde')) b += A(i, j, 'Atacar');
+      if (o === me && d !== me && (rel === 'inimigo' || rel === 'neutro' || rel === 'rebelde' || brk(me, d))) b += A(i, j, 'Atacar');
       if (o === me && (d === 'neu' || d === 'reb')) b += I(j);
       if (o === me && real(d) && hostile(me, j) && G.tr[j] > 1) { const rk = Math.round(100 * odds(j, i)); if (rk >= 30) b += `<span class="pct ${rk >= 50 ? 'bad' : 'warn'}" title="Chance de ${esc(tname(j))} tomar ${esc(tname(i))} se atacar até o fim.">risco ${rk}%</span>`; }
       if (o === me && d === me && G.phase === 'mov') { const ok = (G.mv[i] || 0) > 0 && moveDests(me, i).includes(j) && seaOk(me, i, j); b += `<button class="mini" data-a="mvFrom" data-i="${i}" data-j="${j}" ${ok ? '' : 'disabled'} title="${ok ? 'Mover tropas para lá.' : 'Sem tropas livres ou sem caminho.'}">➜ Mover</button>`; }
-      if (o !== me && d === me && hostile(me, i)) b += A(j, i, 'Atacar daqui');
+      if (o !== me && d === me && (hostile(me, i) || brk(me, o))) b += A(j, i, 'Atacar daqui');
     }
     return `<li><button class="lnk" data-a="sel" data-i="${j}" title="Selecionar ${esc(tname(j))}"><i class="dot" style="background:${D.c}"></i>${esc(tname(j))}</button><span class="hint">${isSea(i, j) ? `<span title="Travessia pelo mar: gasta 1 travessia da frota por turno (restam ${Fa(me).navLeft}). Desembarque rola no máximo 2 dados sem porto na origem, navegação ou frota dominante. Frota maior que a sua dá +1 à defesa.">⚓ por mar</span> · ` : ''}🪖 ${G.tr[j]} · ${rel}${csOf(j) ? ' · cidade-estado' : ''}</span><span class="bt">${b}</span></li>`;
   }).join('');
   let top = '';
-  if (my && o !== me && (o === 'neu' || o === 'reb')) top = `<div class="row">${I(i)}${G.phase === 'atk' && inflWhy(me, i) ? `<span class="hint">${esc(inflWhy(me, i))}</span>` : ''}</div>`;
-  const camp = my && G.phase === 'atk' && !Fa(me).camp && (o === me ? nbs.some(j => hostile(me, j)) : hostile(me, i) && nbs.some(j => G.own[j] === me));
-  return `<div class="rbox"><h5>Fronteiras <span class="hint">${nbs.length} vizinho(s)${o === me ? '' : ' · ' + nbs.filter(j => G.own[j] === me).length + ' seu(s)'}</span></h5>${top}${camp ? `<p class="hint">Para atacar, <button class="mini pri" data-a="act" data-k="camp" title="Libera os ataques deste turno. Cada turno em campanha soma cansaço de guerra.">Declarar campanha</button></p>` : ''}<ul class="nbl">${rows}</ul></div>`;
+  if (my && o !== me && (o === 'neu' || o === 'reb')) top = `<div class="row">${I(i)}${inflWhy(me, i) ? `<span class="hint">${esc(inflWhy(me, i))}</span>` : ''}</div>`;
+  return `<div class="rbox"><h5>Fronteiras <span class="hint">${nbs.length} vizinho(s)${o === me ? '' : ' · ' + nbs.filter(j => G.own[j] === me).length + ' seu(s)'}</span></h5>${top}<ul class="nbl">${rows}</ul></div>`;
 }
 function renderSide() {
   const me = G.player, F = Fa(me), cur = G.turnF, CF = cur && Fa(cur), my = cur === me && !G.over;
   $('#round').title = `A partida acaba na rodada ${G.rounds}. Objetivo e legado valem a partir da rodada ${minWin()}.`;
-  $('#round').textContent = `Rodada ${Math.min(G.round, G.rounds)}/${G.rounds} · ${G.len.n}${G.sc.civ ? ' · ' + civYear() : ''}`;
+  $('#round').textContent = `Rodada ${Math.min(G.round, G.rounds)}/${G.rounds} · ${G.len.n}${G.sc.civ ? ' · ' + civYear() : ''}${G.sc.seasons ? ' · ' + season().ic + ' ' + season().n : ''}`;
   $('#turn').innerHTML = CF ? `<i class="dot" style="background:${CF.c}"></i>${my ? 'Seu turno' : esc(CF.n)} · ${PHASE[G.phase]}` : '';
   // v44: quadro do império. Identidade, seis indicadores com variação, atalhos para os painéis, pesquisa, objetivo e alertas.
   const inc = income(me), u = upkeepOf(me), net = inc.gold - u.b - u.t, rt = F.res && TK[F.res], hp = hap(me), sg = v => (v >= 0 ? '+' : '') + v;
@@ -2990,50 +3658,60 @@ function renderSide() {
   const isub = ['acoes', 'obj', 'facs', 'cron'].includes(G.isub) ? G.isub : 'acoes', adv = advice();
   const stabs = (grp, cur, items) => `<div class="stabs" role="tablist">${items.map(([k, lab]) => `<button role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" data-a="stab" data-g="${grp}" data-k="${k}">${lab}</button>`).join('')}</div>`;
   const nv = (a, ic, lab, k, dot) => `<button class="mini" data-a="${a}" title="${lab} (atalho ${k})">${ic} ${lab}${dot ? ' •' : ''}</button>`;
-  $('#me').innerHTML = `<div class="fh" style="--fc:${F.c}"><div><h3>${esc(F.n)}</h3><p>${esc(F.L)} · <span title="${esc(ABIL[F.ab][1])}">${ABIL[F.ab][0]}</span> · ${esc(GOV[gov(me)].n)}${anar(me) ? ' (anarquia)' : ''}</p></div></div>
-    <details class="pw"><summary>Poderes do líder</summary><p class="ab">${esc(ABIL[F.ab][1])}</p>${F.fx && F.fx.length ? `<p class="ab pw">⚜ ${esc(ldText(F.fx))}.</p>` : ''}</details>
-    <div class="kpis">
-      ${kp('💰', 'Ouro', F.gold, sg(net), `Ouro: tropas, apressar obras e manutenção. Por turno: +${inc.gold} de renda (rotas +${routeGold(me)}), −${u.b} de construções, −${u.t} de soldo.`, net < 0 ? 'warn' : '')}
-      ${kp('🔬', 'Saber', F.sci, '+' + inc.sci, `Saber: vai para a pesquisa em andamento${rt ? ' (' + tName(rt.k) + ', custa ' + techCost(rt, me) + ')' : ''}.`)}
-      ${kp('⭐', 'Prestígio', F.pre, '+' + inc.pre, 'Prestígio: paga influência, agitadores e diplomacia.')}
-      ${kp('⚖', 'Estabilidade', Math.round(F.stab), F.ww >= 3 ? 'cansaço ' + F.ww : null, 'Estabilidade 0–100. Abaixo de 35 províncias podem se rebelar; abaixo de 15 os reforços caem pela metade. Sobe com festas, templos e paz; desce com impostos, cansaço de guerra, agitadores e conquistas em excesso.', F.stab < 15 ? 'bad' : F.stab < 35 ? 'warn' : '')}
-      ${kp('🙂', 'Felicidade', hp, `🎭 ${F.cu} (+${cultureInc(me)})`, 'Felicidade: luxos, templos, arenas, teatros e festas sobem; cidades grandes, cansaço de guerra e impostos descem. Abaixo de 0: −10% de ouro e saber; abaixo de −10: perde estabilidade. Abaixo: cultura acumulada e por turno.' + (G.sc.civ ? (c => ` Classes: ${c.cam} camponeses, ${c.art} artesãos, ${c.mer} mercadores, ${c.eru} eruditos.`)(classes(me)) : ''), hp < 0 ? 'warn' : '')}
-      ${kp('🏛', 'Legado', legacy(me), 'meta ' + legWin(), `Legado: 2 por tecnologia, 1 por construção, 5 pela Maravilha. ${legWin()} vence a partir da rodada ${minWin()}.`)}
-    </div>
-    ${al.length ? `<div class="alert">${al.map(esc).join('<br>')}</div>` : ''}
-    <p class="hint rs">${rt ? `🔬 ${esc(tName(rt.k))} ${pbar(F.sci, techCost(rt, me))} ${F.sci}/${techCost(rt, me)}` : '<b class="warn">Nenhuma pesquisa escolhida.</b> <button class="mini pri" data-a="techs">Escolher pesquisa</button>'}</p>
-    ${stabs('isub', isub, [['acoes', '⚙ Ações'], ['obj', '🎯 Objetivo'], ['facs', '👥 Facções'], ['cron', '📜 Crônica']])}
-    <div class="is-obj"><div class="obj"><b>Objetivo</b> ${esc(objText(F))}${facFaith(me) ? ` <span class="hint">· fé ${esc(G.faiths[facFaith(me)].n)}</span>` : ''}<ul>${objLines(me).map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</li>`).join('')}</ul></div>${news().length ? '<div class="news"><b>Notícias</b><ul>' + news().map(l => '<li>' + esc(l[1]) + '</li>').join('') + '</ul></div>' : ''}</div><div class="is-acoes">${reportHtml()}${advisorHtml(adv)}${guideHtml()}</div>`;
-  const forces = `<p class="forces" title="Cada travessia leva um ataque ou um remanejamento pelo mar neste turno. Ganha-se 1 por ${sName('por')}, mais as de navegação e estaleiros. Frota 2 acima da do defensor: desembarque com 3 dados. Frota menor que a dele: ele defende com +1.">⚓ Frota: ${my ? F.navLeft : navOf(me)} travessia(s)${G.air ? ` · ✈ ${esc(G.air.n)}: ${my ? F.planes : planesOf(me)}` : ''}</p>`;
-  let ph = '', abar = '', st = ''; // UI: a ação da fase fica na barra fixa (#actbar), sempre visível
-  const K = ' title="Atalho: Enter"';
-  if (G.over) { ph = `<p>Partida encerrada.</p>`; st = 'Partida encerrada'; abar = `<button class="pri" data-a="menu"${K}>Novo jogo</button>`; }
-  else if (!my) { ph = `<p class="hint">Aguardando ${esc(CF ? CF.n : '')}…</p>${forces}`; st = `<i class="dot" style="background:${CF ? CF.c : '#888'}"></i>Vez de ${esc(CF ? CF.n : '')}…`; }
-  else if (G.phase === 'ref') {
-    const ri = reinfOf(me);
-    ph = `<h4>Reforços: <b class="big">${F.reinf}</b> tropas</h4><p class="hint">Clique nos seus territórios para posicionar 1 tropa por clique.</p>
+  const rc = (ic, lab, v, d, tip, cls = '') => `<span class="rc ${cls}" tabindex="0" title="${esc(tip)}" aria-label="${lab} ${v}${d != null ? ', ' + String(d).replace(/<[^>]+>/g, '') : ''}">${ic}<small>${lab}</small><b>${v}</b>${d != null ? `<i class="${String(d).startsWith('−') || String(d).startsWith('-') ? 'neg' : ''}">${d}</i>` : ''}</span>`;
+  const idn = `<div class="fh" style="--fc:${F.c}"><div><h3>${esc(F.n)}</h3><p>${esc(F.L)} · <span title="${esc(ABIL[F.ab][1])}">${ABIL[F.ab][0]}</span> · ${esc(GOV[gov(me)].n)}${anar(me) ? ' (anarquia)' : ''}</p></div></div>
+    <details class="pw"><summary>Poderes do líder</summary><p class="ab">${esc(ABIL[F.ab][1])}</p>${F.fx && F.fx.length ? `<p class="ab pw">⚜ ${esc(ldText(F.fx))}.</p>` : ''}</details>`;
+  // v74 (UI-39): os indicadores ficam no topo, sempre à vista; o painel lateral abre só quando o jogador pede
+  $('#res').innerHTML = `
+      ${rc('💰', 'Ouro', F.gold, sg(net), `Ouro: tropas, apressar obras e manutenção. Por turno: +${inc.gold} de renda (rotas +${routeGold(me)}), −${u.b} de construções, −${u.t} de soldo.`, net < 0 ? 'warn' : '')}
+      ${rc('🔬', 'Saber', F.sci, '+' + inc.sci, `Saber: vai para a pesquisa em andamento${rt ? ' (' + tName(rt.k) + ', custa ' + techCost(rt, me) + ')' : ''}.`)}
+      ${rc('⭐', 'Prestígio', F.pre, '+' + inc.pre, 'Prestígio: paga influência, agitadores e diplomacia.')}
+      ${rc('⚖', 'Estabilidade', Math.round(F.stab), F.ww >= 3 ? 'cansaço ' + F.ww : null, 'Estabilidade 0–100. Abaixo de 35 províncias podem se rebelar; abaixo de 15 os reforços caem pela metade. Sobe com festas, templos e paz; desce com impostos, cansaço de guerra, agitadores e conquistas em excesso.', F.stab < 15 ? 'bad' : F.stab < 35 ? 'warn' : '')}
+      ${rc('🙂', 'Felicidade', hp, `🎭 ${F.cu} (+${cultureInc(me)})`, 'Felicidade: luxos, templos, arenas, teatros e festas sobem; cidades grandes, cansaço de guerra e impostos descem. Abaixo de 0: −10% de ouro e saber; abaixo de −10: perde estabilidade. Abaixo: cultura acumulada e por turno.' + (G.sc.civ ? (c => ` Classes: ${c.cam} camponeses, ${c.art} artesãos, ${c.mer} mercadores, ${c.eru} eruditos.`)(classes(me)) : ''), hp < 0 ? 'warn' : '')}
+      ${rc('🏛', 'Legado', legacy(me), 'meta ' + legWin(), `Legado: 2 por tecnologia, 1 por construção, 5 pela Maravilha. ${legWin()} vence a partir da rodada ${minWin()}.`)}
+`;
+  $('#me').innerHTML = `${al.length ? `<div class="alert">${al.map(esc).join('<br>')}</div>` : ''}
+    ${stabs('isub', isub, [['acoes', '⏳ Turno'], ['obj', '🎯 Objetivo'], ['facs', '👥 Facções'], ['cron', '📜 Crônica']])}
+    <div class="is-obj">${idn}<div class="obj"><b>Objetivo</b> ${esc(objText(F))}${facFaith(me) ? ` <span class="hint">· fé ${esc(G.faiths[facFaith(me)].n)}</span>` : ''}<ul>${objLines(me).map(([t, ok]) => `<li class="${ok ? 'ok' : ''}">${ok ? '✓' : '○'} ${esc(t)}</li>`).join('')}</ul></div>${news().length ? '<div class="news"><b>Notícias</b><ul>' + news().map(l => '<li>' + esc(l[1]) + '</li>').join('') + '</ul></div>' : ''}</div><div class="is-acoes">${reportHtml()}${advisorHtml(adv)}${guideHtml()}</div>`;
+  const forces = `<p class="forces" title="Cada travessia leva um ataque ou um remanejamento pelo mar neste turno. Ganha-se 1 por ${sName('por')}, mais as de navegação e estaleiros. Frota 2 acima da do defensor: desembarque com 3 dados. Frota menor que a dele: ele defende com +1.">${G.nvM === 'esq' ? `⚓ Esquadras: ${sqTot(me)} de ${navOf(me)} navio(s) <button class="mini" data-a="frota">Frota</button>` : `⚓ Frota: ${my ? F.navLeft : navOf(me)} travessia(s)`}${G.air ? ` · ✈ ${esc(G.air.n)}: ${my ? F.planes : planesOf(me)}` : ''}</p>`;
+  // v62 (UI-37): as etapas do turno ficam na barra inferior (#actbar, dentro de #cmd); o painel mostra os detalhes da etapa atual
+  let ph = '';
+  const K = ' title="Atalho: Enter"', repN = my && G.rep && G.rep.r === G.round ? ['lost', 'vs', 'won', 'mine', 'world'].reduce((s, k) => s + G.rep[k].length, 0) : 0, advl = (repN ? ` <button class="lnk warn" data-a="advgo" title="O que mudou desde o seu último turno. Abre o painel do turno.">📜 ${repN} novidade(s)</button>` : '') + (adv.length && my ? ` <button class="lnk warn" data-a="advgo" title="${esc(adv.map(x => x.t).join(' '))}">⚠ ${adv.length} pendência(s)</button>` : '');
+  const bar = (hint, btns) => `<div id="actbar" class="cturn" role="region" aria-label="Etapas do turno"><span class="cth">${hint}</span>${btns ? `<span class="tsr">${btns}</span>` : ''}</div>`;
+  if (G.over) { ph = `<p>Partida encerrada.</p>`; cmdTurn = bar('Partida encerrada', `<button class="pri te" data-a="menu"${K}>Novo jogo</button>`); }
+  else if (!my) { ph = `<p class="hint">Aguardando ${esc(CF ? CF.n : '')}…</p>${forces}`; cmdTurn = bar(`<i class="dot" style="background:${CF ? CF.c : '#888'}"></i>Vez de ${esc(CF ? CF.n : '')}…`, ''); }
+  else {
+    const need = F.reinf > 0, mov = G.phase === 'mov', left = mov ? G.mv.reduce((s, v) => s + (v || 0), 0) : 0;
+    let hint;
+    if (need) {
+      const ri = reinfOf(me);
+      ph = `<h4>1 · Distribuir reforços: <b class="big">${F.reinf}</b> tropas</h4><p class="hint">Clique nos seus territórios para pôr 1 tropa por clique. É a única etapa obrigatória: sem ela não dá para atacar, remanejar nem encerrar o turno. Obras, pesquisa, governo, diplomacia e comércio já estão liberados.</p>
       <p class="parts">${ri.parts.map(([n, v]) => `${esc(n)}${v ? (v > 0 ? ' +' : ' ') + v : ''}`).join(' · ')}</p>
       <p class="parts">Produção deste turno: +${inc.gold} 💰 · +${inc.sci} 🔬 · +${inc.pre} ⭐</p>
-      <div class="row"><button data-a="all" ${F.reinf ? '' : 'disabled'}>Tudo no selecionado</button></div>
-      ${forces}`;
-    st = F.reinf ? `<b>1 · Reforços</b> · toque nos seus territórios (faltam ${F.reinf})` : '<b>1 · Reforços</b> · tudo posicionado';
-    abar = `<button class="pri" data-a="toAtk" ${F.reinf ? 'disabled' : ''}${K}>${F.reinf ? `Posicione ${F.reinf} tropa${F.reinf > 1 ? 's' : ''}` : 'Ir para as ações →'}</button>`;
-  } else if (G.phase === 'atk') {
-    const noPA = F.pa < 1, tc = troopCost(me);
-    const Bt = (a, k, label, title, dis, on) => `<button class="ab2 ${on ? 'on' : ''}" data-a="${a}" data-k="${k}" title="${esc(title)}" ${dis ? 'disabled' : ''}>${label}</button>`;
-    // parte 4: só aparecem as obras que cabem em algum território seu agora; o catálogo mostra o resto
-    ph = `<h4>Etapa 2: ações</h4><p class="hint">Os comandos ficam na barra sob o mapa: Militar, Obras, Pesquisa, Governo, Diplomacia, Economia e Vitórias. Cada um diz o que faz e quanto custa. Para agir num lugar específico (atacar, recrutar, construir), clique no território: a aba Região mostra as ações e as fronteiras dele.</p>${forces}`;
-    st = `<b>2 · Ações</b> · ${F.camp ? `campanha: ${F.cq} conquista(s) no turno${blitzCost(me) ? ` · <span title="Desgaste da blitz: a partir da ${ECON.blitz + 1}ª conquista no turno, cada uma custa estabilidade crescente e 1 tropa">a próxima custa −${blitzCost(me)} de estabilidade e 1 tropa</span>` : ` · as ${ECON.blitz} primeiras não têm desgaste`}` : 'use a barra de comandos sob o mapa; em Militar, declare campanha para atacar'}`;
-    abar = `<button class="ghost" data-a="end" title="Pula o remanejamento">Encerrar turno</button><button class="pri" data-a="toMov"${K}>Remanejar →</button>`;
-  } else {
-    const left = G.mv.reduce((s, v) => s + (v || 0), 0);
-    ph = `<h4>Remanejamento</h4><p class="hint">Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos; 1 tropa fica sempre. Restam ${left} tropa(s) para mover.</p>${forces}`;
-    st = `<b>3 · Remanejamento</b> · ${left} tropa(s) podem andar`;
-    abar = `<button class="pri" data-a="end"${K}>Encerrar turno</button>`;
+      <p class="hint">Para pôr tudo num lugar só, selecione o território e use Todas em, na barra de baixo.</p>${forces}`;
+      hint = `<b>Distribua ${F.reinf} tropa${F.reinf > 1 ? 's' : ''}:</b> toque nos seus territórios.${G.sel != null && G.own[G.sel] === me ? ` <button class="mini" data-a="all" title="Põe de uma vez todos os reforços que faltam no território selecionado.">Todas em ${esc(tname(G.sel))}</button>` : ' O resto do império já pode ser cuidado.'}`;
+    } else if (mov) {
+      ph = `<h4>3 · Remanejar</h4><p class="hint">Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos; 1 tropa fica sempre. Restam ${left} tropa(s) para mover. Os ataques deste turno terminaram; obras, pesquisa e governo continuam liberados.</p>${forces}`;
+      hint = `<b>Remanejar:</b> clique num território seu e num vizinho seu (${left} tropa${left === 1 ? '' : 's'} podem andar).`;
+    } else {
+      // frentes abertas: o melhor ataque disponível contra cada vizinho, com a chance de vencer
+      const best = {};
+      if (G.tab === 'imp') for (const i of owned(me)) if (G.tr[i] > 1) for (const j of G.AZ[i]) if (hostile(me, j) && !atkWhy(me, i, j, true)) { const p = odds(i, j); if (!best[j] || p > best[j][1]) best[j] = [i, p]; }
+      const fr = Object.entries(best).map(([j, [i, p]]) => [i, +j, p]).sort((a, b) => b[2] - a[2]).slice(0, 6);
+      const none = G.round <= openR() ? `Nas primeiras rodadas as capitais estão protegidas (até a rodada ${openR()}); vizinhos neutros podem ser atacados se você tiver 2 ou mais tropas ao lado.` : real(me) && F.cq >= cqMax(me) ? `Limite de ${cqMax(me)} conquista(s) por turno atingido.` : 'Nenhum território seu com 2 ou mais tropas tem um vizinho que possa ser atacado agora.';
+      ph = `<h4>2 · Atacar <span class="hint">opcional</span></h4><p class="hint">Clique num território seu e depois no vizinho inimigo, ou escolha uma frente abaixo. Não há nada a declarar. Turnos seguidos com ataques somam cansaço de guerra.</p>
+      ${fr.length ? `<ul class="nbl">${fr.map(([i, j, p]) => { const pc = Math.round(100 * p); return `<li><button class="lnk" data-a="sel" data-i="${j}" title="Selecionar ${esc(tname(j))}"><i class="dot" style="background:${Fa(G.own[j]).c}"></i>${esc(tname(j))}</button><span class="hint">🪖 ${G.tr[j]} · a partir de ${esc(tname(i))} (${G.tr[i]})</span><span class="bt"><button class="mini bad" data-a="atkFrom" data-i="${i}" data-j="${j}" title="Abre a batalha: você ainda escolhe atacar uma vez, até o fim ou recuar.">⚔ Atacar</button><span class="pct ${pc >= 70 ? 'ok' : pc >= 40 ? 'warn' : 'bad'}" title="Chance de vencer atacando até o fim.">${pc}%</span></span></li>`; }).join('')}</ul>` : `<p class="hint">${none}</p>`}
+      ${F.camp ? `<p class="parts">Em campanha: ${F.cq} conquista(s) neste turno${blitzCost(me) ? ` · a próxima custa −${blitzCost(me)} de estabilidade e 1 tropa (desgaste da blitz)` : ` · as ${ECON.blitz} primeiras não têm desgaste`}.</p>` : ''}${forces}`;
+      hint = F.camp ? `<b>Em campanha:</b> ${F.cq} conquista(s)${blitzCost(me) ? ` · a próxima custa −${blitzCost(me)} de estabilidade e 1 tropa` : ''}. Siga atacando, remaneje ou encerre.` : '<b>Seu turno:</b> para atacar, clique num território seu e num vizinho. Atacar e remanejar são opcionais.';
+    }
+    const S = (n, lab, cls, a, k, tt, dis) => `<button class="ts ${cls}" data-a="${a}"${k ? ` data-k="${k}"` : ''} title="${esc(tt)}"${dis ? ' aria-disabled="true"' : ''}${cls === 'cur' ? ' aria-current="step"' : ''}><i>${cls === 'done' ? '✓' : n}</i><span>${lab}</span></button>`;
+    cmdTurn = bar(`<span>${hint}</span>${advl}`,
+      S(1, need ? `Distribuir <b>${F.reinf}</b>` : 'Distribuir', need ? 'cur' : 'done', 'tstep', 'ref', need ? 'Etapa militar 1: ponha os reforços no mapa. É a única obrigatória. Toque para ver os detalhes.' : 'Reforços distribuídos.') +
+      S(2, 'Atacar', need ? 'off' : mov ? 'done' : 'cur', 'tstep', 'atk', need ? 'Distribua os reforços antes de atacar.' : mov ? 'Os ataques deste turno terminaram quando o remanejamento começou.' : 'Opcional: clique num território seu e num vizinho. Toque para ver as frentes abertas.', need) +
+      S(3, mov ? `Remanejar <b>${left}</b>` : 'Remanejar', need ? 'off' : mov ? 'cur' : '', mov ? 'tstep' : 'toMov', mov ? 'mov' : '', need ? 'Distribua os reforços antes de remanejar.' : mov ? 'Mova tropas entre territórios seus vizinhos.' : 'Opcional: encerra os ataques deste turno e libera mover tropas entre territórios seus. Obras, pesquisa e governo continuam liberados.', need) +
+      `<button class="pri te" data-a="end" title="${need ? 'Distribua os reforços para poder encerrar o turno.' : 'Passa a vez. Atalho: Enter'}"${need ? ' aria-disabled="true"' : ''}>Encerrar turno</button>`);
   }
   $('#phase').innerHTML = ph;
-  if (adv.length && my && !G.over) st += ` · <button class="lnk warn" data-a="advgo" title="${esc(adv.map(x => x.t).join(' '))}">⚠ ${adv.length} ponto(s) de atenção</button>`;
-  $('#actbar').innerHTML = `<span class="st">${st}</span><span class="bt">${abar}</span>`;
   renderCmd(adv);
   let inf = '';
   if (G.sel != null) {
@@ -3048,17 +3726,20 @@ function renderSide() {
       ${tags.length ? `<div class="chips">${tags.map(([n, c, tip]) => `<span class="chip ${c}"${tip ? ` title="${esc(tip)}"` : ''}>${esc(n)}</span>`).join('')}</div>` : ''}`;
     // v50 (UI-15): o território se divide em três sub-abas: Fronteiras, Obras e Detalhes
     let fro = bordersHtml(i), obr = regionActs(i), det = '';
-    if (my && o === me) obr += `<p class="hint">Governador: ${govrAt(i) ? GOVR[govrAt(i)][0] : 'nenhum'} (${govrN(me)}/${govrMax(me)}) ${Object.entries(GOVR).map(([k, g]) => `<button class="mini" data-a="gvr" data-i="${i}" data-k="${k}" title="${esc(g[1])}" ${govrAt(i) === k ? 'disabled' : ''}>${g[0]}</button>`).join(' ')}</p>`;
-    if (my && real(o) && o !== me && has(me, 'esc')) fro += `<p class="hint">Espião (3💰, 1 por território a cada turno): ${Object.entries(SPY).map(([k, s]) => `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)} · risco ${s.r}+${spyDef(i)} no dado" ${Fa(me).pa > 0 && Fa(me).gold >= 3 ? '' : 'disabled'}>${s.n}</button>`).join(' ')}</p>`;
+    if (my && o === me) obr += `<p class="hint">Governador: ${govrAt(i) ? GOVR[govrAt(i)][0] + (govrLv(i) > 1 ? ' veterano' : '') + ', ' + govrFx(i) : 'nenhum'} (${govrN(me)}/${govrMax(me)}) ${Object.entries(GOVR).map(([k, g]) => `<button class="mini" data-a="gvr" data-i="${i}" data-k="${k}" title="${esc(govrTip(k))}" ${govrAt(i) === k ? 'disabled' : ''}>${g[0]}</button>`).join(' ')}</p>`;
+    if (G.nvM === 'esq' && G.zc[i].length) fro += '<p class="hint">⚓ ' + G.zc[i].map(k => `<button class="lnk" data-a="zona" data-zk="${k}" title="Abrir o mar: esquadras e ordens">${esc(G.mz[k].n)}${sqN(me, k) ? ' · seus ' + sqN(me, k) : ''}${sqFoe(me, k) ? ' · inimigos ' + sqFoe(me, k) : ''}</button>`).join(' · ') + (blk(i) ? ' · <b>bloqueado: metade do ouro</b>' : '') + '</p>'; // v89
+    if (my && has(me, 'esc') && (o === me || real(o))) fro += agHtml(i); // v86
     if (my && real(o) && o !== me && corpMax(me)) fro += `<p class="hint">Filiais ${corpsOf(me).length}/${corpMax(me)} <button class="mini" data-a="corp" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 5 ? '' : 'disabled'}>Abrir filial (5💰)</button></p>`;
-    if (my && countB(me, 'sil') && hostile(me, i) && real(o)) fro += `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 ? '' : 'disabled'}>Lançar mísseis (5💰)</button> mata até 2 tropas, alvo a até 3 territórios de um silo</p>`;
+    if (my && countB(me, 'sil') && hostile(me, i) && real(o)) { const I = airInfo(me, i, 'm'); fro += I.ok || I.viaBan ? `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 && Fa(me).mslT !== G.round ? '' : 'disabled'}>Lançar mísseis (5💰)</button> ${I.d} de ${I.R} passos: ${I.red ? 'metade final, −1 tropa' : '−2 tropas'}${I.icp ? ` · ${I.icp} radar(es) podem derrubar (1 em 6 cada)` : ''}${I.bad.length ? ` · <b class="warn">passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo: motivo de guerra e −30 de opinião</b>` : ''}</p>` : `<p class="hint">Mísseis: fora do alcance (${I.R} passos dos silos).</p>`; }
+    for (const a of (G.sc.arts || []).filter(a => G.ix[a.t] === i)) fro += `<p class="hint">◆ <b>${esc(a.n)}</b>: ${esc(a.d)} Quem controla este território tem o poder.</p>`; // v97
+    if (shaded(i)) fro += `<p class="hint">☁ Na Sombra: −1 comida e −1 estabilidade${G.own[i] === G.sc.shadow.f ? ' (para quem tomar)' : ''}. Santuário da Luz e conquista limpam; com até 2 tropas, vizinho da ${esc(fname(G.sc.shadow.f))}, pode ceder a ela.</p>`;
     if (G.sc.civ && (G.ruin.has(i) || G.nat.has(i))) fro += `<p class="hint">${G.ruin.has(i) ? '🏚 Ruínas: quem chegar primeiro ganha um prêmio. ' : ''}${G.nat.has(i) ? '🌋 Maravilha natural: +2 ouro e +1 prestígio a quem a tiver.' : ''}</p>`;
     if (my && G.sc.civ && o === 'neu' && !csOf(i) && !G.tr[i] && G.A[i].some(j => G.own[j] === me)) fro += `<p class="hint">Ermo vazio. <button class="mini pri" data-a="fund" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me) ? '' : 'disabled'}>Fundar aldeia (${fundCost(me)}💰, 1 nível de uma vila vizinha)</button> <button class="mini" data-a="post" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= fundCost(me, 1) ? '' : 'disabled'}>Posto avançado (${fundCost(me, 1)}💰)</button></p>`;
     if (csOf(i)) { const c = G.cs[i], s = suz(i); fro += `<p class="hint">Cidade-estado ${CS[c.t][0]} (${CS[c.t][1]} ao suserano) · suserano ${s ? esc(fname(s)) : 'nenhum'} · sua influência ${c.inf[me] || 0} · missão: ${MIS[c.mis]}</p>${my ? `<button class="mini" data-a="env" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 2 ? '' : 'disabled'}>Enviado (2💰)</button>` : ''}`; }
     if (o !== 'off') {
       const T = TERR[G.ter[i]], isl = G.A[i].length && G.A[i].every(j => isSea(i, j)), wk = worked(i);
-      det += `<p class="hint">${T.ic} ${T.n}${G.riv[i] ? ' · rio' : ''}${coastal(i) ? ' · litoral' : ''}${isl ? ' · ilha' : ''} · <b>${pName(i)}</b>${real(o) ? ` · zonas ${zonesAt(i).length}/${G.lv[i]}` : ''}${o === me ? (n => n.core.has(i) ? ' · na rede' : n.linked.has(i) ? ' · ligado por trilha' : ' · fora da rede de bens')(netOf(me)) : ''}${road(i) ? ' · ' + sName(road(i) > 1 ? 'pav' : 'est').toLowerCase() : ''}</p>
-        <p class="hint">Jazidas: ${G.dep[i].length ? G.dep[i].map(d => DEP[d].ic + ' ' + esc(DEP[d].n) + (wk.includes(d) ? ' ✓' : '')).join(', ') : 'nenhuma conhecida'}${G.dep[i].length > wk.length && real(o) ? ' (✓ = explorada; as outras pedem a zona certa)' : ''}</p>`;
+      det += `<p class="hint">${T.ic} ${T.n}${G.riv[i] ? ' · rio' : ''}${G.zc[i].length ? ' · litoral: ' + esc(maresOf(i).join(', ')) : coastal(i) ? ' · litoral' : ''}${isl ? ' · ilha' : ''} · <b>${pName(i)}</b>${real(o) ? ` · zonas ${zonesAt(i).length}/${G.lv[i]}` : ''}${o === me ? (n => n.core.has(i) ? ' · na rede' : n.linked.has(i) ? ' · ligado por trilha' : ' · fora da rede de bens')(netOf(me)) : ''}${road(i) ? ' · ' + sName(road(i) > 1 ? 'pav' : 'est').toLowerCase() : ''}</p>
+        <p class="hint">Jazidas: ${depSeen(i).length ? depSeen(i).map(d => DEP[d].ic + ' ' + esc(DEP[d].n) + (wk.includes(d) ? ' ✓' : '')).join(', ') : 'nenhuma conhecida'}${depSeen(i).length > wk.length && real(o) ? ' (✓ = explorada; as outras pedem a zona certa)' : ''}</p>${depSeen(i).filter(d => DEP[d].fx).map(d => `<p class="hint">${DEP[d].ic} ${esc(DEP[d].n)}: ${esc(DEP[d].fx)}</p>`).join('')}`;
       if (real(o)) { const cd = capDist(o)[i], ts = tStab(i, cd), hs = health(i); det += `<p class="hint">Saúde ${hs}${hs < 0 ? ' (risco de epidemia)' : ''} · estabilidade local ${ts}${ts < 10 ? ' (pode se separar)' : ts < 30 ? ' (rende metade)' : ''} · corrupção ${Math.round(100 * corrupt(i, cd))}% · cultura ${G.cul[i] === o ? 'própria' : esc(fname(G.cul[i]) || 'local') + ` (assimila ${G.asm[i]}/8)`}</p>`; }
       
       if (real(o)) det += ledgerHtml(i);
@@ -3070,9 +3751,10 @@ function renderSide() {
   // v49 (UI-15): duas abas. Império = tudo que é geral; Região = o território selecionado, suas ações e fronteiras
   const tab = ['reg', 'obr'].includes(G.tab) ? G.tab : 'imp', side = $('#side');
   side.classList.toggle('t-reg', tab === 'reg'); side.classList.toggle('t-imp', tab === 'imp'); side.classList.toggle('t-obr', tab === 'obr'); $('#works').innerHTML = tab === 'obr' ? worksTab() : ''; side.dataset.is = isub;
-  $('#ptabs').innerHTML = `<button role="tab" aria-selected="${tab === 'imp'}" class="${tab === 'imp' ? 'on' : ''}" data-a="ptab" data-k="imp" title="Tudo que vale para o império inteiro (atalho I)">🏛 Império</button><button role="tab" aria-selected="${tab === 'obr'}" class="${tab === 'obr' ? 'on' : ''}" data-a="ptab" data-k="obr" title="Filas, construções e cadeias de todo o império (atalho O)">🏗 Obras${owned(me).some(i => !G.q[i].length) && my ? ' •' : ''}</button><button role="tab" aria-selected="${tab === 'reg'}" class="${tab === 'reg' ? 'on' : ''}" data-a="ptab" data-k="reg" title="A região selecionada: obras, tropas e fronteiras. Clique num território no mapa.">📍 ${G.sel != null ? esc(tname(G.sel)) : 'Região'}</button>`;
+  const ttl = tab === 'reg' ? '📍 Território' :tab === 'obr' ? '🏗 Obras do império' : isub === 'acoes' ? '⏳ Seu turno' : '🏛 ' + esc(F.n);
+  $('#ptabs').innerHTML = `<b class="ptt">${ttl}</b><button class="mini" data-a="side" aria-label="Fechar o painel" title="Fechar o painel (Esc). Ele reabre pela barra de baixo ou ao tocar num território.">✕</button>`;
   $('#info').innerHTML = inf || '<p class="hint">Clique num território no mapa. Aqui aparecem as obras, as tropas e as fronteiras dele, com os botões de atacar, influenciar e mover. Arraste para mover o mapa, role ou use + e − para zoom.</p>';
-  $('#cards').innerHTML = `<h4>Cartas <span class="hint">${F.cards.length}/5 · ganhe uma por turno em que conquistar · usar não gasta ação</span></h4>` + (F.cards.length ? F.cards.map((c, h) => `<button class="card ${G.card && G.card.h === h ? 'on' : ''}" data-a="card" data-h="${h}" ${my ? '' : 'disabled'}><b>${esc(cardName(c))}</b><span>${esc(cardFx(c))}</span></button>`).join('') : '<p class="hint">Nenhuma carta.</p>');
+  $('#cards').innerHTML = `<h4>Cartas <span class="hint">${F.cards.length}/5 · usar não gasta ação</span></h4><p class="hint">⚔ Guerra: uma por turno em que conquistar. 🏛 Gestão: uma a cada cívica adotada ou maravilha concluída.</p>` + (F.cards.length ? F.cards.map((c, h) => `<button class="card ${G.card && G.card.h === h ? 'on' : ''}" data-a="card" data-h="${h}" ${my ? '' : 'disabled'}><b><i class="ctag" title="${c.k >= 12 ? 'Carta de gestão' : 'Carta de guerra'}">${c.k >= 12 ? '🏛' : '⚔'}</i> ${esc(cardName(c))}</b><span>${esc(cardFx(c))}</span></button>`).join('') : '<p class="hint">Nenhuma carta.</p>');
   $('#tech').innerHTML = `<h4>Tecnologia · ${esc(G.era.n)}</h4><p class="hint" title="${esc(F.tech.map(k => tName(k)).join(', '))}">${F.tech.length} tecnologias pesquisadas · <button class="mini" data-a="techs">Abrir a árvore</button></p><p class="hint">Regras da era:</p><ul>${G.era.tech.map(t => `<li>${esc(t)}</li>`).join('')}${G.sc.air ? `<li>${esc(G.sc.air.n)}: alcance ${G.sc.air.r}, acertam com ${G.sc.air.hit}+.</li>` : ''}</ul>`;
   const tot = Math.max(1, G.own.filter(o => real(o)).length);
   $('#facs').innerHTML = `<h4>Facções <button class="mini" data-a="dipl">Diplomacia${G.offers.length || (G.dem && G.dem.to === me) ? ' •' : ''}</button></h4>` + G.order.filter(f => Fa(f).entered || Fa(f).late).map(f => {
@@ -3086,7 +3768,7 @@ function renderSide() {
     // v48 (UI-13): barra de poder (fatia dos territórios), ameaça de vitória e opinião sobre você
     const nT = owned(f).length, sh = Math.round(100 * nT / tot), th = alive && threatOf(f), op = alive && f !== me ? relOf(f, me) : null;
     const opT = op ? esc(op.why.map(([t, v]) => `${v > 0 ? '+' : ''}${v} ${t}`).join('; ') || 'sem motivos') : '';
-    return `<div class="fr ${alive ? '' : 'dead'}"><i class="dot" style="background:${X.c}"></i><div class="fn"><b>${esc(X.n)}${th ? ` <span class="thr" title="${X.hold ? `Cumpriu o objetivo: vence se segurar por mais ${G.len.hold - X.hold} turno(s)` : 'Passou de 75% de uma vitória'}">⚠ ${X.hold ? 'segurando o objetivo' : 'perto de vencer'}</span>` : ''}</b><span title="Líder · territórios · tropas no mapa · estabilidade (0–100) · cartas na mão">${esc(X.L)} · ${nT} terr. · ⚔ ${power(f)} · ⚖ ${Math.round(X.stab)} · ${X.cards.length} cartas</span>${alive ? `<i class="pbar" title="${sh}% dos territórios das facções"><i style="width:${sh}%;background:${X.c}"></i></i>` : ''}</div><div class="fa"><span class="rel ${rel}">${rel}</span>${op ? `<span class="op ${op.v > 10 ? 'ok' : op.v < -10 ? 'bad' : ''}" title="Opinião sobre você: ${opT}">opinião ${op.v > 0 ? '+' : ''}${op.v}</span>` : ''}${act}</div></div>`;
+    return `<div class="fr ${alive ? '' : 'dead'}"><i class="dot" style="background:${X.c}"></i><div class="fn"><b>${esc(X.n)}${th ? ` <span class="thr" title="${X.hold ? `Cumpriu o objetivo: vence se segurar por mais ${G.len.hold - X.hold} turno(s)` : 'Passou de 75% de uma vitória'}">⚠ ${X.hold ? 'segurando o objetivo' : 'perto de vencer'}</span>` : ''}</b><span title="Líder · territórios · tropas no mapa · estabilidade (0–100) · cartas na mão">${esc(X.L)} · ${nT} terr. · ⚔ ${power(f)} · ⚖ ${Math.round(X.stab)} · ${X.cards.length} cartas</span>${f !== G.player && alive && X.agenda && AGENDA[X.agenda] ? `<span class="agd" title="O que este líder valoriza. Pesa na relação dele com você: veja os motivos em Diplomacia.">🎯 ${esc(AGENDA[X.agenda][0])}</span>` : ''}${alive ? `<i class="pbar" title="${sh}% dos territórios das facções"><i style="width:${sh}%;background:${X.c}"></i></i>` : ''}</div><div class="fa"><span class="rel ${rel}">${rel}</span>${op ? `<span class="op ${op.v > 10 ? 'ok' : op.v < -10 ? 'bad' : ''}" title="Opinião sobre você: ${opT}">opinião ${op.v > 0 ? '+' : ''}${op.v}</span>` : ''}${act}</div></div>`;
   }).join('');
   $('#log').innerHTML = G.log.slice(0, 40).map(([f, t, r]) => `<li><i class="dot" style="background:${f ? Fa(f).c : 'var(--brass)'}"></i><span>${esc(t)}</span><em>${r}</em></li>`).join('');
   foldInit();
@@ -3108,10 +3790,27 @@ function foldToggle(h) {
 }
 let toastT;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, 2600); }
+// v89: janela de um mar (quem está lá e as ordens da sua esquadra) e da frota inteira
+function zoneModal(k) {
+  const z = G.mz[k], me = G.player, F = Fa(me), my = G.turnF === me && !G.busy && !G.over, ready = q => sqN(me, q) && (F.sqMv || {})[q] !== G.round;
+  const who = G.order.filter(o => real(o) && sqN(o, k)).map(o => `<li><i class="dot" style="background:${Fa(o).c}"></i>${esc(fname(o))}: ${sqN(o, k)} navio(s)${o !== me && !peace(me, o) ? ' · inimigo' : ''}</li>`).join('') || '<li>Nenhuma esquadra.</li>';
+  let acts = '';
+  if (G.nvM === 'esq') {
+    if (ready(k)) acts += `<p>Navegar com os seus ${sqN(me, k)} navio(s) para: ${z.a.map(b => `<button class="mini" data-a="sqmv" data-z="${k}" data-b="${b}" ${my ? '' : 'disabled'} title="${sqFoe(me, b) ? 'Há ' + sqFoe(me, b) + ' navio(s) inimigo(s): batalha naval' : 'Mar sem inimigos'}">${esc(G.mz[b].n)}${sqFoe(me, b) ? ' ⚔' + sqFoe(me, b) : ''}</button>`).join(' ')}</p>`;
+    else if (sqN(me, k)) acts += '<p class="hint">Sua esquadra aqui já navegou neste turno.</p>';
+    const from = z.a.filter(ready); if (from.length) acts += `<p>Trazer para cá: ${from.map(a => `<button class="mini pri" data-a="sqmv" data-z="${a}" data-b="${k}" ${my ? '' : 'disabled'}>${sqN(me, a)} de ${esc(G.mz[a].n)}</button>`).join(' ')}${sqFoe(me, k) ? ' (batalha naval contra ' + sqFoe(me, k) + ')' : ''}</p>`;
+  }
+  const help = G.nvM === 'esq' ? 'Cada esquadra navega 1 mar por turno. Entrar onde há navios inimigos gera batalha naval (quem chega rola até 3 dados, quem está rola até 2 e vence o empate). Cada navio leva 1 desembarque ou travessia por turno a uma costa do seu mar ou de um mar vizinho, se a esquadra inimiga ali não for maior. Litoral cujos mares têm todos mais navios inimigos fica bloqueado: metade do ouro.' : 'Modo Travessias: qualquer costa deste mar ataca ou remaneja para qualquer outra costa dele, gastando 1 travessia do turno.';
+  modal(`<h2>⚓ ${esc(z.n)}</h2><p class="hint">Costa de: ${z.t.map(i => esc(tname(i))).join(', ') || 'nenhum território'}. Mares vizinhos: ${z.a.map(b => esc(G.mz[b].n)).join(', ') || 'nenhum'}.</p><ul>${who}</ul>${acts}<p class="hint">${help}</p>`, [['Fechar']]);
+}
+function fleetModal() {
+  const me = G.player, F = Fa(me), ks = G.mz.map((_, k) => k).filter(k => sqN(me, k));
+  modal(`<h2>⚓ Sua frota</h2><p class="hint">${sqTot(me)} de ${navOf(me)} navio(s). O máximo vem de portos, navegação e estaleiros; falta navio, volta 1 por turno no mar da sua capital ou de um porto.</p><div class="techs">${ks.map(k => `<div class="tech"><div><b>${esc(G.mz[k].n)}</b> <span class="hint">${sqN(me, k)} navio(s)${sqFoe(me, k) ? ' · inimigos ' + sqFoe(me, k) : ''}${(F.sqMv || {})[k] === G.round ? ' · já navegou' : ''}</span></div><button class="mini" data-a="zona" data-zk="${k}">Abrir</button></div>`).join('') || '<p>Nenhum navio: sem litoral, sem frota.</p>'}</div>`, [['Fechar']]);
+}
 function modal(html, btns) {
   return new Promise(res => {
     const m = $('#modal'); m.hidden = false;
-    m.querySelector('.mbox').innerHTML = html + '<div class="row end">' + btns.map((b, k) => `<button class="${k ? '' : 'pri'}" data-m="${k}">${esc(b[0])}</button>`).join('') + '</div>';
+    m.querySelector('.mbox').innerHTML = html + '<div class="row end">' + btns.map((b, k) => `<button class="${k ? '' : 'pri'}" data-m="${k}"${b[2] ? ' data-esc' : ''}>${esc(b[0])}</button>`).join('') + '</div>';
     m.querySelectorAll('[data-m]').forEach(el => el.onclick = () => { m.hidden = true; const f = btns[+el.dataset.m][1]; res(); f && f(); });
   });
 }
@@ -3120,6 +3819,9 @@ function rules() {
   <p><b>Duração.</b> Partida curta (60 rodadas), média (120) ou longa (250). Quanto mais longa, mais caras ficam obras e tecnologias e mais turnos o objetivo precisa ser mantido. Os eventos históricos se espalham pela primeira metade da partida.</p>
   <p><b>Três caminhos para vencer.</b> Cumpra o objetivo militar da sua facção e mantenha-o por vários turnos seguidos (3, 3 ou 4, conforme a duração), chegue aos pontos de legado da duração escolhida (ciência, obras e cultura) ou elimine os rivais. Objetivo e legado só valem a partir de 1/3 da partida, e os turnos seguidos do objetivo só começam a contar aí; quem cumpre o objetivo é anunciado a todos e vira alvo. A dominação vale sempre. Se as rodadas acabarem, vence quem mais cresceu: territórios ganhos, +2 por capital, +2 por alvo do objetivo e o legado.</p>
   <p><b>Recursos.</b> No início do turno você recebe 💰 ouro e 🔬 saber somados de cada território (terreno, rio, nível, zonas e jazidas) e ⭐ prestígio (capitais, templos, maravilha). Eles se acumulam de um turno para o outro. Depois paga a manutenção: soldo das tropas (acima de ${ECON.freeT} por território, 1 ouro a cada ${ECON.perT}; sem ouro, elas desertam) e das construções (sem ouro, a mais cara fica desativada no turno).</p>
+  <p><b>Água.</b> Território sem rio pode ter Poço (+1 saúde) e Açude (+2 comida, a irrigação de quem não tem rio). O Reservatório dá comida e saúde nas vilas. Com rio, a Roda d'água soma produção à oficina e a Represa acaba com as enchentes e é exigida pela Hidrelétrica. Poço, açude, reservatório e represa protegem o estoque de comida na seca, como o celeiro. A Estação de tratamento tira poluição das cidades.</p>
+  <p><b>Construir não é obrigatório.</b> Região sem obra na fila fica produzindo o foco dela e não gera aviso nem pendência. Em Obras, cada região sem obra mostra o que está produzindo e deixa trocar o foco ali mesmo.</p>
+  <p><b>Foco da produção.</b> Território com a fila vazia não desperdiça a produção ⚒: ela vira o foco escolhido em Região > Obras. Alimentação (comida para a região, sempre disponível), Riqueza (ouro, com Comércio), Ciência (saber, com Escrita), Cultura (com Alvenaria) ou Festividades (estabilidade, com Construção civil, até +3 por turno no império). Quando nada mais pode ser construído, o jogo deixa de pedir uma obra e mostra só o foco.</p>
   <p><b>Obras em turnos.</b> Cada território tem produção ⚒ (terreno, +2 na capital, oficina, zonas e jazidas) e uma fila de até 3 obras (5 com a tecnologia de administração). A produção avança a obra do topo a cada turno, e o excesso passa à seguinte. Não há limite de construções por território, só uma de cada tipo. Com as obras abertas dá para apressar com ouro (2 por ponto que falta, 3 na maravilha), mas não no turno em que a obra começou. Quem conquista fica com as construções e com metade do progresso das obras; maravilha em andamento se perde.</p>
   <p><b>Pesquisa em turnos.</b> Escolha uma tecnologia na árvore (não gasta ação). O saber acumulado vai para ela, e ela fica pronta no início do turno em que o custo for atingido. Trocar de pesquisa não perde nada. A árvore mostra o que você sabe, o que pode pesquisar e, como silhueta, o passo seguinte; o resto aparece quando você chegar perto.</p>
   <p><b>Regiões.</b> Cada região rende sozinha (relevo, rio, porte, construções e jazidas) e o império é a soma delas. Clique numa região sua e abra o Rendimento da região: cada ganho e cada perda aparece com a causa. Há 8 portes, de aldeia a megalópole; crescer pede sobra de comida, moradia e empregos. Em Abastecimento, uma região manda a sobra de comida ou produção para outra sua (até 2 por turno, 3 com estrada nas duas pontas); ocupar o caminho corta a rota.</p>
@@ -3129,25 +3831,40 @@ function rules() {
   <p><b>Catálogo de construções.</b> Cada zona abre a sua cadeia: lavouras → fazenda → celeiro; minas → mina, pedreira, fundição; mercado → banco → bolsa; biblioteca → academia → universidade; templo → mosteiro e grande templo; muralha → castelo. Algumas pedem bens explorados em qualquer território seu (sal, ferro e madeira, pedra). As maravilhas do mundo são únicas: quem termina primeiro fica com ela. O botão Catálogo, nas obras, mostra tudo e o que falta.</p>
   <p><b>Estradas e rede de bens.</b> Os bens (sal, ferro, pedra, luxos…) só valem para o império quando o território que os explora está na rede: a capital, os territórios seus ligados a ela por estrada (os dois lados com estrada) e os portos seus, que se ligam entre si. Uma trilha liga ainda os vizinhos de quem está na rede. Perder um território de passagem corta a rede. Na rede não falta suprimento. No remanejamento, pela estrada as tropas andam até 2 territórios (3 com estrada pavimentada), e de um porto seu vão a qualquer outro porto seu. Estrada em montanha e pântano custa o dobro; em deserto, 50% a mais. Veja a lente Rede.</p>
   <p><b>Comércio.</b> O botão Rotas (em Economia) abre o painel de comércio. Abrir uma rota custa 1 ação e ${ECON.route} ouro, e ela começa a render no turno seguinte; você abre 1 rota por mercado, porto e banco. Rota interna (mercado nas duas pontas) dá +1 produção no destino e põe os bens dele na rede. Caravana (caravançará até um mercado alheio a 4 territórios) dá +2 ouro a cada lado e traz 1 bem que lhe falta; rota marítima (porto com armazém até um porto alheio) dá +3 a cada lado e traz 2 bens, mas sem frota (2 travessias) os piratas a atacam às vezes. Rota com quem tem uma tecnologia que você não tem barateia essa pesquisa em 20%. Guerra, embargo ou perda da ponta desfazem a rota, e quem toma a ponta de uma rota alheia pilha o ouro de 2 turnos.</p>
-  <p><b>Freios da guerra.</b> Desgaste da blitz: as ${ECON.blitz} primeiras conquistas de cada turno são livres; a partir da ${ECON.blitz + 1}ª, cada uma custa ${ECON.blitzS}, depois ${2 * ECON.blitzS}, ${3 * ECON.blitzS}… de estabilidade e deixa 1 tropa para trás. Última resistência: a capital de quem tem até 2 territórios defende com +1. Perder territórios soma cansaço uma vez por rodada, e só a primeira agitação da rodada contra uma facção pega inteira (as outras valem 1/3).Território conquistado fica ocupado por ${ECON.occ} turnos: não conta para renda e reforços, produz metade e é o primeiro a se revoltar. Cada turno em campanha soma cansaço de guerra, que come a estabilidade; turnos de paz e festividades o reduzem. Atacar de um território a mais de ${ECON.sup} passos da capital, de um quartel ou de um porto custa 1 dado.</p>
+  <p><b>Freios da guerra.</b> Desgaste da blitz: as ${ECON.blitz} primeiras conquistas de cada turno são livres; a partir da ${ECON.blitz + 1}ª, cada uma custa ${ECON.blitzS}, depois ${2 * ECON.blitzS}, ${3 * ECON.blitzS}… de estabilidade e deixa 1 tropa para trás. Última resistência: a capital de quem tem até 2 territórios defende com +1. Perder territórios soma cansaço uma vez por rodada, e só a primeira agitação da rodada contra uma facção pega inteira (as outras valem 1/3).Território conquistado fica ocupado por ${ECON.occ} turnos: não conta para renda e reforços, produz metade e é o primeiro a se revoltar. Cada turno em campanha soma cansaço de guerra, que come a estabilidade; turnos de paz e festividades o reduzem. Atacar de um território a mais de ${ECON.sup} passos da capital, de um quartel, de um depósito de suprimentos ou de um porto custa 1 dado. A Bateria costeira soma +1 à defesa contra desembarques, a Fábrica de munições soma +1 aos ataques que saem dela, e a Academia naval dá +1 travessia.</p>
+  <p><b>O turno.</b> O turno é livre: obras, pesquisa, governo, diplomacia, comércio e recrutamento podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 distribuir os reforços, 2 atacar, 3 remanejar. Atacar e remanejar são opcionais; os reforços precisam estar distribuídos para remanejar e encerrar o turno; ao atacar, o jogo oferece pôr os que faltam no território que ataca. As etapas ficam na barra inferior.</p>
   <p><b>1. Reforços.</b> Tropas grátis: a soma dos níveis dos territórios não ocupados ÷ 3 (mínimo 3), +1 com ferro e +1 com cavalos explorados, mais regiões completas, capitais e quartéis.</p>
-  <p><b>2. Ações.</b> Os comandos ficam na barra sob o mapa (Militar, Obras, Pesquisa, Governo, Diplomacia, Economia e Vitórias); cada item diz o que faz, o custo e o motivo quando está indisponível. Não há limite de ações por turno: o que segura você é o ouro, as tropas e o prestígio. Festividades, impostos e agitadores valem 1 vez por turno.</p>
+  <p><b>Comandos.</b> Os comandos ficam na barra sob o mapa (Militar, Obras, Pesquisa, Governo, Diplomacia, Economia e Vitórias); cada item diz o que faz, o custo e o motivo quando está indisponível. A lupa (tecla B ou /) busca um comando pelo que você quer fazer. Não há limite de ações por turno: o que segura você é o ouro, as tropas e o prestígio. Festividades, impostos e agitadores valem 1 vez por turno.</p>
   <ul>
-  <li><b>⚔ Campanha</b> libera os ataques e a aviação no turno, quantos você quiser enquanto houver tropas. Não custa nada, mas cada turno em campanha soma cansaço de guerra.</li>
+  <li><b>⚔ Atacar</b> não exige declarar nada nem passar por menu: clique num território seu e no vizinho inimigo. Se ainda houver reforços por distribuir, o jogo oferece colocá-los no território que ataca. Cada turno em que você ataca ou bombardeia soma cansaço de guerra. Atacar quem está em trégua ou é aliado é possível, mas rompe o tratado; o jogo mostra as consequências antes de confirmar.</li>
   <li><b>⚔ Recrutar</b> abre a compra de tropas por ouro, na capital ou num quartel. Elas chegam no início do próximo turno.</li>
-  <li><b>🏛 Ordenar obras</b> abre todas as filas por um turno: ponha, retire e apresse obras em quantos territórios quiser. Oficina, mercado, academia, quartel, fortificação, templo, porto, aeródromo e a sua Maravilha.</li>
+  <li><b>🏛 Ordenar obras</b> abre todas as filas por um turno: ponha, retire e apresse obras em quantos territórios quiser. ${['ofi', 'mer', 'aca', 'qua', 'for', 'tem', 'por'].map(sName).join(', ')} e mais de cem outras obras, conforme a era e as tecnologias.</li>
   <li><b>🤝 Festividades</b> (+15 de estabilidade), <b>Influenciar</b> (anexa um vizinho neutro ou rebelde com prestígio, sem lutar) e <b>Agitadores</b> (rival perde estabilidade).</li>
   <li><b>💰 Impostos</b> (ouro agora, estabilidade cai) e <b>Comércio</b> (troque recursos 2 por 1).</li>
   </ul>
   <p><b>Combate.</b> Como nos jogos clássicos de conquista: ataque e defesa rolam até 3 dados, compara-se do maior para o menor e o empate fica com a defesa. Ao vencer, você move até o número de dados da última rolagem. Fortificações, capitais, colinas, montanhas e florestas com 3+ tropas somam +1 ao maior dado da defesa; em montanha o empate é sempre da defesa, e quem ataca um pântano usa 1 dado a menos. Cada facção conquista no máximo 1 território por turno (2 com a doutrina militar).</p>
-  <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia durante a campanha: o antiaéreo pode derrubá-la, e ela não conquista.</p>
-  <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre.</p>
-  <p><b>Cartas de benefício.</b> Você ganha uma por turno em que conquistar. Usar uma carta não gasta ação.</p>
+  <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
+  <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
+  <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
+  <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão.</p>
+  <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15.</p>
+  <p><b>Estações e Diques.</b> Em A Maré de Sal o ano tem verão (4 rodadas, +1 comida), outono (2), inverno (3) e primavera (2); a estação aparece ao lado da rodada. No inverno cada território perde 1 de comida (2 na tundra e nas montanhas), o celeiro rende +1 ouro e tropas acima de 4 acampadas no frio perdem 1 por turno. No começo de cada outono vem a tempestade: cada um dos três Grandes Diques com menos tropas que o necessário (4 no primeiro ano, +1 a cada ano) pode romper; o mar alaga a costa baixa por 3 rodadas (−2 comida) e o Povo das Marés desembarca como rebeldes. Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.</p>
+  <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
+  <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
+  <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>
+  <p><b>Governo, políticas e cívicas.</b> A cultura 🎭 compra cívicas. Cada cívica libera governos e políticas. O governo dá um bônus fixo e define quantas políticas de cada tipo (militar, econômica, civil, religiosa) cabem; trocar de governo traz 2 turnos de anarquia. A tela mostra, para cada governo liberado, quanto mudaria por turno no seu império.</p>
+  <p><b>Fé.</b> Com Misticismo e 10 de cultura você escolhe um panteão, que vale a partida toda. Com templo, mosteiro e 30 de cultura você funda uma fé com dois princípios: um de fundador, que vale para você, e um de seguidor, que vale em todo território que seguir a fé. A fé se espalha sozinha pelos vizinhos e pelas rotas.</p>
+  <p><b>Governadores.</b> Você tem 1 governador e ganha mais 1 a cada 4 cívicas. São seis tipos: obras, estabilidade, ouro, defesa, corrupção e saber. Depois de ${GOVR_XP} turnos no mesmo posto ele vira veterano e o efeito cresce; trocar o tipo recomeça a contagem.</p>
+  <p><b>Mares.</b> A água de cada mapa é dividida em mares com nome. Um território com costa pertence a um ou mais mares, e a lente Mares mostra os nomes e o litoral. Clique no nome de um mar para abri-lo.</p>
+  <p><b>Guerra naval.</b> Escolha o modo na tela de nova partida. <b>Travessias</b>: qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar, gastando 1 travessia do turno (portos, navegação e estaleiros dão mais). <b>Esquadras</b>: seus navios (o mesmo total das travessias) ficam nos mares e aparecem no mapa. Cada esquadra navega 1 mar por turno; entrar onde há navios inimigos gera batalha naval. Cada navio leva 1 desembarque ou travessia por turno a uma costa do seu mar ou de um mar vizinho, se a esquadra inimiga ali não for maior. Mais navios que o defensor no mar dão vantagem no desembarque. Litoral cujos mares têm todos mais navios inimigos fica bloqueado e perde metade do ouro. Navio perdido volta, 1 por turno, no mar da sua capital ou de um porto.</p>
+  <p><b>Espiões.</b> Com Escrita você ganha 1 agente, e mais 1 a cada 6 cívicas. Envie o agente a um território rival pela aba Fronteiras: ele leva de 1 a 3 turnos para se instalar e monta uma rede que cresce até 3 pontos. Cada missão pede rede mínima e mostra antes a chance de sucesso e a de ser pego. Um agente em casa protege o território e os vizinhos.</p>
+  <p><b>Eventos.</b> A partir da 3ª rodada, cada turno tem uma chance pequena de evento. Vários pedem uma escolha entre duas saídas, com o efeito escrito. Os desastres dizem qual obra os teria evitado: hospital ou saneamento contra epidemia, aqueduto contra incêndio, represa contra enchente, celeiro ou poço contra seca, banco contra crise bancária.</p>
+  <p><b>Rivais com agenda.</b> Cada líder rival valoriza uma coisa (paz, ciência, comércio, fé, palavra cumprida) ou teme outra (exércitos grandes, impérios em expansão). A agenda aparece com 🎯 na lista de facções e entra na opinião dele sobre você.</p>
   <p><b>Estabilidade.</b> Perder territórios, romper tréguas e cobrar impostos derrubam a estabilidade. Abaixo de 35, províncias podem se rebelar; abaixo de 15, os reforços caem pela metade.</p>`, [['Entendi']]);
 }
 
 // ---------- tela inicial ----------
-let pickSc = null, pickF = null, pickD = 1, pickL = 'c', pickR = false, pickLd = 0;
+let pickSc = null, pickF = null, pickD = 1, pickL = 'c', pickR = false, pickLd = 0, pickN = 'trv';
 function thumb(sc) {
   const m = MAPS[sc.map], own = {};
   sc.f.forEach(f => expand(m, f.t).forEach(n => own[n] = f.c));
@@ -3174,102 +3891,128 @@ function showSetup() {
     $('#lds').innerHTML = ldPickHtml(sc);
     $('#cons').innerHTML = ['Históricos', 'Sorteados'].map((t, k) => `<button class="${+pickR === k ? 'on' : ''}" data-a="cons" data-c="${k}" title="Históricos: cada rival usa o primeiro líder da lista. Sorteados: cada rival sorteia entre os seus.">${t}</button>`).join('');
     { const f = sc.f.find(x => x.id === pickF), Ls = leadersOf(sc.id, f), L = LEN[pickL] || Object.values(LEN)[0], ld = Ls[pickLd] || Ls[0];
-      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno e atacam com menos vantagem'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Rivais:</b> ${+pickR ? 'cada um sorteia um líder entre os seus' : 'cada um usa o líder histórico principal'}.`; }
+      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno, atacam com menos vantagem e aproveitam em comida a produção das regiões sem obra'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Rivais:</b> ${+pickR ? 'cada um sorteia um líder entre os seus' : 'cada um usa o líder histórico principal'}.`; }
+    $('#nvm').innerHTML = Object.entries(NVM).map(([k, [n, d]]) => `<button class="${pickN === k ? 'on' : ''}" data-a="nvm" data-n="${k}" title="${esc(d)}">${n}</button>`).join(''); // v89
     $('#len').innerHTML = Object.entries(LEN).map(([k, L]) => `<button class="${pickL === k ? 'on' : ''}" data-a="len" data-l="${k}" title="Obras e tecnologias custam ×${L.k}; objetivo mantido por ${L.hold} turnos; ${L.leg} de legado vence.">${L.n} · ${L.r} rodadas</button>`).join('');
   }
 }
-function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false) {
+function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false, nv = 'trv') {
   const sc = SCEN.find(s => s.id === id);
-  G = newGame(sc, fid, diff, len); ldSetup(ld, rl); // v40: líderes da partida
-  $('#setup').hidden = true; $('#game').hidden = false; bt().hidden = true; $('#toast').hidden = true;
+  G = newGame(sc, fid, diff, len, nv); ldSetup(ld, rl); G.order.forEach(sqTurn); // v89: as frotas iniciais de todos já no começo // v40: líderes da partida
+  $('#setup').hidden = true; $('#game').hidden = false; $('#game').classList.add('noside'); bt().hidden = true; $('#toast').hidden = true;
   $('#scT').textContent = `${sc.n} · ${sc.y}`;
   $('#credit').textContent = MAPS[sc.map].credit;
   buildMap(); render();
   if (quiet) return;
   const F = Fa(fid);
-  modal(`<p class="kick">${esc(ERA[sc.tech].n)} · ${esc(sc.y)}</p><h2>${esc(sc.n)}</h2><p>${esc(sc.d)}</p><p>Você comanda <b style="color:${lc(F.c)}">${esc(F.n)}</b>, liderado por ${esc(F.L)}${F.Ly ? ' (' + esc(F.Ly) + ')' : ''}. ${ABIL[F.ab][0]}: ${esc(ABIL[F.ab][1])}${F.fx && F.fx.length ? ' Poder do líder: ' + esc(ldText(F.fx)) + '.' : ''}</p><p><b>Objetivo:</b> ${esc(objText(F))}</p><p class="hint">Partida ${G.len.n.toLowerCase()}: ${G.rounds} rodadas. Cada turno: reforços, depois as ações que o seu ouro, tropas e prestígio permitirem (guerra, obras, sociedade e economia), e por fim o remanejamento. As obras e a pesquisa andam sozinhas de um turno para o outro. Também dá para vencer por legado: ${legWin()} pontos em tecnologias e construções. Objetivo e legado só valem a partir da rodada ${minWin()}.</p>`, [['Começar', () => loop()], ['Tutorial guiado', () => { loop(); tutOffer(); }], ['Como jogar', () => { rules(); loop(); }]]);
+  modal(`<p class="kick">${esc(ERA[sc.tech].n)} · ${esc(sc.y)}</p><h2>${esc(sc.n)}</h2><p>${esc(sc.d)}</p><p>Você comanda <b style="color:${lc(F.c)}">${esc(F.n)}</b>. Líder: ${esc(F.L)}${F.Ly ? ' (' + esc(F.Ly) + ')' : ''}. ${ABIL[F.ab][0]}: ${esc(ABIL[F.ab][1])}${F.fx && F.fx.length ? ' Poder do líder: ' + esc(ldText(F.fx)) + '.' : ''}</p><p><b>Objetivo:</b> ${esc(objText(F))}</p>${sc.throne ? `<p><b>Trono:</b> também vence quem segura ${esc(sc.throne.cap)} e é reconhecido por ${sc.throne.n} casas (aliança, casamento ou trégua amistosa). O tutorial guiado mostra as estações e os diques.</p>` : sc.shadow ? '<p><b>A Sombra:</b> a Hoste espalha a Sombra a cada turno e vence se ela cobrir metade do mapa. O tutorial guiado mostra a Sombra, a magia e os artefatos.</p>' : ''}<p class="hint">Partida ${G.len.n.toLowerCase()}: ${G.rounds} rodadas. Cada turno: reforços, depois as ações que o seu ouro, tropas e prestígio permitirem (guerra, obras, sociedade e economia), e por fim o remanejamento. As obras e a pesquisa andam sozinhas de um turno para o outro. Também dá para vencer por legado: ${legWin()} pontos em tecnologias e construções. Objetivo e legado só valem a partir da rodada ${minWin()}.</p>`, [['Começar', () => loop(), 1], ['Tutorial guiado', () => { loop(); tutOffer(); }], ['Como jogar', () => { rules(); loop(); }]]);
 }
 
 // ---------- cliques ----------
 // v57 (UI-31): tutorial guiado. Escurece a tela, ilumina a função ensinada e explica em um cartão ao lado.
 // UI-35 (v60): barra de comandos sob o mapa. Tudo o que o jogador pode fazer no império fica a um toque, agrupado por tema;
 // cada item diz o que faz, quanto custa e, quando está indisponível, o motivo por escrito
-let cmdOpen = null, cmdAdv = [];
+let cmdOpen = null, cmdAdv = [], cmdQ = '', cmdTurn = '';
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// v61 (UI-36): palavras que o jogador digitaria para achar cada comando na busca
+const CMDKW = { atk: 'atacar guerra invadir conquistar batalha frente', toMov: 'mover tropas remanejar deslocar', end: 'passar terminar fim turno vez', rec: 'tropas exercito soldados comprar reforco', merc: 'tropas exercito soldados contratar', air: 'aviao bombardear atacar', govm: 'politica religiao crenca civica panteao anarquia lei', figm: 'lider governador figura heroi nomear', fest: 'estabilidade felicidade revolta festa povo', colo: 'populacao nivel cidade aldeia migrar crescer', dipl: 'paz tregua alianca pacto guerra proposta acordo', infl: 'anexar neutro rebelde prestigio expandir', agit: 'sabotar estabilidade rival espiao revolta', routes: 'comercio ouro bens mercado porto dinheiro', tax: 'ouro dinheiro imposto cobrar', trade: 'trocar recursos comida producao cambio vender', cmdObr: 'construir construcao estrutura fila edificio erguer', techs: 'tecnologia ciencia saber pesquisar arvore', vicm: 'vencer objetivo ganhar legado dominacao', rules: 'manual ajuda como jogar', tut: 'ajuda aprender como jogar', save: 'gravar guardar', keys: 'teclado teclas' };
 function cmdGroups() {
   const me = G.player, F = Fa(me), my = G.turnF === me && !G.over, tc = troopCost(me), noPA = F.pa < 1;
-  const ph = G.over ? 'Partida encerrada.' : !my ? 'Aguarde a sua vez.' : G.phase === 'ref' ? 'Posicione os reforços primeiro.' : G.phase !== 'atk' ? 'Só na etapa 2, Ações.' : '';
+  const ph = G.over ? 'Partida encerrada.' : !my ? 'Aguarde a sua vez.' : '', mil = F.reinf > 0 ? 'Distribua os reforços primeiro.' : G.phase === 'mov' ? 'Os ataques deste turno já terminaram.' : '';
   const A = (k, ic, n, cost, d, why, on, a) => ({ a: a || 'act', k, ic, n, cost, d, why: on ? '' : ph || why || '', on });
+  const P = (k, ic, n, d) => ({ a: 'ipan', k, ic, n, d, why: '' });
   const M = (a, ic, n, d, dot) => ({ a, k: '', ic, n, d, dot: !!dot, why: G.over ? 'Partida encerrada.' : '' });
   const gold = c => F.gold < c ? `Falta ouro: custa ${c} e você tem ${F.gold}.` : '', pa = noPA ? 'Sem ações disponíveis neste turno.' : '';
   const pend = ks => cmdAdv.some(x => ks.includes(x.k));
+  const T = owned(me), rt = F.res && TK[F.res], inc = income(me), u = upkeepOf(me), net = inc.gold - u.b - u.t, nq = T.reduce((s, i) => s + G.q[i].length, 0);
+  // [chave, ícone, nome, itens ou null, ação direta, ponto, estado em poucas palavras, pendências do conselheiro, atalho]
   return [
     ['mil', '⚔', 'Militar', [
-      A('camp', '⚔', F.camp ? 'Campanha declarada' : 'Declarar campanha', 'grátis', 'Libera os ataques deste turno. Depois, clique num território seu e num vizinho inimigo. Cada turno em campanha soma cansaço de guerra.', '', F.camp),
+      { a: 'tstep', k: 'atk', ic: '⚔', n: 'Atacar', cost: 'opcional', d: 'Clique num território seu e depois no vizinho inimigo: é só isso. Aqui você vê a lista de frentes com a chance de vencer em cada uma.', why: ph || mil, on: false },
       A('rec', '🪖', F.recOn ? 'Comprar tropas' : 'Recrutar', tc + '💰 por tropa', `Compre tropas na capital ou num ${sName('qua')}. Elas chegam no início do próximo turno.`, F.recOn ? '' : pa || gold(tc), G.mode === 'rec'),
       A('', '🗡', 'Mercenários', 2 * tc + '💰', 'Uma tropa já na capital, na hora. Uma vez por turno.', F.merc === G.round ? 'Já contratados neste turno.' : gold(2 * tc), false, 'merc'),
-      ...(F.camp && G.air && F.planes ? [A('', '✈', `${G.air.n} (${F.planes})`, 'grátis', 'Bombardeie um alvo ao alcance. Não conquista território.', '', G.mode === 'air', 'air')] : [])]],
-    ['obr', '🏗', 'Obras', null, 'cmdObr', pend(['works'])],
-    ['tec', '🔬', 'Pesquisa', null, 'techs', !F.res && !G.over],
+      { a: 'cardsGo', k: '', ic: '🃏', n: `Cartas ${F.cards.length}/5`, cost: 'grátis', d: 'Vantagens pontuais: cartas de guerra ao conquistar, cartas de gestão ao adotar uma cívica ou concluir uma maravilha. Usar uma carta não gasta ação. Abre a sua mão no painel do turno.', why: F.cards.length ? '' : 'Nenhuma carta na mão: conquiste um território, adote uma cívica ou conclua uma maravilha.', on: false },
+      ...(G.air && F.planes ? [A('', '✈', `${G.air.n} (${F.planes})`, 'grátis', 'Bombardeie um alvo ao alcance. Não conquista território.', mil, G.mode === 'air', 'air')] : [])], null, pend(['sel']), F.camp ? 'atacando' : T.reduce((s, i) => s + G.tr[i], 0) + ' tropas', ['sel'], 'M'],
+    ['obr', '🏗', 'Obras', null, 'cmdObr', pend(['works']), nq ? nq + ' na fila' : 'só produzindo', ['works'], 'O', 'Filas de construção e tudo o que dá para erguer em cada território.'],
+    ['tec', '🔬', 'Pesquisa', null, 'techs', pend(['techs']), rt ? `${F.sci}/${techCost(rt, me)}` : 'escolher', ['techs'], 'T', 'Árvore de tecnologias: escolha o que pesquisar.'],
     ['gov', '🏛', 'Governo', [
       M('govm', '🏛', 'Governo e fé', 'Forma de governo, políticas, cívicas e crenças.', pend(['pol', 'civ', 'fe'])),
       M('figm', '👤', 'Personagens', 'Líder, grandes figuras e governadores dos territórios.', pend(['gvr', 'fig'])),
       A('fest', '🎉', 'Festividades', ECON.fest + '💰', '+15 de estabilidade e +4 de felicidade por 2 turnos. Gasta 5 de comida da capital.', pa || gold(ECON.fest)),
-      A('colo', '🧳', 'Colonos', '3💰', 'Uma cidade sua perde 1 nível e uma aldeia sua vizinha sobe 1 nível.', pa || gold(3) || (coloPair(me) ? '' : 'Precisa de uma cidade sua ao lado de uma aldeia sua.'))]],
+      A('colo', '🧳', 'Colonos', '3💰', 'Uma cidade sua perde 1 nível e uma aldeia sua vizinha sobe 1 nível.', pa || gold(3) || (coloPair(me) ? '' : 'Precisa de uma cidade sua ao lado de uma aldeia sua.'))], null, pend(['pol', 'civ', 'fe', 'gvr', 'fig']), anar(me) ? 'anarquia' : GOV[gov(me)].n, ['pol', 'civ', 'fe', 'gvr', 'fig'], 'G'],
     ['dip', '🤝', 'Diplomacia', [
-      M('dipl', '🤝', 'Relações e acordos', 'Trégua, comércio, pesquisa, defesa mútua e aliança com cada facção.', G.offers.length || (G.dem && G.dem.to === me)),
+      M('dipl', '🤝', 'Relações e acordos', 'Trégua, comércio, pesquisa, defesa mútua e aliança com cada facção.', pend(['dipl'])),
       A('infl', '⭐', 'Influenciar', 'prestígio', 'Anexe um território neutro ou rebelde vizinho sem lutar. Custa as tropas dele + 1 de prestígio.', pa, G.mode === 'infl'),
-      A('agit', '🔥', 'Agitadores', ECON.agit + '⭐', 'Uma facção rival perde 15 de estabilidade.', pa || (F.pre < ECON.agit ? `Falta prestígio: custa ${ECON.agit} e você tem ${F.pre}.` : ''), G.mode === 'agit')]],
+      A('agit', '🔥', 'Agitadores', ECON.agit + '⭐', 'Uma facção rival perde 15 de estabilidade.', pa || (F.pre < ECON.agit ? `Falta prestígio: custa ${ECON.agit} e você tem ${F.pre}.` : ''), G.mode === 'agit')], null, pend(['dipl']), G.offers.length ? G.offers.length + ' proposta(s)' : F.pre + ' prestígio', ['dipl'], 'D'],
     ['eco', '💰', 'Economia', [
-      M('routes', '🚢', `Comércio e rotas ${myRoutes(me).length}/${routeMax(me)}`, 'Abra rotas entre mercados e portos para ganhar ouro, produção e bens.'),
-      A('tax', '🧾', 'Impostos', 'grátis', `+${Math.ceil(owned(me).length / 2)} de ouro agora, −8 de estabilidade.`, pa),
-      A('trade', '⚖', F.tradeOn ? 'Câmbio aberto' : 'Câmbio', 'grátis', 'Troque recursos 2 por 1 (3 por 2 com a tecnologia de comércio) quantas vezes quiser no turno.', F.tradeOn ? '' : pa, F.tradeOn)]],
-    ['vic', '🏆', 'Vitórias', null, 'vicm', false],
+      M('routes', '🚢', `Comércio e rotas ${myRoutes(me).length}/${routeMax(me)}`, 'Abra rotas entre mercados e portos para ganhar ouro, produção e bens.', pend(['routes'])),
+      A('tax', '🧾', 'Impostos', 'grátis', `+${Math.ceil(T.length / 2)} de ouro agora, −8 de estabilidade.`, pa),
+      A('trade', '⚖', F.tradeOn ? 'Câmbio aberto' : 'Câmbio', 'grátis', 'Troque recursos 2 por 1 (3 por 2 com a tecnologia de comércio) quantas vezes quiser no turno.', F.tradeOn ? '' : pa, F.tradeOn)], null, pend(['routes']), `rotas ${myRoutes(me).length}/${routeMax(me)}`, ['routes'], 'E'],
+    ['vic', '🏆', 'Império', [
+      M('vicm', '🏆', 'Caminhos de vitória', 'Todos os caminhos para vencer e o avanço de cada facção.'),
+      P('obj', '🎯', 'Objetivo e líder', 'A meta do seu cenário, o que falta cumprir e os poderes do seu líder.'),
+      P('facs', '👥', 'Facções', 'Poder, opinião e ameaça de cada rival, lado a lado.'),
+      P('cron', '📜', 'Crônica', 'Tudo o que já aconteceu na partida e as tecnologias conhecidas.')], null, false, (ol => `objetivo ${ol.filter(x => x[1]).length}/${ol.length}`)(objLines(me)), [], 'V'],
   ];
 }
+const cmdItem = x => `<button class="cmi${x.on ? ' on' : ''}" role="menuitem" data-a="${x.a}"${x.k ? ` data-k="${x.k}"` : ''}${x.why ? ' aria-disabled="true"' : ''}><span class="ci">${x.ic}</span><span class="ct"><b>${esc(x.n)}${x.dot ? ' •' : ''}</b>${x.cost ? ` <small>${x.cost}</small>` : ''}<span class="cd">${esc(x.d)}</span>${x.why ? `<span class="cw">⚠ ${esc(x.why)}</span>` : x.on ? '<span class="cok">✓ ativo neste turno</span>' : ''}</span></button>`;
+// busca: todas as palavras digitadas precisam aparecer no nome, na descrição ou nas palavras-chave do comando
+function cmdFind(gs) {
+  const X = (a, ic, n, d) => ({ a, k: '', ic, n, d, why: '' });
+  const all = gs.flatMap(g => g[3] || [X(g[4], g[1], g[2], g[9])]).concat([X('tut', '🎓', 'Tutorial guiado', 'Um passeio pela tela, função por função.'), X('rules', '📖', 'Regras', 'O manual completo do jogo.'), X('save', '💾', 'Salvar', 'Guarda a partida neste aparelho.'), X('toMov', '➜', 'Remanejar tropas', 'Encerra os ataques do turno e libera mover tropas entre territórios seus vizinhos.'), X('end', '⏭', 'Encerrar turno', 'Passa a vez. Só exige que os reforços estejam distribuídos.')]);
+  const ws = norm(cmdQ).split(/\s+/).filter(Boolean), hit = all.filter(x => { const t = norm(`${x.n} ${x.d} ${CMDKW[x.k || x.a] || ''}`); return ws.every(w => t.includes(w)); });
+  return hit.length ? hit.map(cmdItem).join('') : '<p class="hint">Nada encontrado. Tente outra palavra, como "tropas", "ouro" ou "paz".</p>';
+}
+function cmdToggle(g, kb) { cmdOpen = cmdOpen === g ? null : g; cmdQ = ''; renderCmd(); const f = (kb || g === 'bus') && !tut && $('#cmd .cmdm input, #cmd .cmdm button'); if (f) f.focus(); }
 function renderCmd(adv) {
   if (adv) cmdAdv = adv;
   const box = $('#cmd'); if (!box || !G || !G.player || !Fa(G.player)) return;
-  const gs = cmdGroups(), open = gs.find(g => g[0] === cmdOpen && g[3]);
-  const item = x => `<button class="cmi${x.on ? ' on' : ''}" role="menuitem" data-a="${x.a}"${x.k ? ` data-k="${x.k}"` : ''} ${x.why || (x.k === 'camp' && x.on) ? 'disabled' : ''}><span class="ci">${x.ic}</span><span class="ct"><b>${esc(x.n)}${x.dot ? ' •' : ''}</b>${x.cost ? ` <small>${x.cost}</small>` : ''}<span class="cd">${esc(x.d)}</span>${x.why ? `<span class="cw">⚠ ${esc(x.why)}</span>` : x.on ? '<span class="cok">✓ ativo neste turno</span>' : ''}</span></button>`;
-  box.innerHTML = (open ? `<div class="cmdm" role="menu" aria-label="${open[2]}"><p class="cmh">${open[1]} ${open[2]}</p>${open[3].map(item).join('')}</div>` : '') +
-    `<div class="cbar" role="toolbar" aria-label="Comandos do império">${gs.map(([g, ic, n, its, a, dot]) => { const d = its ? its.some(x => x.dot) : dot, on = its && its.some(x => x.on); return `<button class="cb${cmdOpen === g ? ' open' : ''}${on ? ' on' : ''}" data-a="${its ? 'cmd' : a}" data-g="${g}"${its ? ` aria-haspopup="menu" aria-expanded="${cmdOpen === g}"` : ''} title="${n}${its ? ': abre as opções' : ''}"><span class="ci">${ic}</span><span>${n}</span>${d ? '<i class="cdot"></i>' : ''}</button>`; }).join('')}</div>`;
+  const gs = cmdGroups(), open = gs.find(g => g[0] === cmdOpen && g[3]), bus = cmdOpen === 'bus';
+  const fi = [...box.querySelectorAll('.cmdm input,.cmdm button')].indexOf(document.activeElement), sel = bus && $('#cmq') ? $('#cmq').selectionStart : null;
+  const pend = ks => cmdAdv.filter(x => ks.includes(x.k)).map(x => `<div class="cmp"><span>${x.ic} ${esc(x.t)}</span><button class="mini pri" data-a="adv" data-k="${x.k}"${x.i != null ? ` data-i="${x.i}"` : ''}>${x.lab}</button></div>`).join('');
+  box.innerHTML = cmdTurn + (bus ? `<div class="cmdm" role="dialog" aria-label="Buscar comando"><input id="cmq" type="search" autocomplete="off" aria-label="O que você quer fazer?" placeholder="O que você quer fazer? Ex.: atacar, ouro, paz" value="${esc(cmdQ)}"><div id="cmr">${cmdFind(gs)}</div></div>`
+    : open ? `<div class="cmdm" role="menu" aria-label="${open[2]}"><p class="cmh">${open[1]} ${open[2]}<small>${esc(open[6])}</small></p>${pend(open[7])}${open[3].map(cmdItem).join('')}</div>` : '') +
+    `<div class="cbar" role="toolbar" aria-label="Comandos do império">${gs.map(([g, ic, n, its, a, dot, st, , hk]) => { const on = its && its.some(x => x.on); return `<button class="cb${cmdOpen === g ? ' open' : ''}${on ? ' on' : ''}" data-a="${its ? 'cmd' : a}" data-g="${g}"${its ? ` aria-haspopup="menu" aria-expanded="${cmdOpen === g}"` : ''} title="${n}: ${esc(st)}${dot ? ', com pendência' : ''}. Tecla ${hk}."><span class="ci">${ic}</span><span>${n}</span><small class="cs">${esc(st)}</small>${dot ? '<i class="cdot"></i>' : ''}</button>`; }).join('')}<button class="cb bus${bus ? ' open' : ''}" data-a="cmd" data-g="bus" aria-expanded="${bus}" aria-label="Buscar comando" title="Buscar comando: digite o que você quer fazer. Tecla B ou /."><span class="ci">🔎</span><span class="cl">Buscar</span><small class="cs">tecla B</small></button></div>`;
+  const fs = [...box.querySelectorAll('.cmdm input,.cmdm button')];
+  if (fi >= 0 && fs[fi] && !tut) { fs[fi].focus(); if (sel != null && fs[fi].id === 'cmq') fs[fi].setSelectionRange(sel, sel); } // a tela é redesenhada a cada ação: o foco e o cursor ficam onde estavam
 }
 // Cada passo: [alvo (seletor ou função), título, texto, preparo opcional]. O tutorial não muda a partida: só troca abas e devolve tudo ao sair.
-const tutTab = (tab, sub) => () => { cmdOpen = null; G.tab = tab; if (tab === 'imp') G.isub = sub || 'acoes'; if (tab === 'obr') G.osub = sub || 'fil'; if (tab === 'reg') { G.sel = Fa(G.player).capI; G.rsub = sub || 'fro'; } render(); };
-const tutCmd = g => () => { tutTab('imp')(); cmdOpen = g; renderCmd(); };
+const tutTab = (tab, sub) => () => { cmdOpen = null; sideOpen(); G.tab = tab; if (tab === 'imp') G.isub = sub || 'acoes'; if (tab === 'obr') G.osub = sub || 'fil'; if (tab === 'reg') { G.sel = Fa(G.player).capI; G.rsub = sub || 'fro'; } render(); };
+const tutCmd = g => () => { tutTab('imp')(); cmdOpen = g; cmdQ = ''; renderCmd(); const m = $('#cmd .cmdm'); if (m && innerWidth <= 820) m.style.maxHeight = '30dvh'; }; // no celular o menu encolhe para o cartão do tutorial caber acima dele
 const tutFit = () => { vb = { x: 0, y: 0, w: G.m.w, h: G.m.h }; setVB(); };
 const TUT = [
   [null, 'Bem-vindo a Soberania', 'Você comanda uma nação num mapa histórico: cresce, constrói, negocia e, quando precisar, guerreia. Este tutorial passa por toda a tela, uma função de cada vez. A parte iluminada é a que está sendo explicada. Use Avançar e Voltar, as setas do teclado, ou Esc para sair. Nada do que você vê aqui altera a sua partida.'],
   ['#top', 'Barra da partida', 'Aqui ficam o cenário e o ano, a rodada atual e o total de rodadas, e de quem é a vez. Nos botões: IA rápida (acelera os turnos rivais), os atalhos de teclado (no computador), este Tutorial, as Regras completas, Salvar e o Menu para sair.'],
-  ['#map', 'O mapa', 'Cada área é um território. A cor mostra o dono; cinza é terra neutra, sem facção. Arraste para mover o mapa e use a roda do mouse ou a pinça dos dedos para aproximar. Clique num território para abrir a ficha dele na aba Região.', tutFit],
+  ['#map', 'O mapa', 'Cada área é um território. A cor mostra o dono; cinza é terra neutra, sem facção. Arraste para mover o mapa e use a roda do mouse ou a pinça dos dedos para aproximar. Clique num território para abrir a ficha dele no painel ao lado.', tutFit],
   [() => `#badges .b[data-i="${Fa(G.player).capI}"]`, 'O marcador de um território', 'O número é a quantidade de tropas. O anel dourado marca uma capital: perder a sua enfraquece muito o império. Embaixo vem o nome e, de Vila em diante, o porte (Vila, Cidade, Metrópole). Ao aproximar o mapa, a cidade aparece desenhada, com as obras que você construiu.', tutFit],
-  ['#lens', 'Lentes do mapa', 'Trocam o que o mapa mostra. Dono: quem controla cada território. Relevo: o terreno desenhado, com as fronteiras em faixa. Terreno: planície, montanha, floresta, que mudam a defesa e o que dá para construir. Zonas: o que cada território produz. Recursos: jazidas e bens. Rede: quais territórios estão ligados à sua capital por estrada e porto.'],
+  ['#lens', 'Lentes do mapa', 'Trocam o que o mapa mostra. Dono: quem controla cada território. Relevo: o terreno desenhado, com as fronteiras em faixa. Terreno: planície, montanha, floresta, que mudam a defesa e o que dá para construir. Zonas: o que cada território produz. Recursos: jazidas e bens. Rede: quais territórios estão ligados à sua capital por estrada e porto. Mares: o nome de cada zona marítima e o litoral de cada uma.'],
   ['#zoom', 'Zoom', 'Aproximar, afastar e voltar ao mapa inteiro. De longe você vê cores, tropas e nomes; de perto, cidades, obras e caminhos.'],
-  ['#actbar', 'O seu turno, passo a passo', 'Todo turno tem três etapas, sempre nesta ordem: 1 Reforços, 2 Ações e 3 Remanejar. Esta barra diz em qual etapa você está e o botão dourado leva ao próximo passo. Se algo ficou esquecido, o aviso de pontos de atenção aparece aqui.'],
-  ['#phase', 'Etapa 1: Reforços', 'No começo do turno você recebe tropas novas. A conta aparece aqui: o porte dos seus territórios, as regiões completas, as capitais e os quartéis. Clique nos seus territórios no mapa para posicionar uma tropa por clique, ou use Tudo no selecionado. Reforce as fronteiras ameaçadas antes de pensar em atacar.', tutTab('imp')],
-  ['#ptabs', 'As três abas do painel', 'Império reúne o que vale para a nação inteira. Obras mostra todas as filas de construção num lugar só. Região mostra o território que você selecionou no mapa. O atalho I alterna entre Império e Região.', tutTab('imp')],
-  ['#me .fh', 'A sua nação e o seu líder', 'O nome da facção, o líder com o traço dele e o governo atual. Em Poderes do líder você vê os bônus que valem a partida inteira. Cada líder puxa para um estilo de jogo: conquista, comércio, ciência ou fé.', tutTab('imp')],
-  ['#me .kpis', 'Os seis indicadores', 'Ouro paga tropas, obras e manutenção; se faltar, soldados desertam. Saber alimenta a pesquisa. Prestígio é a moeda da diplomacia e da influência. Estabilidade baixa causa revoltas. Felicidade negativa corta 10% do ouro e do saber. Legado soma ciência, obras e cultura e é um dos caminhos para vencer. O número pequeno é o ganho por turno; toque num indicador para ver de onde ele vem.', tutTab('imp')],
-  ['#cmd', 'Barra de comandos', 'Tudo o que você pode fazer no império fica nesta barra, sempre à vista sob o mapa. Um toque abre o tema; cada item diz o que faz, quanto custa e, se estiver apagado, o motivo. Um ponto dourado avisa que há algo pendente naquele tema.', tutCmd(null)],
-  ['#cmd .cmdm', 'Militar', 'Declarar campanha libera os ataques do turno e não custa nada, mas cada turno em campanha cansa o povo. Recrutar compra tropas que chegam no turno seguinte. Mercenários chegam na hora e custam o dobro.', tutCmd('mil')],
+  ['#actbar', 'O seu turno, passo a passo', 'O turno é livre: obras, pesquisa, governo, diplomacia e comércio podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 Distribuir os reforços, 2 Atacar, 3 Remanejar. Atacar e remanejar são opcionais; distribuir é obrigatório para encerrar o turno. Tocar numa etapa abre os detalhes dela no painel. ', tutTab('imp')],
+  ['#phase', 'Etapa 1: Reforços', 'No começo do turno você recebe tropas novas. A conta aparece aqui: o porte dos seus territórios, as regiões completas, as capitais e os quartéis. Clique nos seus territórios no mapa para posicionar uma tropa por clique; com um território seu selecionado, a barra oferece pôr todas nele de uma vez. Reforce as fronteiras ameaçadas antes de pensar em atacar.', tutTab('imp')],
+  ['#ptabs', 'O painel abre quando você pede', 'O painel lateral começa fechado, para o mapa ocupar a tela. Ele abre ao tocar num território (a ficha dele) ou pela barra de baixo: as etapas do turno, Obras e Império. O título diz o que está aberto e o ✕ fecha. O atalho I alterna entre o turno e a região; Esc fecha.', tutTab('imp')],
+  ['#me .fh', 'A sua nação e o seu líder', 'O nome da facção, o líder com o traço dele e o governo atual. Em Poderes do líder você vê os bônus que valem a partida inteira. Cada líder puxa para um estilo de jogo: conquista, comércio, ciência ou fé.', tutTab('imp', 'obj')],
+  ['#res', 'Os seis indicadores, sempre à vista', 'Ouro paga tropas, obras e manutenção; se faltar, soldados desertam. Saber alimenta a pesquisa. Prestígio é a moeda da diplomacia e da influência. Estabilidade baixa causa revoltas. Felicidade negativa corta 10% do ouro e do saber. Legado soma ciência, obras e cultura e é um dos caminhos para vencer. O número colorido é o ganho por turno; passe o cursor ou toque num indicador para ver de onde ele vem.', tutTab('imp')],
+  ['#cmd', 'Barra de comandos', 'Tudo o que você pode fazer no império fica nesta barra, sempre à vista sob o mapa. Um toque abre o tema; cada item diz o que faz, quanto custa e, se estiver apagado, o motivo. Um ponto dourado avisa que há algo pendente naquele tema, e o menu mostra a pendência no alto, com o botão para resolver. No computador, cada tema traz embaixo o estado em poucas palavras: tropas, obras na fila, pesquisa, estabilidade, ouro.', tutCmd(null)],
+  ['#cmd .cmdm', 'Militar', 'Atacar não exige declarar nada: basta ter distribuído os reforços. Recrutar compra tropas que chegam no turno seguinte. Mercenários chegam na hora e custam o dobro.', tutCmd('mil')],
   ['#cmd [data-g=obr]', 'Obras', 'Abre a lista de tudo o que dá para construir, separada por finalidade, e mostra em qual território cada obra cabe e em quantos turnos fica pronta.', tutCmd(null)],
   ['#cmd [data-g=tec]', 'Pesquisa', 'Escolha sempre uma pesquisa: sem ela, o saber do turno se perde. Cada tecnologia libera obras, unidades, governos ou bônus, e a árvore mostra o que leva a quê. A pesquisa anda sozinha de um turno para o outro.', tutCmd(null)],
-  ['#cmd .cmdm', 'Governo', 'Governo e fé reúne a forma de governo (trocar custa turnos de anarquia), as políticas, as cívicas e as crenças, cada uma com o requisito e o motivo quando está bloqueada. Em Personagens você nomeia governadores para os territórios importantes. Festividades sobem a estabilidade; Colonos transferem população entre territórios vizinhos.', tutCmd('gov')],
-  ['#cmd .cmdm', 'Diplomacia', 'Em Relações e acordos você vê a opinião de cada facção e propõe trégua, acordo comercial, pacto de pesquisa, defesa mútua e aliança; o jogo diz por escrito o que cada proposta faz e por que seria recusada. Influenciar anexa um vizinho neutro sem luta. Agitadores derrubam a estabilidade de um rival.', tutCmd('dip')],
+  ['#cmd .cmdm', 'Governo', 'Governo e fé reúne a forma de governo (trocar custa turnos de anarquia), as políticas, as cívicas e as crenças, cada uma com o requisito e o motivo quando está bloqueada. Em Personagens você nomeia governadores para os territórios importantes; quem fica no posto vira veterano e rende mais. Festividades sobem a estabilidade; Colonos transferem população entre territórios vizinhos.', tutCmd('gov')],
+  ['#cmd .cmdm', 'Diplomacia', 'Em Relações e acordos você vê a opinião de cada facção, com a agenda do líder dela (🎯), e propõe trégua, acordo comercial, pacto de pesquisa, defesa mútua e aliança; o jogo diz por escrito o que cada proposta faz e por que seria recusada. Influenciar anexa um vizinho neutro sem luta. Agitadores derrubam a estabilidade de um rival.', tutCmd('dip')],
   ['#cmd .cmdm', 'Economia', 'Comércio e rotas: cada mercado, porto e banco permite uma rota, que rende ouro, produção e bens; guerra ou perda de uma ponta desfaz a rota. Impostos dão ouro na hora e custam estabilidade. O Câmbio troca um recurso por outro.', tutCmd('eco')],
-  ['#cmd [data-g=vic]', 'Vitórias', 'Mostra todos os caminhos para vencer e o quanto você e os rivais avançaram em cada um: além do objetivo do cenário, do legado e da dominação, há vitórias próprias, cada uma com a sua barra de progresso. Quem passa de 75% em alguma vira alvo de todos. Consulte antes de decidir no que investir.', tutCmd(null)],
-  ['#me .stabs', 'Seções do império', 'Ações traz o que fazer neste turno. Objetivo detalha a meta do cenário e o que falta. Facções compara poder, opinião e ameaça de cada rival. Crônica guarda tudo o que aconteceu na partida.', tutTab('imp')],
-  ['.is-acoes .advr:not(.rep)', 'Conselheiro', 'A lista do que está parado ou esquecido neste turno: pesquisa não escolhida, território sem obra, vaga de política livre, governador sem posto, fronteira em risco. Cada linha tem o botão que resolve. Zere a lista antes de encerrar o turno.', tutTab('imp', 'acoes')],
+  ['#cmd .cmdm', 'Buscar', 'Não sabe onde fica alguma coisa? Toque na lupa e escreva o que quer fazer, com as suas palavras: atacar, ouro, paz, construir. A busca mostra os comandos que servem, já com custo, explicação e o motivo quando estão apagados. No teclado, B ou a barra / abrem a busca e Enter aciona o primeiro resultado.', () => { tutCmd('bus')(); cmdQ = 'ouro'; renderCmd(); }],
+  ['#cmd .cmdm', 'Império', 'Caminhos de vitória mostra todos os caminhos para vencer e o quanto você e os rivais avançaram em cada um: além do objetivo do cenário, do legado e da dominação, há vitórias próprias, cada uma com a sua barra de progresso. Quem passa de 75% em alguma vira alvo de todos. Consulte antes de decidir no que investir. Os outros itens abrem no painel o objetivo do cenário e o seu líder, a comparação das facções e a crônica da partida.', tutCmd('vic')],
+  ['#me .stabs', 'Seções do painel', 'Turno traz o que fazer agora: novidades, pendências e a etapa militar. Objetivo detalha a meta do cenário e o que falta. Facções compara poder, opinião e ameaça de cada rival. Crônica guarda tudo o que aconteceu na partida.', tutTab('imp')],
+  ['.is-acoes .advr:not(.rep)', 'Conselheiro', 'A lista do que está parado ou esquecido neste turno: pesquisa não escolhida, vaga de política livre, governador sem posto, fronteira em risco. Cada linha tem o botão que resolve. Zere a lista antes de encerrar o turno.', tutTab('imp', 'acoes')],
   ['.is-acoes .rep', 'Desde o seu último turno', 'A partir da segunda rodada, este quadro abre o seu turno com o que mudou enquanto os rivais jogavam: territórios que você perdeu e para quem, ações contra você, o que aconteceu no seu império e o saldo de cada rival. O território que mudou de mãos pisca no mapa.', tutTab('imp', 'acoes')],
-  ['#cards', 'Cartas', 'Você ganha uma carta em cada turno em que conquista um território, até cinco na mão. Cada carta dá uma vantagem pontual, e usá-la não gasta ação. Guarde as melhores para a batalha decisiva.', tutTab('imp', 'acoes')],
-  ['#works .kpis', 'Aba Obras', 'O resumo da construção no império: produção total, territórios parados e obras em andamento. Território com fila vazia desperdiça produção, por isso ele aparece em destaque.', tutTab('obr', 'fil')],
+  ['#cards', 'Cartas', 'Você ganha uma carta de guerra em cada turno em que conquista um território, e uma carta de gestão a cada cívica adotada ou maravilha concluída, até cinco na mão. Cada carta dá uma vantagem pontual, e usá-la não gasta ação. Quem joga em paz também enche a mão.', tutTab('imp', 'acoes')],
+  ['#works .kpis', 'Painel de Obras', 'O resumo da construção no império: quantos territórios estão em obra, quantos produzem pelo foco e em quantos ainda há algo a construir. Fila vazia não é pendência: a produção vira o recurso do foco, e você troca o foco na própria lista.', tutTab('obr', 'fil')],
   ['#works .stabs', 'Filas, Construir e Cadeias', 'Filas mostra o que cada território está construindo e quanto falta. Construir lista as obras por finalidade (comida, ouro, saber, defesa, cultura) e diz onde cada uma cabe. Cadeias mostra o que cada obra libera depois, para você planejar com antecedência.', tutTab('obr', 'fil')],
   ['#works .rbox', 'A fila de um território', 'Cada território tem a própria fila, com até três obras (cinco com a tecnologia de administração). A produção do território paga a obra aos poucos, turno a turno, e o prazo estimado aparece ao lado. Escolha a obra aqui ou clicando no território no mapa.', tutTab('obr', 'fil')],
   ['#info .kpis', 'Aba Região: a ficha do território', 'Tropas, porte e o que o território rende por turno em comida, produção, ouro e saber. A sobra de comida faz o território crescer em oito portes, de Aldeia a Megalópole, desde que haja moradia e emprego; portes maiores abrem mais zonas para construir. Com fome, ele encolhe.', tutTab('reg', 'fro')],
   ['#info .stabs', 'Fronteiras, Obras e Detalhes', 'Fronteiras lista os vizinhos com as ações possíveis. Obras mostra o que existe e o que dá para construir neste território. Detalhes traz terreno, jazidas, rede de estradas e explicações de cada número.', tutTab('reg', 'fro')],
   ['#info .rs', 'Fronteiras: atacar, influenciar e mover', 'Para cada vizinho você vê o dono, as tropas e o que pode fazer. Atacar mostra a chance de vencer, já com os bônus dos dois lados. Influenciar tenta trazer um território neutro sem luta, gastando prestígio. Mover leva tropas para um território seu. Quando uma ação não é possível, o motivo aparece escrito.', tutTab('reg', 'fro')],
-  ['#actbar', 'Etapa 2: Ações e guerra', 'Depois dos reforços vêm as ações. Para atacar, abra Militar na barra de comandos e declare campanha, que não custa nada mas cansa o povo se a guerra se arrasta. Selecione um território seu com mais de uma tropa e depois o vizinho inimigo. Os dados decidem: terreno, muralhas e capitais ajudam quem defende. Nas primeiras rodadas as capitais ficam protegidas. Conquistar demais num turno só desgasta a estabilidade. Nesta etapa você também recruta tropas com ouro, que chegam no turno seguinte.', tutTab('imp', 'acoes')],
-  ['#actbar', 'Etapa 3: Remanejar e encerrar', 'No fim do turno, mova tropas entre territórios vizinhos seus: cada tropa anda uma vez e sempre fica ao menos uma para guardar o lugar. Tropas que ficam paradas se entrincheiram e defendem melhor. Depois, Encerrar turno passa a vez aos rivais. As obras e a pesquisa avançam sozinhas.', tutTab('imp', 'acoes')],
+  ['#actbar', 'Atacar', 'Clique num território seu e depois no vizinho inimigo: não há nada a declarar. Se faltarem reforços por distribuir, o jogo oferece colocá-los no território que ataca. O painel mostra as frentes abertas, com a chance de vencer em cada uma. Turnos seguidos com ataques cansam o povo. Atacar quem está em trégua ou é aliado abre antes um aviso com todas as consequências. ', () => { tutTab('imp')(); $('#phase').scrollIntoView({ block: 'nearest' }); }],
+  ['#actbar', 'Remanejar e encerrar', 'Remanejar move tropas entre territórios seus vizinhos: cada tropa anda uma vez e sempre fica ao menos uma no lugar. Ao começar o remanejamento, os ataques do turno terminam, mas obras, pesquisa e governo continuam liberados. Encerrar turno passa a vez; se a pesquisa estiver parada ou houver proposta sem resposta, o jogo avisa antes. ', tutTab('imp')],
   ['#me .stabs [data-k=obj]', 'Como vencer', 'Cumpra o objetivo da sua facção e segure-o por alguns turnos seguidos, ou alcance a meta de legado, ou elimine os rivais. Objetivo e legado só valem depois do primeiro terço da partida, então os primeiros turnos são para crescer. Se as rodadas acabarem, vence quem mais cresceu. Você perde se ficar sem territórios.', tutTab('imp', 'acoes')],
   ['#top [data-a=tut]', 'Ajuda sempre à mão', 'Este tutorial pode ser reaberto aqui a qualquer momento. O botão do teclado lista os atalhos, Regras traz o manual completo e o Guia na seção Ações acompanha os seus primeiros turnos. Boa partida.'],
 ];
@@ -3278,23 +4021,29 @@ function tutOffer() { clearInterval(tutW); let n = 0; tutW = setInterval(() => {
 function tutStart() {
   if (!G || G.over || $('#game').hidden) return;
   if (G.turnF !== G.player || G.busy || !$('#modal').hidden) return toast('O tutorial abre na sua vez, com as janelas fechadas.');
-  tut = { i: 0, tab: G.tab, isub: G.isub, osub: G.osub, rsub: G.rsub, sel: G.sel, vb: { ...vb }, foc: document.activeElement }; $('#tut').hidden = false; tutShow();
+  tut = { i: 0, tab: G.tab, isub: G.isub, osub: G.osub, rsub: G.rsub, sel: G.sel, ns: $('#game').classList.contains('noside'), vb: { ...vb }, foc: document.activeElement }; $('#tut').hidden = false; tutShow();
 }
 function tutEnd() {
   if (!tut) return; const t = tut; tut = null; $('#tut').hidden = true;
-  G.tab = t.tab; G.isub = t.isub; G.osub = t.osub; G.rsub = t.rsub; G.sel = t.sel; cmdOpen = null; vb = t.vb; render(); setVB();
+  G.tab = t.tab; G.isub = t.isub; G.osub = t.osub; G.rsub = t.rsub; G.sel = t.sel; cmdOpen = null; vb = t.vb; $('#game').classList.toggle('noside', !!t.ns); render(); setVB();
   try { localStorage.setItem('sob-tut', '1'); } catch (e) { /* armazenamento bloqueado: o tutorial só não fica marcado como visto */ }
   if (t.foc && t.foc.focus) t.foc.focus();
 }
-function tutGo(d) { if (!tut) return; const n = tut.i + d; if (n >= TUT.length) return tutEnd(); if (n >= 0) { tut.i = n; tutShow(); } }
+// v101 (FN-02, FN-03): um passo a mais, antes de "Como vencer", nos cenários com regras próprias
+function tutSteps() {
+  const sc = G && G.sc, x = !sc ? null : sc.shadow ? ['[data-l="sha"]', 'A Era da Sombra', 'Este cenário tem três regras próprias. A <b>Sombra</b> parte das terras da Hoste e se espalha a cada turno: território coberto (☁) perde comida e estabilidade, e o que estiver fraco ao lado da Hoste pode passar para ela; a lente Sombra, aqui, mostra o avanço. O Santuário da Luz contém e limpa. A <b>Magia</b> é uma seção própria em Pesquisa, com doze artes em três círculos. Os seis <b>artefatos</b> (◆) dão poder a quem controla o território onde estão.']
+    : sc.throne ? ['#round', 'A Maré de Sal', 'A estação do ano aparece aqui, ao lado da rodada: o verão dá comida, o inverno tira, e no começo de cada outono a tempestade testa os <b>Grandes Diques</b> a oeste; dique sem guarnição rompe, alaga a costa baixa e solta o Povo das Marés. Para vencer pelo <b>Trono</b>, segure Vasteira e seja reconhecido por 3 casas (aliança, casamento, ou trégua amistosa). O <b>Casamento</b> fica na Diplomacia e garante a sucessão quando o seu líder morrer de velho.'] : null;
+  return x ? [...TUT.slice(0, -2), x, ...TUT.slice(-2)] : TUT;
+}
+function tutGo(d) { if (!tut) return; const n = tut.i + d; if (n >= tutSteps().length) return tutEnd(); if (n >= 0) { tut.i = n; tutShow(); } }
 function tutShow() {
-  const [sel, title, text, pre] = TUT[tut.i], box = $('#tut'), hole = box.firstElementChild, card = box.lastElementChild;
+  const T = tutSteps(), [sel, title, text, pre] = T[tut.i], box = $('#tut'), hole = box.firstElementChild, card = box.lastElementChild;
   if (pre) pre();
   let el = sel ? document.querySelector(typeof sel === 'function' ? sel() : sel) : null;
   if (el && !el.getClientRects().length) el = null; // alvo que não existe agora (por exemplo, o relatório na 1ª rodada): explica com a tela toda escurecida
   if (el && !el.closest('svg')) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const d = el.closest('#side') ? stickB() + 10 - el.getBoundingClientRect().top : 0; if (d > 0) scrollBy(0, -d); }
-  const last = tut.i === TUT.length - 1, miss = sel && !el;
-  card.innerHTML = `<p class="kick">Tutorial · passo ${tut.i + 1} de ${TUT.length}</p><h3 id="tutT">${title}</h3><p>${text}</p>${miss ? '<p class="hint">Esta parte não está na tela agora; ela aparece quando houver o que mostrar.</p>' : ''}<div class="tutp" aria-hidden="true"><i style="width:${(tut.i + 1) / TUT.length * 100}%"></i></div><div class="row"><button data-a="tutx">Sair</button><span class="sp"></span><button data-a="tutp"${tut.i ? '' : ' disabled'}>← Voltar</button><button class="pri" data-a="tutn">${last ? 'Concluir' : 'Avançar →'}</button></div>`;
+  const last = tut.i === T.length - 1, miss = sel && !el;
+  card.innerHTML = `<p class="kick">Tutorial · passo ${tut.i + 1} de ${T.length}</p><h3 id="tutT">${title}</h3><p>${text}</p>${miss ? '<p class="hint">Esta parte não está na tela agora; ela aparece quando houver o que mostrar.</p>' : ''}<div class="tutp" aria-hidden="true"><i style="width:${(tut.i + 1) / TUT.length * 100}%"></i></div><div class="row"><button data-a="tutx">Sair</button><span class="sp"></span><button data-a="tutp"${tut.i ? '' : ' disabled'}>← Voltar</button><button class="pri" data-a="tutn">${last ? 'Concluir' : 'Avançar →'}</button></div>`;
   tutPlace(el); card.querySelector('[data-a=tutn]').focus({ preventScroll: true });
 }
 const stickB = () => innerWidth <= 820 ? $('#mapw').getBoundingClientRect().bottom : 0; // base do mapa preso no alto (celular)
@@ -3319,7 +4068,8 @@ function tutPlace(el, again) {
 }
 addEventListener('resize', () => { if (tut) tutShow(); });
 document.addEventListener('click', e => {
-  if (cmdOpen && !e.target.closest('[data-a=cmd]')) setTimeout(() => { cmdOpen = null; renderCmd(); }, 0); // qualquer clique fora fecha o menu de comandos
+  if (e.target.closest('#cmd [aria-disabled=true]')) return; // item apagado: o motivo já está escrito nele
+  if (cmdOpen && !e.target.closest('[data-a=cmd],#cmq')) setTimeout(() => { cmdOpen = null; renderCmd(); }, 0); // qualquer clique fora fecha o menu de comandos
   const fh = e.target.closest('h4.fh4'); if (fh && !e.target.closest('button')) return foldToggle(fh);
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a;
@@ -3331,10 +4081,14 @@ document.addEventListener('click', e => {
   else if (a === 'ldp') { pickLd = +el.dataset.k; showSetup(); }
   else if (a === 'diff') { pickD = +el.dataset.d; showSetup(); }
   else if (a === 'len') { pickL = el.dataset.l; showSetup(); }
+  else if (a === 'nvm') { pickN = el.dataset.n; showSetup(); }
+  else if (a === 'sqmv') { const b = +el.dataset.b; toast(sqMove(G.player, +el.dataset.z, b)); render(); zoneModal(b); }
+  else if (a === 'zona') zoneModal(+el.dataset.zk);
+  else if (a === 'frota') fleetModal();
   else if (a === 'cons') { pickR = !!+el.dataset.c; showSetup(); }
   else if (a === 'civo') { civSetup({ [el.dataset.k]: el.dataset.v }); showSetup(); }
   else if (a === 'civs' || a === 'civr') { const v = a === 'civr' ? Math.floor(Math.random() * 1e6) : Math.abs(parseInt($('#civSeed').value, 10)) || 1; civSetup({ seed: v }); showSetup(); }
-  else if (a === 'start') startScenario(pickSc, pickF, pickD, false, pickL, pickLd, pickR);
+  else if (a === 'start') startScenario(pickSc, pickF, pickD, false, pickL, pickLd, pickR, pickN);
   else if (a === 'resume') resume(el.dataset.n ? SLOT(el.dataset.n) : SAVE);
   else if (a === 'rules') rules(); else if (a === 'keys') keysModal();
   else if (a === 'tut') tutStart(); else if (a === 'tutn') tutGo(1); else if (a === 'tutp') tutGo(-1); else if (a === 'tutx') tutEnd();
@@ -3350,26 +4104,32 @@ document.addEventListener('click', e => {
   else if (a === 'demb') { const o = el.dataset.f, k = tk(G.player, o); if (G.emb.has(k)) G.emb.delete(k); else { G.emb.add(k); checkRoutes(); log(G.player, `Você declara embargo a ${fname(o)}.`); } render(); }
   else if (a === 'lens') { G.lens = el.dataset.l; renderMap(); }
   else if (a === 'zin') zoomBtn(1 / 1.4); else if (a === 'zout') zoomBtn(1.4); else if (a === 'zfit') { vb = { x: 0, y: 0, w: G.m.w, h: G.m.h }; setVB(); }
-  else if (a === 'toAtk') toPhase('atk'); else if (a === 'toMov') toPhase('mov'); else if (a === 'end') playerEnd();
+  else if (a === 'toMov') toPhase('mov'); else if (a === 'end') endAsk();
+  else if (a === 'tstep') { G.tab = 'imp'; G.isub = 'acoes'; sideOpen(); render(); $('#phase').scrollIntoView({ block: 'start' }); }
+  else if (a === 'side') { $('#game').classList.toggle('noside'); render(); }
   else if (a === 'all') addAll();
-  else if (a === 'ptab') { G.tab = el.dataset.k; render(); }
+  else if (a === 'ptab') { G.tab = el.dataset.k; sideOpen(); render(); }
   else if (a === 'stab') { G[el.dataset.g] = el.dataset.k; render(); }
   else if (a === 'bcat') { bcat = el.dataset.k; render(); }
-  else if (a === 'sel') { if (G.tgt != null) return; G.sel = +el.dataset.i; G.tab = 'reg'; render(); }
+  else if (a === 'sel') { if (G.tgt != null) return; G.sel = +el.dataset.i; G.tab = 'reg'; sideOpen(); render(); }
   else if (a === 'put1') { const i = +el.dataset.i, F = Fa(G.player); if (G.turnF === G.player && G.phase === 'ref' && G.own[i] === G.player && F.reinf > 0) { G.tr[i]++; F.reinf--; } render(); }
   else if (a === 'recAt' || a === 'bldAt' || a === 'inflAt' || a === 'atkFrom' || a === 'mvFrom') regionAct(a, +el.dataset.i, el.dataset.k, +el.dataset.j);
   else if (a === 'act') playerAct(el.dataset.k);
   else if (a === 'bld') playerAct('bld', el.dataset.k);
   else if (a === 'techs') techModal();
   else if (a === 'empire') empireModal();
-  else if (a === 'goto') { e.preventDefault(); $('#modal').hidden = true; G.sel = +el.dataset.i; G.tab = 'reg'; renderMap(); render(); }
-  else if (a === 'works') { G.tab = 'obr'; render(); }
-  else if (a === 'cmd') { cmdOpen = cmdOpen === el.dataset.g ? null : el.dataset.g; renderCmd(); }
-  else if (a === 'cmdObr') { G.tab = 'obr'; G.osub = 'con'; render(); if (innerWidth <= 820) $('#works').scrollIntoView({ block: 'start' }); }
-  else if (a === 'selObr') { G.sel = +el.dataset.i; G.tab = 'reg'; G.rsub = 'obr'; render(); }
-  else if (a === 'advgo') { G.tab = 'imp'; G.isub = 'acoes'; render(); const e = $('.advr'); if (e) e.scrollIntoView({ block: 'nearest' }); }
-  else if (a === 'adv') { const k = el.dataset.k; if (k === 'sel') { G.sel = +el.dataset.i; G.tab = 'reg'; G.rsub = 'fro'; render(); } else if (k === 'works') { G.tab = 'obr'; G.osub = 'fil'; render(); } else if (['civ', 'pol', 'fe'].includes(k)) { gsub = k; govModal(); } else if (k === 'gvr' || k === 'fig') { fsub = k; figModal(); } else if (k === 'techs') techModal(); else if (k === 'dipl') diploModal(); else if (k === 'routes') routesModal(); }
+  else if (a === 'goto') { e.preventDefault(); $('#modal').hidden = true; G.sel = +el.dataset.i; G.tab = 'reg'; sideOpen(); renderMap(); render(); }
+  else if (a === 'works') { G.tab = 'obr'; sideOpen(); render(); }
+  else if (a === 'cardsGo') { G.tab = 'imp'; G.isub = 'acoes'; cmdOpen = null; sideOpen(); render(); $('#cards').scrollIntoView({ block: 'start' }); }
+  else if (a === 'ipan') { G.tab = 'imp'; G.isub = el.dataset.k; cmdOpen = null; sideOpen(); render(); }
+  else if (a === 'foco' || a === 'focoAll') { const k = el.dataset.k, me = G.player; if (!FOCO[k] || focoWhy(me, k)) return; G.foc = G.foc || {}; (a === 'foco' ? [+el.dataset.i] : owned(me)).forEach(i => { if (G.own[i] === me) G.foc[i] = k; }); if (a === 'focoAll') toast(`${FOCO[k].n} é agora o foco de todas as suas regiões.`); render(); }
+  else if (a === 'cmd') cmdToggle(el.dataset.g);
+  else if (a === 'cmdObr') { sideOpen(); G.tab = 'obr'; G.osub = 'con'; render(); if (innerWidth <= 820) $('#works').scrollIntoView({ block: 'start' }); }
+  else if (a === 'selObr') { G.sel = +el.dataset.i; G.tab = 'reg'; G.rsub = 'obr'; sideOpen(); render(); }
+  else if (a === 'advgo') { sideOpen(); G.tab = 'imp'; G.isub = 'acoes'; render(); const e = $('.advr'); if (e) e.scrollIntoView({ block: 'nearest' }); }
+  else if (a === 'adv') { const k = el.dataset.k; if (k === 'sel') { G.sel = +el.dataset.i; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); } else if (k === 'works') { G.tab = 'obr'; G.osub = 'fil'; cmdOpen = null; sideOpen(); render(); } else if (['civ', 'pol', 'fe'].includes(k)) { gsub = k; govModal(); } else if (k === 'gvr' || k === 'fig') { fsub = k; figModal(); } else if (k === 'techs') techModal(); else if (k === 'dipl') diploModal(); else if (k === 'routes') routesModal(); }
   else if (a === 'gtab') { gsub = el.dataset.k; govModal(); }
+  else if (a === 'fesel') { if (el.dataset.t === 'a') feA = el.dataset.k; else feB = el.dataset.k; govModal(); }
   else if (a === 'ftab') { fsub = el.dataset.k; figModal(); }
   else if (a === 'rush' || a === 'unq') { const F = Fa(G.player); let e = F.bldOn ? '' : act(G.player, 'obras'); if (!e) e = act(G.player, a, +el.dataset.i, +el.dataset.n); if (e) toast(e); render(); }
   else if (a === 'save') saveModal();
@@ -3377,6 +4137,8 @@ document.addEventListener('click', e => {
   else if (a === 'export') exportSave();
   else if (a === 'tech') { const e = act(G.player, 'res', el.dataset.k); if (e) toast(e); render(); techModal(); }
   else if (a === 'trd') { tradeRes(G.player, el.dataset.x, el.dataset.y); render(); tradeModal(); }
+  else if (a === 'airgo') { document.querySelector('#modal').hidden = true; const j = +el.dataset.i, r = airStrike(G.player, j, el.dataset.k); if (!r) return toast('Missão indisponível.'); showAir(G.player, j, r); if (!Fa(G.player).planes) G.mode = null; render(); }
+  else if (a === 'apat') { document.querySelector('#modal').hidden = true; toast(airPatrol(G.player)); if (!Fa(G.player).planes) G.mode = null; render(); }
   else if (a === 'air') { G.mode = G.mode === 'air' ? null : 'air'; G.card = null; if (G.mode) toast('Clique num alvo destacado ao alcance.'); render(); }
   else if (a === 'card') useCard(+el.dataset.h);
   else if (a === 'roll1') doRoll(false); else if (a === 'blitz') doRoll(true);
@@ -3385,6 +4147,8 @@ document.addEventListener('click', e => {
   else if (a === 'figm') figModal();
   else if (a === 'fig') { const e = useFig(G.player, +el.dataset.n); if (e) toast(e); render(); figModal(); }
   else if (a === 'gvr') { const e = placeGovr(G.player, +el.dataset.i, el.dataset.k); toast(e || 'Governador nomeado.'); render(); if (el.closest('#modal')) figModal(); }
+  else if (a === 'agh') { if (G.turnF !== G.player) return; toast(agHunt(G.player, +el.dataset.i)); render(); }
+  else if (a === 'ags' || a === 'agr') { if (G.turnF !== G.player) return; const n = +el.dataset.n; toast(a === 'ags' ? agSend(G.player, n, +el.dataset.i) : agBack(G.player, n)); if (!$('#modal').hidden && a === 'agr') figModal(); render(); }
   else if (a === 'spy') { if (G.turnF !== G.player) return; const e = spy(G.player, +el.dataset.i, el.dataset.k); toast(e); render(); }
   else if (a === 'gv') { if (G.turnF !== G.player) return; const e = govAct(G.player, el.dataset.o, el.dataset.k, el.dataset.y); if (e) toast(e); render(); govModal(); }
   else if (a === 'occupy') occupy(); else if (a === 'move') doMove();
@@ -3397,7 +4161,7 @@ document.addEventListener('click', e => {
   else if (a === 'guidex') { guideSet(GUIDE.length); render(); }
   else if (a === 'buy') { toast(buyGood(G.player, el.dataset.d) || 'Bem comprado por 5 turnos.'); render(); routesModal(); }
   else if (a === 'corp') { if (G.turnF !== G.player) return; toast(openCorp(G.player, +el.dataset.i) || 'Filial aberta.'); render(); }
-  else if (a === 'msl') { if (G.turnF !== G.player) return; toast(missile(G.player, +el.dataset.i) || 'Mísseis lançados.'); render(); }
+  else if (a === 'msl') { if (G.turnF !== G.player) return; toast(missile(G.player, +el.dataset.i, true) || 'Mísseis lançados.'); render(); }
   else if (a === 'vote') { G.cong.pv[el.dataset.k] = el.dataset.v === '1'; diploModal(); }
   else if (a === 'env') { const e = envoy(G.player, +el.dataset.i); toast(e || 'Enviado recebido.'); render(); }
   else if (a === 'dpro') dipl(el.dataset.f, 'pro'); else if (a === 'dbrk') dipl(el.dataset.f, 'brk'); else if (a === 'dok') dipl(el.dataset.f, 'ok'); else if (a === 'dno') dipl(null, 'no');
@@ -3407,9 +4171,11 @@ document.addEventListener('change', e => { if (e.target.id === 'fast' && G) G.fa
 // UI: atalhos de teclado. Enter = ação da fase; 1–6 lentes; + − 0 zoom; T G D V P letras dos painéis; ? lista.
 const fire = a => { const b = document.createElement('button'); b.dataset.a = a; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
 const KEYS = { t: 'techs', g: 'govm', d: 'dipl', v: 'vicm', p: 'figm', o: 'works', c: 'routes', s: 'save', r: 'rules', '+': 'zin', '=': 'zin', '-': 'zout', '0': 'zfit' };
-function keysModal() { modal(`<h2>Atalhos de teclado</h2><table class="rank"><tr><td>Enter</td><td>ação da fase (seguir, remanejar, encerrar turno)</td></tr><tr><td>Esc</td><td>fecha a janela ou cancela a seleção</td></tr><tr><td>1 a 6</td><td>lentes do mapa</td></tr><tr><td>+ − 0</td><td>aproximar, afastar, mapa inteiro</td></tr><tr><td>I</td><td>alterna as abas Império e Região</td></tr><tr><td>T</td><td>tecnologias</td></tr><tr><td>G</td><td>governo e fé</td></tr><tr><td>D</td><td>diplomacia</td></tr><tr><td>V</td><td>vitórias</td></tr><tr><td>P</td><td>personagens</td></tr><tr><td>O</td><td>obras do império</td></tr><tr><td>C</td><td>comércio e rotas</td></tr><tr><td>S</td><td>salvar</td></tr><tr><td>R</td><td>regras</td></tr></table>`, [['Fechar']]); }
+function keysModal() { modal(`<h2>Atalhos de teclado</h2><table class="rank"><tr><td>Enter</td><td>ação da fase (seguir, remanejar, encerrar turno)</td></tr><tr><td>Esc</td><td>fecha a janela ou cancela a seleção</td></tr><tr><td>1 a 6</td><td>lentes do mapa</td></tr><tr><td>+ − 0</td><td>aproximar, afastar, mapa inteiro</td></tr><tr><td>I</td><td>alterna as abas Império e Região</td></tr><tr><td>B ou /</td><td>buscar um comando pelo nome</td></tr><tr><td>M</td><td>comandos militares</td></tr><tr><td>E</td><td>comandos de economia</td></tr><tr><td>↑ ↓</td><td>andam pelos itens do menu aberto</td></tr><tr><td>T</td><td>tecnologias</td></tr><tr><td>G</td><td>governo e fé</td></tr><tr><td>D</td><td>diplomacia</td></tr><tr><td>V</td><td>vitórias</td></tr><tr><td>P</td><td>personagens</td></tr><tr><td>O</td><td>obras do império</td></tr><tr><td>C</td><td>comércio e rotas</td></tr><tr><td>S</td><td>salvar</td></tr><tr><td>R</td><td>regras</td></tr></table>`, [['Fechar']]); }
+document.addEventListener('input', e => { if (e.target.id === 'cmq') { cmdQ = e.target.value; $('#cmr').innerHTML = cmdFind(cmdGroups()); } });
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  const inp = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if (e.ctrlKey || e.metaKey || e.altKey || (inp && e.target.id !== 'cmq')) return;
   if (tut) { // o tutorial prende o foco no cartão: Tab circula pelos botões, setas trocam de passo, Esc sai
     const bs = [...$('#tut').querySelectorAll('button:not([disabled])')];
     if (e.key === 'Tab') { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus(); }
@@ -3418,14 +4184,20 @@ document.addEventListener('keydown', e => {
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('h4.fh4')) { e.preventDefault(); return foldToggle(e.target); }
   const mo = !$('#modal').hidden;
-  if (e.key === 'Escape' && cmdOpen) { cmdOpen = null; renderCmd(); return; }
-  if (e.key === 'Escape') { if (mo) { const b = $('#modal [data-m]:last-of-type'); if (b) b.click(); return; } if (G && !G.busy && !G.pend) { hideBattle(); G.sel = null; G.card = null; G.mode = null; G.tab = 'imp'; render(); } return; }
+  if (cmdOpen) { // menu de comandos: Esc fecha, setas andam pelos itens, Enter na busca aciona o primeiro resultado
+    if (e.key === 'Escape') { const g = cmdOpen; cmdOpen = null; renderCmd(); const b = $(`#cmd [data-g=${g}]`); if (b) b.focus(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const bs = [...$('#cmd').querySelectorAll('.cmdm input,.cmdm button')]; if (bs.length) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); } return; }
+    if (inp && e.key === 'Enter') { const b = $('#cmr .cmi:not([aria-disabled])'); if (b) b.click(); return; }
+  }
+  if (inp) return;
+  if (e.key === 'Escape') { if (mo) { const b = $('#modal [data-esc]') || $('#modal [data-m]:last-of-type'); if (b) b.click(); return; } if (G && !G.busy && !G.pend) { hideBattle(); G.sel = null; G.card = null; G.mode = null; G.tab = 'imp'; $('#game').classList.add('noside'); render(); } return; }
   if (mo || !G || $('#game').hidden) return;
-  if (e.key.toLowerCase() === 'i') { G.tab = G.tab === 'reg' ? 'imp' : 'reg'; return render(); } // v49: alterna Império e Região
+  if (e.key.toLowerCase() === 'i') { G.tab = G.tab === 'reg' ? 'imp' : 'reg'; sideOpen(); return render(); } // v49: alterna Império e Região
   const k = e.key.toLowerCase();
-  if (k === 'enter') { if (e.target.closest && e.target.closest('button,a,[tabindex]')) return; const b = $('#battle:not([hidden]) button.pri:not(:disabled)') || $('#actbar .pri:not(:disabled)'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (k === 'enter') { if (e.target.closest && e.target.closest('button,a,[tabindex]')) return; const b = $('#battle:not([hidden]) button.pri:not(:disabled)') || $('#actbar .pri:not([aria-disabled])'); if (b) { e.preventDefault(); b.click(); } return; }
   if (/^[1-9]$/.test(k)) { const b = document.querySelectorAll('#lens button')[+k - 1]; if (b) b.click(); return; }
   if (k === '?') return keysModal();
+  const hk = { m: 'mil', e: 'eco', b: 'bus', '/': 'bus' }[k]; if (hk) { e.preventDefault(); return cmdToggle(hk, true); }
   if (KEYS[k] && (G.turnF === G.player || /^(zin|zout|zfit|rules|vicm|techs)$/.test(KEYS[k]))) fire(KEYS[k]);
 });
 
