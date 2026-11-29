@@ -176,7 +176,7 @@ const SCEN = [
     id: 'ondaril', map: 'ondaril', magic: 1, era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
     d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
     neu: 3,
-    shadow: { f: 'hs', ch: .06, flip: .04, win: .6 }, // v97
+    shadow: { f: 'hs', ch: .10, flip: .08, win: .5 }, // v97
     arts: [ // v97: artefatos; poderes no formato dos líderes (src/leaders.js)
       { n: 'Coroa do Primeiro Rei', t: 'Colina das Bandeiras', d: '+2 estabilidade e +1 prestígio por turno.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
       { n: 'Lâmina do Alvorecer', t: 'Ilha da Bruma', d: '+1 no maior dado de ataque.', fx: [['CB', 'atk', '', 1]] },

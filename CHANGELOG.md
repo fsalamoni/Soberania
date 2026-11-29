@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v97.1 — 29/11/2026 · Equilíbrio da Sombra (FN-02)
+
+- A Sombra se espalha mais rápido: 10% por vizinho (antes 6%). Territórios fracos cedem à Hoste com 8% de chance por turno (antes 4%).
+- A Sombra alimenta a Hoste: +1 tropa de reforço a cada 4 territórios alheios cobertos.
+- A vitória Sombra passa a exigir metade do mundo (antes 60%).
+- Resultado em 72 partidas simuladas de Ondaril (semente 65):
+  - Hoste: de 1 para 6 vitórias.
+  - Ribamar: de 30 para 20 vitórias.
+  - Elarion fica em 19 e Sarn em 11.
+- Ribamar e Elarion ainda vencem mais que os outros. O acerto fino fica para a parte de equilíbrio (v101).
+
 ## v97 — 29/11/2026 · A Sombra e os artefatos em A Era da Sombra (FN-02)
 
 - **Sombra** (FN-02): as terras da Hoste de Escarnegra estão sempre na Sombra, e no turno da Hoste ela se espalha para os vizinhos (6% por vizinho, 30% disso perto de um Santuário da Luz).
