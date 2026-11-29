@@ -205,7 +205,9 @@ const SCEN = [
   {
     id: 'halvorn', map: 'halvorn', era: 'Fantasia', y: 'Ano 412 do Sal', n: 'A Maré de Sal', tech: 'fan', yr: 9003, air: { n: 'Trabucos', r: 2, hit: 4, aa: 6, per: 1 }, turns: 18,
     d: 'O rei de Halvorn morreu sem herdeiro. Seis casas disputam o Trono de Sal em Vasteira enquanto as tempestades crescem e os Grandes Diques da costa baixa pedem braços. Um mundo original de intriga feudal.',
-    neu: 3, // v98: as Terras dos Diques começam neutras; estações e a maré chegam na v100
+    neu: 3, // v98: as Terras dos Diques começam neutras
+    seasons: { cyc: [['Verão', 4, '☀', 'ver'], ['Outono', 2, '🍂', 'out'], ['Inverno', 3, '❄', 'inv'], ['Primavera', 2, '🌱', 'pri']], cold: ['t', 'm'] }, // v100
+    wall: { dikes: ['Dique Norte', 'Grande Dique', 'Dique Sul'], need: 4, reg: 'Terras dos Diques' }, // v100
     throne: { cap: 'Vasteira', n: 3 }, heirs: 1, wed: 1, // v99
     truces: [['va', 'os'], ['va', 'ca'], ['va', 'so'], ['va', 'dr'], ['va', 've'], ['os', 'ca'], ['os', 'so'], ['os', 'dr'], ['os', 've'], ['ca', 'so'], ['ca', 'dr'], ['ca', 've'], ['so', 'dr'], ['so', 've'], ['dr', 've']], // v99: a paz do rei, que as casas podem romper
     f: [
@@ -221,7 +223,7 @@ const SCEN = [
       { t: 3, n: 'O Torneio de Vasteira', d: 'Os regentes chamam as casas para um torneio na capital e arrancam tréguas de Ostrel e de Calder.', fx: [['truce', 've', 'os'], ['truce', 've', 'ca'], ['stab', 've', 5]] },
       { t: 5, n: 'O Casamento Proposto', d: 'O herdeiro de Ostrel pede a mão da filha de Calder. As duas casas se unem em casamento.', fx: [['wed', 'os', 'ca'], ['stab', 'os', 5], ['stab', 'ca', 5]] },
       { t: 7, n: 'A Dívida Cobrada', d: 'Calder cobra o ouro emprestado à coroa morta. Os regentes empenham a prata dos templos e Calder contrata companhias livres.', fx: [['stab', 've', -10], ['addcap', 'ca', 3]] },
-      { t: 9, n: 'A Primeira Grande Tempestade', d: 'O mar passa por cima do Dique Sul e o Povo das Marés desembarca nos polders.', fx: [['rebels', 'Dique Sul', 6, 'Povo das Marés']] },
+      { t: 9, n: 'O Inverno Longo', d: 'A neve fecha os passos do norte por semanas. Varn, acostumada ao frio, recruta enquanto as outras casas racionam.', fx: [['addcap', 'va', 2], ['stab', '*', -5]] },
       { t: 11, n: 'O Dique Rompido', d: 'O Grande Dique se rompe numa noite de lua cheia. A água chega aos vales e o medo chega a todas as casas.', fx: [['rebels', 'Grande Dique', 8, 'Povo das Marés'], ['stab', '*', -5]] },
     ],
   },

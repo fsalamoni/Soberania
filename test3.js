@@ -559,6 +559,30 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v99: Trono, casamento e sucessão' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v100 (FN-03): estações e Grandes Diques (montados sobre a partida em curso e desfeitos no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me], bad = [], sc = { se: G.sc.seasons, w: G.sc.wall };
+      const sv = { round: G.round, own: [...G.own], tr: [...G.tr], fld: [...G.fld], rl: G.rl.slice(), q: G.q.map(x => x.slice()), fort: [...G.fort], log: G.log.slice(), pre: F.pre };
+      const SC = window.__sob.SCEN.find(s => s.id === 'halvorn');
+      try {
+        if (!SC.seasons || !SC.wall || SC.wall.dikes.some(n => !MAPS.halvorn.terr.some(t => t.n === n))) bad.push('cenário');
+        if (season() !== null) bad.push('estação fora de Halvorn');
+        G.sc.seasons = SC.seasons; const i = F.capI;
+        G.round = 1; if (season().k !== 'ver' || !season().first) bad.push('verão no início');
+        G.round = 7; const yI = yieldOf(i).food; G.round = 1; const yV = yieldOf(i).food;
+        if (season === null || yV - yI < 2) bad.push('comida do inverno');
+        G.round = 12; if (season().k !== 'ver' || season().yr !== 1) bad.push('ciclo do ano');
+        G.sc.wall = { dikes: [G.m.terr[i].n], need: 4, reg: G.m.regions[G.m.terr[i].r] };
+        G.tr[i] = 9; G.round = 5; F.pre = 0; seasonTurn(me); if (F.pre !== 1) bad.push('prestígio do dique');
+        G.tr[i] = 1; let k = 0; while (G.own[i] === me && k++ < 40) storm(0);
+        if (G.own[i] !== 'reb' || G.rl[i] !== 'Povo das Marés' || G.fld[i] !== 3) bad.push('tempestade');
+      } finally {
+        G.sc.seasons = sc.se; G.sc.wall = sc.w; G.round = sv.round; G.own = sv.own; G.tr = sv.tr; G.fld = sv.fld; G.rl = sv.rl; G.q = sv.q; G.fort = sv.fort; G.log = sv.log; F.pre = sv.pre; F.alive = true;
+      }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v100: estações e Grandes Diques' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

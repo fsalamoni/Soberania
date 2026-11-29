@@ -56,6 +56,7 @@ function newGame(sc, player, diff, len, nv) {
   g.lv = Array(N).fill(1); g.food = Array(N).fill(0);
   g.routes = []; g.emb = new Set(); // parte 6
   g.fai = Array(N).fill(null); g.faiths = {}; // parte 10
+  g.fld = Array(N).fill(0); // v100: rodadas que faltam para a água baixar num território alagado
   g.shd = Array(N).fill(0); // v97: Sombra (FN-02), além dos territórios da própria facção da Sombra
   g.gvr = {}; g.gfc = {}; g.genA = {}; g.evq = []; // parte 11
   g.corp = []; g.cong = { on: false, res: [], pv: {} }; g.banMis = 0; g.polLim = 0; // parte 12
@@ -289,6 +290,8 @@ function yieldOf(i, L) {
   if (subOf(i)) { const n = 'Porte: ' + pName(i).toLowerCase(); A('prod', 1, n); A('gold', 1, n); if (lv >= 4) A('sci', 1, n); }
   if (real(f)) A('gold', -jobless(i), 'Desemprego');
   if (G.shd[i] && G.sc.shadow && f !== G.sc.shadow.f) { A('food', -1, 'Sombra'); A('stab', -1, 'Sombra'); } // v97
+  if (G.sc.seasons) { const se = season(); if (se.k === 'inv') { A('food', G.sc.seasons.cold.includes(G.ter[i]) ? -2 : -1, 'Inverno'); if (nb(i, 'cel')) A('gold', 1, 'Celeiro no inverno'); } else if (se.k === 'ver') A('food', 1, 'Verão'); } // v100
+  if (G.fld && G.fld[i] > 0) A('food', -2, 'Alagado'); // v100
   for (const k of G.bld[i]) {
     const S = STRUCT[k], n = sName(k); if (!nb(i, k)) continue; if (S.sciLv) A('sci', lv, n + ' (pelo porte)'); if (real(f)) for (const t of TBY[k] || []) if (has(f, t.k)) A(t.by[1], t.by[2], n + ' · ' + tName(t.k)); /* v38: KN-01 a KN-20 */ if (!S.y) continue;
     if ((k === 'ztc' || k === 'zae') && real(f) && has(f, 'sat')) A('sci', 1, n + ' · ' + tName('sat')); // K-113
@@ -523,6 +526,7 @@ function govTurn(f) {
   }
   if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
   if (G.sc.heirs || G.sc.wed) houseTurn(f); // v99 (FN-03)
+  if (G.sc.seasons) seasonTurn(f); // v100 (FN-03)
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
   const ci = cultureInc(f);
   for (const i of owned(f)) for (const j of G.A[i]) {
@@ -1107,6 +1111,33 @@ function houseTurn(f) {
     log(f, `${old} morre sem herdeiro claro. ${sp ? 'A casa ligada por casamento garante a sucessão, mas a corte se divide.' : 'Pretendentes rivais pegam em armas.'}`);
   }
   if (f === G.player && !G.auto) toast(`${old} morreu. ${F.L} assume a casa.`);
+}
+// v100 (FN-03): estações e os Grandes Diques. sc.seasons = { cyc: [[nome, rodadas, ícone, chave]], cold: letras de terreno frio };
+// sc.wall = { dikes: territórios dos diques, need: guarnição mínima no primeiro ano (+1 por ano), reg: região que alaga }
+const season = () => { const S = G.sc.seasons; if (!S) return null; const L = S.cyc.reduce((t, c) => t + c[1], 0), yr = Math.floor((Math.max(1, G.round) - 1) / L); let r = (Math.max(1, G.round) - 1) % L; for (const [n, d, ic, k] of S.cyc) { if (r < d) return { n, ic, k, yr, first: r === 0 }; r -= d; } };
+const dikeNeed = () => G.sc.wall ? G.sc.wall.need + season().yr : 0;
+function seasonTurn(f) {
+  const F = Fa(f); if (!real(f) || !F.alive) return;
+  const se = season();
+  if (se.k === 'inv') for (const i of owned(f)) if (G.sc.seasons.cold.includes(G.ter[i]) && G.tr[i] > 4) G.tr[i]--; // o frio leva tropas acampadas
+  if (G.sc.wall) for (const n of G.sc.wall.dikes) { const i = G.ix[n]; if (G.own[i] === f && G.tr[i] >= dikeNeed()) F.pre += 1; } // guarnecer os Diques dá prestígio
+}
+function seasonRound() {
+  const S = G.sc.seasons; if (!S) return;
+  G.fld = (G.fld || Array(G.N).fill(0)).map(x => Math.max(0, x - 1));
+  const se = season(); if (!se.first) return;
+  log(G.player, `Começa o ${se.n.toLowerCase()} ${se.ic}.`);
+  if (se.k === 'out' && G.sc.wall) storm(se.yr);
+}
+function storm(yr) {
+  const W = G.sc.wall, need = W.need + yr;
+  for (const n of W.dikes) {
+    const i = G.ix[n]; if (G.own[i] === 'reb' || G.tr[i] >= need || rnd() > .6) continue;
+    const o = G.own[i]; G.own[i] = 'reb'; G.tr[i] = 4 + 2 * yr; G.rl[i] = 'Povo das Marés'; G.fort[i] = 0; G.q[i] = []; delete G.cs[i]; if (real(o) && Fa(o).alive && !owned(o).length) { Fa(o).alive = false; if (o === G.player && !G.auto) endGame(null, 'elim'); }
+    for (const j of [i, ...G.A[i]]) if (G.m.regions[G.m.terr[j].r] === W.reg) G.fld[j] = 3;
+    log(real(o) ? o : G.player, `A tempestade rompe ${n}: o mar alaga a costa baixa e o Povo das Marés desembarca.`);
+    if (!G.auto) toast(`A tempestade rompe ${n}!`);
+  }
 }
 const artsOf = f => (G.sc.arts || []).filter(a => G.own[G.ix[a.t]] === f);
 const clean = f => countB(f, 'sol') + countB(f, 'hid') + countB(f, 'rsv');
@@ -2246,7 +2277,7 @@ async function advance() {
   G.cur++;
   if (G.cur >= G.order.length) {
     G.cur = 0; await rebelsAct(); if (G.over) return;
-    G.round++; ageCheck(); plague(); congress(); climate(); vicRound(); if (G.sc.civ) civRound(); histPush();
+    G.round++; ageCheck(); plague(); congress(); climate(); vicRound(); seasonRound(); if (G.sc.civ) civRound(); histPush();
     if (G.round > G.rounds) return endGame(null, 'turns');
     for (const e of G.sc.ev.filter(e => evRound(e) === G.round)) { applyEvent(e); render(); if (G.over) return; const g = G; if (!G.auto) await modal(`<p class="kick">${esc(G.sc.n)} · rodada ${G.round}</p><h2>${esc(e.n)}</h2><p>${esc(e.d)}</p>`, [['Continuar']]); live(g); }
     checkWin();
@@ -2346,7 +2377,7 @@ function endGame(w, why) {
 const SLOT = n => SAVE + '-' + n;
 function snapshot() {
   const F = {}; G.order.forEach(f => { const X = Fa(f); F[f] = Object.fromEntries(Object.entries(X).filter(([k]) => !['tS', 'tN', 'tSet'].includes(k))); });
-  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
+  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
 }
 function save() { try { G.snap = snapshot(); localStorage.setItem(SAVE, G.snap); } catch (e) { } }
 function loadSave(k = SAVE) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -2354,7 +2385,7 @@ function restore(s) {
   if (s && s.civ) civSetup(s.civ); // MC-08: o mundo volta pela semente
   const sc = s && s.v === 5 && SCEN.find(x => x.id === s.sc); if (!sc) return false;
   startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv);
-  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
+  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, fld: s.fld || G.fld, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
   for (const [f, v] of Object.entries(s.F)) Object.assign(G.F[f], v);
   G.sub = s.sub || G.sub;
   render(); loop(); return true;
@@ -3618,7 +3649,7 @@ function bordersHtml(i) {
 function renderSide() {
   const me = G.player, F = Fa(me), cur = G.turnF, CF = cur && Fa(cur), my = cur === me && !G.over;
   $('#round').title = `A partida acaba na rodada ${G.rounds}. Objetivo e legado valem a partir da rodada ${minWin()}.`;
-  $('#round').textContent = `Rodada ${Math.min(G.round, G.rounds)}/${G.rounds} · ${G.len.n}${G.sc.civ ? ' · ' + civYear() : ''}`;
+  $('#round').textContent = `Rodada ${Math.min(G.round, G.rounds)}/${G.rounds} · ${G.len.n}${G.sc.civ ? ' · ' + civYear() : ''}${G.sc.seasons ? ' · ' + season().ic + ' ' + season().n : ''}`;
   $('#turn').innerHTML = CF ? `<i class="dot" style="background:${CF.c}"></i>${my ? 'Seu turno' : esc(CF.n)} · ${PHASE[G.phase]}` : '';
   // v44: quadro do império. Identidade, seis indicadores com variação, atalhos para os painéis, pesquisa, objetivo e alertas.
   const inc = income(me), u = upkeepOf(me), net = inc.gold - u.b - u.t, rt = F.res && TK[F.res], hp = hap(me), sg = v => (v >= 0 ? '+' : '') + v;
@@ -3817,6 +3848,7 @@ function rules() {
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
   <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão.</p>
   <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15.</p>
+  <p><b>Estações e Diques.</b> Em A Maré de Sal o ano tem verão (4 rodadas, +1 comida), outono (2), inverno (3) e primavera (2); a estação aparece ao lado da rodada. No inverno cada território perde 1 de comida (2 na tundra e nas montanhas), o celeiro rende +1 ouro e tropas acima de 4 acampadas no frio perdem 1 por turno. No começo de cada outono vem a tempestade: cada um dos três Grandes Diques com menos tropas que o necessário (4 no primeiro ano, +1 a cada ano) pode romper; o mar alaga a costa baixa por 3 rodadas (−2 comida) e o Povo das Marés desembarca como rebeldes. Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>

@@ -1155,7 +1155,9 @@ Mundos inventados pelo próprio jogo. Mecânicas do gênero entram; nomes, mundo
 - `sc.heirs`: idade e morte do líder em `houseTurn`. O primeiro herdeiro é o outro líder da casa; depois vem um herdeiro sem poderes. Sem casamento, pretendentes rivais se rebelam.
 - `sc.truces`: a paz do rei inicial.
 
-Faltam as estações, os Diques e a maré (v100) | Em andamento |
+Estações e Diques (v100):
+- `sc.seasons`: o ciclo do ano (`season()`), com comida no verão e no inverno, celeiro rendendo ouro e o frio levando tropas em `seasonTurn`.
+- `sc.wall`: a tempestade de cada outono (`storm`). Rompe os diques mal guarnecidos, alaga a região (`G.fld`) e solta o Povo das Marés. Guarnecer um dique dá prestígio | Feito |
 
 ## Roteiro de implementação por partes
 

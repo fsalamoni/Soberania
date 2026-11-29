@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v100 — 29/11/2026 · Estações e os Grandes Diques (FN-03)
+
+- **Estações** (FN-03, `sc.seasons`): em A Maré de Sal o ano tem verão (4 rodadas), outono (2), inverno (3) e primavera (2). A estação aparece ao lado da rodada, e o registro avisa quando uma começa.
+  - Verão: +1 comida em cada território.
+  - Inverno: −1 comida em cada território, ou −2 na tundra e nas montanhas. O celeiro rende +1 ouro. Tropas acima de 4 acampadas no frio perdem 1 por turno.
+- **Grandes Diques** (`sc.wall`): Dique Norte, Grande Dique e Dique Sul.
+  - No começo de cada outono vem a tempestade. Um dique com menos tropas que o necessário pode romper (60% de chance). O necessário é 4 no primeiro ano, mais 1 a cada ano.
+  - O dique rompido vira rebeldes do Povo das Marés (4 tropas, mais 2 por ano). A costa baixa vizinha fica alagada por 3 rodadas (−2 comida).
+  - Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.
+- O evento "A Primeira Grande Tempestade" vira "O Inverno Longo", porque as tempestades agora vêm do calendário.
+- Regras ganham o parágrafo "Estações e Diques". O teste cobre o ciclo do ano, a comida do inverno, o prestígio do dique e a tempestade.
+
 ## v99 — 29/11/2026 · O Trono de Sal, a sucessão e os casamentos (FN-03)
 
 - **Vitória do Trono** (FN-03, `sc.throne`): vence quem segura Vasteira e é reconhecido por 3 casas vivas, ou por todas as que restarem se forem menos de 3. Uma casa reconhece a outra se as duas forem:
