@@ -731,6 +731,10 @@ O combate continua sendo o do War: dados de ataque contra dados de defesa, perda
 | A-65 | Patrulha (v90) | Aviões em alerta até o seu próximo turno: ataque aéreo inimigo ao alcance rola interceptação | Missão aérea |
 | A-66 | Mísseis por alcance (v91) | Silo alcança 4 passos (8 com Satélites) pelo caminho do ar; −2 tropas, −1 na metade final; 1 por turno, 5 ouro; sobrevoo sem permissão com o preço do ar | Míssil |
 | A-67 | Defesa antimíssil (v91) | Cada radar inimigo no caminho ou no alvo derruba o míssil com 6 no dado | Míssil |
+| A-68 | Programa nuclear (v109, Feito) | Só com a opção Armas nucleares ligada na criação da partida (desligada por padrão). Exige Fissão (K-102) e uma Usina Nuclear (C-113). Começa por 12 ouro e enriquece em segredo 8 turnos, 2 ouro por turno, com 6% por turno de ser descoberto. Descoberto: −40 de relação com todos, motivo de guerra para todos, −10 de estabilidade | Militar, Ordens, Programa nuclear |
+| A-69 | Arsenal e dissuasão (v109, Feito) | Teste público ao fim do enriquecimento (−20 de relação com todos), depois 1 ogiva a cada 6 turnos, até 3; 3 ouro e −1 de estabilidade por turno (sem ouro, desmonta uma ogiva). A IA não ataca quem tem a bomba, salvo se também tiver ou tiver perdido terra para ele nos últimos 3 turnos | `nkDeter` em `canAtk` |
+| A-70 | Bomba atômica (v109, Feito) | Por silo, no alcance dos mísseis (A-66), proibida junto com os mísseis pelo Congresso. Alvo: 1 tropa, −2 níveis, obras e fila perdidas (maravilhas ficam), inutilizável 20 turnos (como E-35); vizinhos perdem metade das tropas. Quem usa: −20 de estabilidade, −100 de relação e motivo de guerra de todos; o mundo todo −5 de estabilidade. A IA só usa no desespero, depois de perder a capital | Painel do território |
+| A-71 | Vigiar programa nuclear (v109, Feito) | Missão de espião (rede 2), só com as armas ligadas: revela o enriquecimento secreto do dono do território (R-45, escopo da espionagem) | Espionagem |
 
 ## População, crescimento, felicidade, saúde e estabilidade
 
