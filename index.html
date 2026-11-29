@@ -67,8 +67,8 @@ p{margin:.35em 0}
 .ldc small{color:var(--mute);font-size:12px}
 .ldc .pw,.ab.pw{color:var(--brass)}
 .startrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-#diff,#len{display:flex;gap:4px;flex-wrap:wrap}
-#len .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+#diff,#len,#nvm,#cons{display:flex;gap:4px;flex-wrap:wrap}
+#len .on,#nvm .on,#cons .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
 label.file{cursor:pointer;border:1px solid var(--line);background:var(--deck2);border-radius:6px;padding:7px 11px;font-size:14px}
 ul.q{list-style:none;margin:4px 0;padding:0;font-size:12.5px}
 ul.q li{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0}
@@ -136,6 +136,7 @@ path.t.off{fill:#1b222b!important;fill-opacity:1;cursor:default}
 #cmd{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 16px);z-index:2}
 .cbar{display:flex;gap:2px;padding:4px;background:#0f1924f5;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0009;overflow-x:auto;scrollbar-width:none}
 .cb{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:66px;min-height:48px;padding:5px 6px 4px;font-size:11.5px;background:transparent;border:1px solid transparent;border-radius:9px;color:var(--text);white-space:nowrap}
+.cb.cend{margin-left:4px;border-color:var(--line)}.cb.cend.pri{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}.cb.cend.pri .cs{color:var(--brass-ink)}.cb.cend[aria-disabled]{opacity:.6}
 .cb .ci{font-size:18px;line-height:1.1}.cb:hover{background:#ffffff12}.cb.open{border-color:var(--brass);background:#ffffff14}.cb.on{color:var(--brass)}
 .cdot{position:absolute;top:4px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px #0f1924}
 .cmdm{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:min(400px,calc(100vw - 16px));max-height:min(60vh,420px);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;background:#0f1924fa;border:1px solid var(--brass);border-radius:12px;box-shadow:0 12px 32px #000b}
@@ -322,7 +323,7 @@ button.mini{padding:4px 9px;font-size:12.5px;min-height:28px}
 /* v62 (UI-37): etapas do turno na barra inferior */
 .cturn{display:flex;flex-direction:column;gap:5px;margin-bottom:4px;padding:6px 8px;background:#0f1924f5;border:1px solid var(--brass);border-radius:12px;box-shadow:0 8px 24px #0009}
 .cturn .cth{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;font-size:12.5px;line-height:1.35;color:var(--text)}.cturn .cth b{color:var(--brass)}.cturn .cth .dot{margin-right:6px}.cturn .lnk.warn{color:#e8c15a}
-.cturn .tsr{display:flex;gap:4px;align-items:stretch}
+.cturn .tsr{display:flex;gap:4px;align-items:stretch}.ts.mx{flex:none}
 .ts{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:36px;padding:4px 8px;border-radius:9px;background:#17212d;border:1px solid var(--line);color:var(--text);font-size:13px;white-space:nowrap}
 .ts i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2a3a4d;font-size:12px;font-weight:700}
 .ts.cur{border-color:var(--brass);background:#3a2f12}.ts.cur i{background:var(--brass);color:#1a1205}.ts b{color:var(--brass)}
@@ -370,7 +371,7 @@ details.pw summary{cursor:pointer;font-size:12.5px;color:var(--brass);margin-top
   #side>section,#side h4,#side .rbox,#side .advr{scroll-margin-top:calc(44dvh + 56px)}
   #top [data-a=keys]{display:none}
   #cmd{position:fixed;left:0;right:0;bottom:0;transform:none;max-width:none;z-index:6}.cturn{margin:0;border-radius:0;border-width:2px 0 0;padding:6px 8px}.cbar{border-radius:0;border-width:1px 0 0;justify-content:space-between;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.ts{font-size:12px;padding:4px 6px;gap:4px}.ts i{display:none}.ts.done i{display:inline-grid;width:16px;height:16px;font-size:10px}.cturn .te{padding:4px 10px;font-size:13px}.sdt{display:none}.cturn .cth{font-size:12px}
-  .cb{min-width:0;padding:4px 3px 3px;font-size:10.5px}.cb .cs,.cb.bus .cl{display:none}.cb.bus{min-width:34px;justify-content:center}.cmdm{left:8px;right:8px;width:auto;transform:none;max-height:min(58dvh,440px)}#battle{bottom:8px}
+  .cb{min-width:0;padding:4px 3px 3px;font-size:10.5px}.cb .cs,.cb.bus .cl,.cend .cl2{display:none}.cb.bus{min-width:34px;justify-content:center}.cmdm{left:8px;right:8px;width:auto;transform:none;max-height:min(58dvh,440px)}#battle{bottom:8px}
   #lens button{font-size:12px}
 }
 #works>h4:first-child{display:none}
@@ -1270,16 +1271,16 @@ const SCEN = [
     d: 'Entente contra Potências Centrais. Itália, Bulgária e Romênia entram depois, a Irlanda e a Arábia se rebelam e a Revolução Russa muda tudo.',
     neu: 3,
     f: [
-      { id: 'de', nav: 2, n: 'Império Alemão', c: '#6b7480', L: 'Guilherme II', ab: 'recrutador', cap: 'Berlim', tr: 5, st: 70, team: 'cen', t: ['Renânia', 'Berlim', 'Saxônia e Baviera', 'Prússia Oriental'], obj: { hold: ['França Norte', 'Bélgica', 'Polônia'] } },
-      { id: 'ah', n: 'Áustria-Hungria', c: '#e8d9a8', L: 'Francisco José', ab: 'tenaz', cap: 'Áustria', tr: 4, st: 50, team: 'cen', t: ['Áustria', 'Boêmia', 'Hungria', 'Galícia', 'Croácia e Bósnia'], obj: { hold: ['Sérvia', 'Romênia', 'Itália Norte'] } },
-      { id: 'ot', n: 'Império Otomano', c: '#b8892f', L: 'Enver Paxá', ab: 'recrutador', cap: 'Constantinopla', tr: 3, st: 45, team: 'cen', t: ['Constantinopla', 'Anatólia', 'Síria', 'Palestina', 'Mesopotâmia', 'Arábia'], obj: { hold: ['Egito', 'Cáucaso', 'Pérsia'] } },
-      { id: 'fr', n: 'França', c: '#3f6fd1', L: 'Joseph Joffre', ab: 'tenaz', cap: 'França Norte', tr: 4, st: 70, team: 'ent', t: ['França Norte', 'França Sul', 'Argélia e Tunísia', 'Marrocos'], obj: { hold: ['Renânia', 'Bélgica'] } },
-      { id: 'uk', nav: 3, n: 'Império Britânico', c: '#c8443a', L: 'Winston Churchill', ab: 'almirante', cap: 'Reino Unido', tr: 4, st: 70, team: 'ent', t: ['Reino Unido', 'Irlanda', 'Egito'], obj: { hold: ['Bélgica', 'Palestina', 'Mesopotâmia'] } },
-      { id: 'ru', n: 'Império Russo', c: '#3f9a6b', L: 'Nicolau II', ab: 'recrutador', cap: 'Petrogrado', tr: 3, st: 40, team: 'ent', t: ['Polônia', 'Bálticos', 'Bielorrússia', 'Ucrânia', 'Petrogrado', 'Moscou', 'Rússia Meridional', 'Cáucaso', 'Finlândia'], obj: { hold: ['Constantinopla', 'Galícia', 'Prússia Oriental'] } },
-      { id: 'rs', n: 'Sérvia', c: '#a3445f', L: 'Pedro I', ab: 'tenaz', cap: 'Sérvia', tr: 5, st: 70, team: 'ent', t: ['Sérvia'], obj: { hold: ['Croácia e Bósnia', 'Albânia'] } },
-      { id: 'it', nav: 2, n: 'Itália', c: '#5fae9a', L: 'Vítor Emanuel III', ab: 'carisma', cap: 'Itália Norte', st: 55, late: 1, t: [], obj: { hold: ['Áustria', 'Albânia'] } },
-      { id: 'bg', n: 'Bulgária', c: '#8a6bbf', L: 'Fernando I', ab: 'tenaz', cap: 'Bulgária', st: 60, late: 1, t: [], obj: { hold: ['Sérvia', 'Grécia'] } },
-      { id: 'ro', n: 'Romênia', c: '#d6b33a', L: 'Fernando da Romênia', ab: 'recrutador', cap: 'Romênia', st: 55, late: 1, t: [], obj: { hold: ['Hungria', 'Bulgária'] } },
+      { id: 'de', nav: 2, n: 'Império Alemão', gv: 'mcn', c: '#6b7480', L: 'Guilherme II', ab: 'recrutador', cap: 'Berlim', tr: 5, st: 70, team: 'cen', t: ['Renânia', 'Berlim', 'Saxônia e Baviera', 'Prússia Oriental'], obj: { hold: ['França Norte', 'Bélgica', 'Polônia'] } },
+      { id: 'ah', n: 'Áustria-Hungria', gv: 'mcn', c: '#e8d9a8', L: 'Francisco José', ab: 'tenaz', cap: 'Áustria', tr: 4, st: 50, team: 'cen', t: ['Áustria', 'Boêmia', 'Hungria', 'Galícia', 'Croácia e Bósnia'], obj: { hold: ['Sérvia', 'Romênia', 'Itália Norte'] } },
+      { id: 'ot', n: 'Império Otomano', gv: 'abs', c: '#b8892f', L: 'Enver Paxá', ab: 'recrutador', cap: 'Constantinopla', tr: 3, st: 45, team: 'cen', t: ['Constantinopla', 'Anatólia', 'Síria', 'Palestina', 'Mesopotâmia', 'Arábia'], obj: { hold: ['Egito', 'Cáucaso', 'Pérsia'] } },
+      { id: 'fr', n: 'França', gv: 'dem', c: '#3f6fd1', L: 'Joseph Joffre', ab: 'tenaz', cap: 'França Norte', tr: 4, st: 70, team: 'ent', t: ['França Norte', 'França Sul', 'Argélia e Tunísia', 'Marrocos'], obj: { hold: ['Renânia', 'Bélgica'] } },
+      { id: 'uk', nav: 3, n: 'Império Britânico', gv: 'mcn', c: '#c8443a', L: 'Winston Churchill', ab: 'almirante', cap: 'Reino Unido', tr: 4, st: 70, team: 'ent', t: ['Reino Unido', 'Irlanda', 'Egito'], obj: { hold: ['Bélgica', 'Palestina', 'Mesopotâmia'] } },
+      { id: 'ru', n: 'Império Russo', gv: 'abs', c: '#3f9a6b', L: 'Nicolau II', ab: 'recrutador', cap: 'Petrogrado', tr: 3, st: 40, team: 'ent', t: ['Polônia', 'Bálticos', 'Bielorrússia', 'Ucrânia', 'Petrogrado', 'Moscou', 'Rússia Meridional', 'Cáucaso', 'Finlândia'], obj: { hold: ['Constantinopla', 'Galícia', 'Prússia Oriental'] } },
+      { id: 'rs', n: 'Sérvia', gv: 'mcn', c: '#a3445f', L: 'Pedro I', ab: 'tenaz', cap: 'Sérvia', tr: 5, st: 70, team: 'ent', t: ['Sérvia'], obj: { hold: ['Croácia e Bósnia', 'Albânia'] } },
+      { id: 'it', nav: 2, n: 'Itália', gv: 'mcn', c: '#5fae9a', L: 'Vítor Emanuel III', ab: 'carisma', cap: 'Itália Norte', st: 55, late: 1, t: [], obj: { hold: ['Áustria', 'Albânia'] } },
+      { id: 'bg', n: 'Bulgária', gv: 'mcn', c: '#8a6bbf', L: 'Fernando I', ab: 'tenaz', cap: 'Bulgária', st: 60, late: 1, t: [], obj: { hold: ['Sérvia', 'Grécia'] } },
+      { id: 'ro', n: 'Romênia', gv: 'mcn', c: '#d6b33a', L: 'Fernando da Romênia', ab: 'recrutador', cap: 'Romênia', st: 55, late: 1, t: [], obj: { hold: ['Hungria', 'Bulgária'] } },
     ],
     ev: [
       { t: 2, n: '1914 — Milagre do Marne', d: 'Táxis de Paris levam reforços à frente. A França resiste.', fx: [['addcap', 'fr', 4]] },
@@ -1333,15 +1334,15 @@ const SCEN = [
     d: 'Eixo contra Aliados no mapa-múndi. O pacto germano-soviético cai em 1941, Pearl Harbor traz os EUA e partisans se levantam nos Bálcãs.',
     neu: 2, neuT: { Turquia: 4, Ibéria: 3, Benelux: 3, Escandinávia: 3, Finlândia: 3, Grécia: 3, Bálcãs: 3, 'Romênia e Bulgária': 3, Irã: 3, 'Índias Orientais': 3, 'Sião e Birmânia': 3, Groenlândia: 1 },
     f: [
-      { id: 'de', nav: 2, n: 'Alemanha', c: '#6b7480', L: 'Alto Comando Alemão', ab: 'tatico', cap: 'Alemanha', tr: 6, st: 75, team: 'eixo', t: ['Alemanha', 'Europa Central'], obj: { hold: ['França', 'Ilhas Britânicas', 'Rússia'] } },
-      { id: 'it', nav: 2, n: 'Itália', c: '#5fae9a', L: 'Comando Supremo', ab: 'recrutador', cap: 'Itália', tr: 3, st: 50, team: 'eixo', t: ['Itália', 'Líbia', 'Chifre da África'], obj: { hold: ['Egito', 'Grécia', 'Bálcãs'] } },
-      { id: 'jp', nav: 3, n: 'Japão', c: '#d6b33a', L: 'Isoroku Yamamoto', ab: 'almirante', cap: 'Japão', tr: 4, st: 70, team: 'eixo', t: ['Japão', 'Coreia do Norte', 'Coreia do Sul', 'Taiwan', 'Manchúria', 'China Norte'], obj: { hold: ['China Sul', 'Indochina', 'Índias Orientais', 'Filipinas'] } },
-      { id: 'uk', nav: 3, n: 'Império Britânico', c: '#c8443a', L: 'Winston Churchill', ab: 'carisma', cap: 'Ilhas Britânicas', tr: 2, ctr: 6, st: 70, team: 'ali', t: ['Ilhas Britânicas', 'Egito', 'Índia', 'Paquistão', 'Canadá Leste', 'Canadá Oeste', 'África Austral', 'Austrália Leste', 'Austrália Oeste', 'Nova Zelândia', 'Malásia', 'Sudão', 'África Oriental', 'Iraque', 'Nova Guiné'], obj: { hold: ['Alemanha', 'Itália'] } },
-      { id: 'fr', n: 'França', c: '#3f6fd1', L: 'Charles de Gaulle', ab: 'tenaz', cap: 'França', tr: 2, ctr: 6, st: 50, team: 'ali', t: ['França', 'Magrebe', 'África Ocidental', 'Sahel', 'Levante', 'Indochina', 'Madagascar'], obj: { hold: ['Alemanha', 'Itália'] } },
-      { id: 'su', nav: 2, n: 'União Soviética', c: '#a3283a', L: 'Josef Stalin', ab: 'recrutador', cap: 'Rússia', tr: 3, ctr: 6, st: 55, t: ['Rússia', 'Ucrânia', 'Urais', 'Sibéria', 'Extremo Oriente', 'Ásia Central', 'Cáucaso', 'Mongólia'], obj: { hold: ['Alemanha', 'Polônia', 'Europa Central'] } },
-      { id: 'us', nav: 3, n: 'Estados Unidos', c: '#4f8fd6', L: 'Franklin D. Roosevelt', ab: 'recrutador', cap: 'EUA Leste', tr: 4, ctr: 6, st: 75, team: 'ali', passive: 1, t: ['EUA Leste', 'EUA Oeste', 'Alasca', 'Filipinas'], obj: { hold: ['Alemanha', 'Japão'] } },
-      { id: 'cn', n: 'China', c: '#d98a3a', L: 'Chiang Kai-shek', ab: 'tenaz', cap: 'China Sul', tr: 7, st: 40, team: 'ali', t: ['China Sul'], obj: { hold: ['China Norte', 'Manchúria'] } },
-      { id: 'pl', n: 'Polônia', c: '#e8d9a8', L: 'Edward Rydz-Śmigły', ab: 'tenaz', cap: 'Polônia', tr: 5, st: 60, team: 'ali', t: ['Polônia'], obj: { hold: ['Alemanha'] } },
+      { id: 'de', nav: 2, n: 'Alemanha', gv: 'ppu', c: '#6b7480', L: 'Alto Comando Alemão', ab: 'tatico', cap: 'Alemanha', tr: 6, st: 75, team: 'eixo', t: ['Alemanha', 'Europa Central'], obj: { hold: ['França', 'Ilhas Britânicas', 'Rússia'] } },
+      { id: 'it', nav: 2, n: 'Itália', gv: 'ppu', c: '#5fae9a', L: 'Comando Supremo', ab: 'recrutador', cap: 'Itália', tr: 3, st: 50, team: 'eixo', t: ['Itália', 'Líbia', 'Chifre da África'], obj: { hold: ['Egito', 'Grécia', 'Bálcãs'] } },
+      { id: 'jp', nav: 3, n: 'Japão', gv: 'jun', c: '#d6b33a', L: 'Isoroku Yamamoto', ab: 'almirante', cap: 'Japão', tr: 4, st: 70, team: 'eixo', t: ['Japão', 'Coreia do Norte', 'Coreia do Sul', 'Taiwan', 'Manchúria', 'China Norte'], obj: { hold: ['China Sul', 'Indochina', 'Índias Orientais', 'Filipinas'] } },
+      { id: 'uk', nav: 3, n: 'Império Britânico', gv: 'mcn', c: '#c8443a', L: 'Winston Churchill', ab: 'carisma', cap: 'Ilhas Britânicas', tr: 2, ctr: 6, st: 70, team: 'ali', t: ['Ilhas Britânicas', 'Egito', 'Índia', 'Paquistão', 'Canadá Leste', 'Canadá Oeste', 'África Austral', 'Austrália Leste', 'Austrália Oeste', 'Nova Zelândia', 'Malásia', 'Sudão', 'África Oriental', 'Iraque', 'Nova Guiné'], obj: { hold: ['Alemanha', 'Itália'] } },
+      { id: 'fr', n: 'França', gv: 'dem', c: '#3f6fd1', L: 'Charles de Gaulle', ab: 'tenaz', cap: 'França', tr: 2, ctr: 6, st: 50, team: 'ali', t: ['França', 'Magrebe', 'África Ocidental', 'Sahel', 'Levante', 'Indochina', 'Madagascar'], obj: { hold: ['Alemanha', 'Itália'] } },
+      { id: 'su', nav: 2, n: 'União Soviética', gv: 'pce', c: '#a3283a', L: 'Josef Stalin', ab: 'recrutador', cap: 'Rússia', tr: 3, ctr: 6, st: 55, t: ['Rússia', 'Ucrânia', 'Urais', 'Sibéria', 'Extremo Oriente', 'Ásia Central', 'Cáucaso', 'Mongólia'], obj: { hold: ['Alemanha', 'Polônia', 'Europa Central'] } },
+      { id: 'us', nav: 3, n: 'Estados Unidos', gv: 'dem', c: '#4f8fd6', L: 'Franklin D. Roosevelt', ab: 'recrutador', cap: 'EUA Leste', tr: 4, ctr: 6, st: 75, team: 'ali', passive: 1, t: ['EUA Leste', 'EUA Oeste', 'Alasca', 'Filipinas'], obj: { hold: ['Alemanha', 'Japão'] } },
+      { id: 'cn', n: 'China', gv: 'jun', c: '#d98a3a', L: 'Chiang Kai-shek', ab: 'tenaz', cap: 'China Sul', tr: 7, st: 40, team: 'ali', t: ['China Sul'], obj: { hold: ['China Norte', 'Manchúria'] } },
+      { id: 'pl', n: 'Polônia', gv: 'jun', c: '#e8d9a8', L: 'Edward Rydz-Śmigły', ab: 'tenaz', cap: 'Polônia', tr: 5, st: 60, team: 'ali', t: ['Polônia'], obj: { hold: ['Alemanha'] } },
     ],
     truces: [['de', 'su'], ['us', 'de'], ['us', 'it'], ['us', 'jp']],
     ev: [
@@ -1360,11 +1361,11 @@ const SCEN = [
     d: 'OTAN contra Pacto de Varsóvia, com a China seguindo seu próprio caminho. Vietnã, Primavera de Praga, Irã e Afeganistão viram focos de insurgência.',
     neu: 2, neuT: { Índia: 4, Egito: 4, 'Índias Orientais': 4, Bálcãs: 4, Ibéria: 3, Irã: 3, Indochina: 3, Paquistão: 3, Finlândia: 3 },
     f: [
-      { id: 'us', nav: 3, n: 'Estados Unidos', c: '#4f8fd6', L: 'John F. Kennedy', ab: 'carisma', cap: 'EUA Leste', tr: 3, ctr: 6, st: 70, team: 'otan', t: ['EUA Leste', 'EUA Oeste', 'Alasca', 'Canadá Leste', 'Canadá Oeste', 'Groenlândia', 'Japão', 'Coreia do Sul', 'Taiwan', 'Filipinas', 'Austrália Leste', 'Austrália Oeste', 'Nova Zelândia'], obj: { n: 28 } },
-      { id: 'eu', nav: 2, n: 'Europa Ocidental', c: '#3f6fd1', L: 'Charles de Gaulle', ab: 'tenaz', cap: 'França', tr: 3, st: 65, team: 'otan', t: ['Ilhas Britânicas', 'França', 'Benelux', 'Alemanha', 'Itália', 'Escandinávia', 'Turquia', 'Grécia'], obj: { hold: ['Europa Central', 'Polônia'] } },
-      { id: 'su', nav: 2, n: 'União Soviética', c: '#a3283a', L: 'Nikita Kruschev', ab: 'recrutador', cap: 'Rússia', tr: 3, ctr: 6, st: 60, team: 'pacto', t: ['Rússia', 'Ucrânia', 'Bálticos', 'Urais', 'Sibéria', 'Extremo Oriente', 'Ásia Central', 'Cáucaso', 'Polônia', 'Europa Central', 'Romênia e Bulgária', 'Mongólia'], obj: { n: 28 } },
-      { id: 'cu', n: 'Cuba', c: '#c86f3a', L: 'Fidel Castro', ab: 'carisma', cap: 'Cuba', tr: 5, st: 75, team: 'pacto', t: ['Cuba'], obj: { hold: ['América Central', 'Norte Andino', 'Antilhas'] } },
-      { id: 'cn', n: 'China', c: '#d6b33a', L: 'Mao Tsé-tung', ab: 'recrutador', cap: 'China Norte', tr: 4, st: 55, t: ['China Norte', 'China Sul', 'Manchúria', 'Coreia do Norte'], obj: { hold: ['Taiwan', 'Indochina', 'Coreia do Sul'] } },
+      { id: 'us', nav: 3, n: 'Estados Unidos', gv: 'dem', c: '#4f8fd6', L: 'John F. Kennedy', ab: 'carisma', cap: 'EUA Leste', tr: 3, ctr: 6, st: 70, team: 'otan', t: ['EUA Leste', 'EUA Oeste', 'Alasca', 'Canadá Leste', 'Canadá Oeste', 'Groenlândia', 'Japão', 'Coreia do Sul', 'Taiwan', 'Filipinas', 'Austrália Leste', 'Austrália Oeste', 'Nova Zelândia'], obj: { n: 28 } },
+      { id: 'eu', nav: 2, n: 'Europa Ocidental', gv: 'sdm', c: '#3f6fd1', L: 'Charles de Gaulle', ab: 'tenaz', cap: 'França', tr: 3, st: 65, team: 'otan', t: ['Ilhas Britânicas', 'França', 'Benelux', 'Alemanha', 'Itália', 'Escandinávia', 'Turquia', 'Grécia'], obj: { hold: ['Europa Central', 'Polônia'] } },
+      { id: 'su', nav: 2, n: 'União Soviética', gv: 'pce', c: '#a3283a', L: 'Nikita Kruschev', ab: 'recrutador', cap: 'Rússia', tr: 3, ctr: 6, st: 60, team: 'pacto', t: ['Rússia', 'Ucrânia', 'Bálticos', 'Urais', 'Sibéria', 'Extremo Oriente', 'Ásia Central', 'Cáucaso', 'Polônia', 'Europa Central', 'Romênia e Bulgária', 'Mongólia'], obj: { n: 28 } },
+      { id: 'cu', n: 'Cuba', gv: 'pce', c: '#c86f3a', L: 'Fidel Castro', ab: 'carisma', cap: 'Cuba', tr: 5, st: 75, team: 'pacto', t: ['Cuba'], obj: { hold: ['América Central', 'Norte Andino', 'Antilhas'] } },
+      { id: 'cn', n: 'China', gv: 'pce', c: '#d6b33a', L: 'Mao Tsé-tung', ab: 'recrutador', cap: 'China Norte', tr: 4, st: 55, t: ['China Norte', 'China Sul', 'Manchúria', 'Coreia do Norte'], obj: { hold: ['Taiwan', 'Indochina', 'Coreia do Sul'] } },
     ],
     ev: [
       { t: 2, n: '1962 — Crise dos Mísseis', d: 'Treze dias à beira do abismo nuclear. As superpotências recuam, abaladas.', fx: [['stab', 'us', -10], ['stab', 'su', -10], ['addcap', 'cu', 3]] },
@@ -2303,7 +2304,8 @@ function newGame(sc, player, diff, len, nv) {
     F.obj = objOf(d, m, g.relics);
     // parte 7: começa sabendo as tecnologias das eras anteriores (sem doutrinas) e as básicas da Antiguidade
     F.tech = TECH.filter(t => !t.doc && !t.mg && (t.e < (KNOW[sc.tech] ?? Math.min(3, elv)) || (t.e === 0 && !t.req.length))).map(t => t.k); F.tech0 = F.tech.length;
-    F.civ = CIVIC.filter(c => c.e < Math.min(3, elv) || !c.cost).map(c => c.k); F.gov = Object.keys(GOV).filter(k => F.civ.includes(GOV[k].c)).pop(); F.pol = []; F.cu = 0; // parte 10
+    // v106: cenários do século XX conhecem as cívicas da sua era e podem começar com o governo histórico (gv)
+    F.civ = CIVIC.filter(c => c.e < Math.max(Math.min(3, elv), KNOW[sc.tech] || 0) || !c.cost).map(c => c.k); F.gov = d.gv && F.civ.includes(GOV[d.gv].c) ? d.gv : Object.keys(GOV).filter(k => F.civ.includes(GOV[k].c)).pop(); F.pol = []; F.cu = 0; // parte 10
     if (F.obj.hold) F.obj.hold.forEach(need);
     expand(m, d.t).forEach(n => { const i = need(n); g.own[i] = d.id; g.tr[i] = d.tr || 3; });
     for (const [n, v] of Object.entries(d.trT || {})) g.tr[need(n)] = v;
@@ -3031,10 +3033,11 @@ function agHtml(i) {
   if (o === me) return a ? `<p class="hint">🕵 Um agente seu protege este território e os vizinhos. <button class="mini pri" data-a="agh" data-i="${i}" ${Fa(me).gold >= 3 ? '' : 'disabled'} title="Chance de capturar cada agente rival aqui e nos vizinhos: ${50 + 10 * agLv(a)}%">Caçar espiões (3💰)</button> <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>` : n >= 0 ? `<p class="hint">🕵 <button class="mini" data-a="ags" data-n="${n}" data-i="${i}">Proteger com agente</button> +2 contra espiões aqui e nos vizinhos (1💰 por turno)</p>` : '';
   if (!a) return `<p class="hint">🕵 Espionagem: ${n >= 0 ? `<button class="mini pri" data-a="ags" data-n="${n}" data-i="${i}">Enviar agente</button> chega em ${pact(me, o, 'com') && i === Fa(o).capI ? '0 turno (embaixada)' : Math.max(1, 1 + (hops(Fa(me).capI, i) > 4 ? 1 : 0) + (hops(Fa(me).capI, i) > 8 ? 1 : 0) - (Fa(me).ab === 'espiao' ? 1 : 0)) + ' turno(s)'} · 1💰 por turno` : 'todos os seus agentes estão em campo; chame um de volta em Personagens, Espiões.'}</p>`;
   if (G.round < a.rdy) return `<p class="hint">🕵 Seu agente ${AGL[agLv(a)]} se instala aqui: faltam ${a.rdy - G.round} turno(s). <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>`;
-  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s) && !(s.sc && !G.sc[s.sc])).length, btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
-    return `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`; }).join(' ');
+  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s) && !(s.sc && !G.sc[s.sc])).length, off = [], btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
+    const b = `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`;
+    if (why) { off.push(b); return ''; } return b; }).filter(Boolean).join(' ');
   const P = spyOdds(me, i, 'ver');
-  return `<p class="hint">🕵 Agente ${AGL[agLv(a)]} · rede ${net}/3${net < 3 ? ' (+1 a cada ' + agGrow(me) + ' turnos)' : ''} · defesa do alvo ${P.def}${P.tu ? ' (o alvo virou um agente seu e vê as suas missões)' : ''} · 3💰 por missão <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p><p class="hint">${btn}</p>${lock ? `<p class="hint">Mais ${lock} missão(ões) chegam com novas tecnologias e cívicas.</p>` : ''}<p class="hint">A porcentagem é a chance de sucesso; o resto se divide entre falhar sem rastro e o agente ser pego (perdido, e o alvo ganha motivo de guerra) ou virado.</p>`;
+  return `<p class="hint">🕵 Agente ${AGL[agLv(a)]} · rede ${net}/3${net < 3 ? ' (+1 a cada ' + agGrow(me) + ' turnos)' : ''} · defesa do alvo ${P.def}${P.tu ? ' (o alvo virou um agente seu e vê as suas missões)' : ''} · 3💰 por missão <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p><p class="hint">${btn || 'Nenhuma missão possível agora.'}</p>${off.length ? `<details class="hint"><summary>${off.length} missão(ões) indisponível(is) agora</summary>${off.join(' ')}</details>` : ''}${lock ? `<p class="hint">Mais ${lock} missão(ões) chegam com novas tecnologias e cívicas.</p>` : ''}<p class="hint">A porcentagem é a chance de sucesso; o resto se divide entre falhar sem rastro e o agente ser pego (perdido, e o alvo ganha motivo de guerra) ou virado.</p>`;
 }
 // E-10 a E-13: pontos de era por marcos; a cada quarto da partida, era de ouro, sombria ou heroica
 function era(f, n, why) { const F = Fa(f); if (!F.real) return; F.ep = (F.ep || 0) + n; if (f === G.player && !G.auto) log(f, `Marco: ${why} (+${n} de era).`); }
@@ -4582,7 +4585,7 @@ async function loop0() {
   while (!G.over) {
     const f = G.order[G.cur], F = Fa(f);
     if (F.alive && F.entered) {
-      G.turnF = f; if (f === G.player && !G.auto) save(); beginTurn(f); if (G.over) return; render();
+      G.turnF = f; if (f === G.player && !G.auto) save(); beginTurn(f); if (G.over) return; if (f === G.player && !G.auto && Fa(f).reinf > 0) { cmdOpen = 'mil'; cmdMilX = false; } render();
       if (f === G.player && !G.auto) { hegCheck(); repBuild(); if (G.round > 1) { G.tab = 'imp'; G.isub = 'acoes'; } render(); if (G.round > 1 && innerWidth <= 820) { const e = $('.is-acoes .rep'); if (e) e.scrollIntoView({ block: 'start' }); else scrollTo(0, 0); } if (G.evq.length) showChoice(); return; }
       await aiTurn(f); if (G.over) return;
       finishTurn(f);
@@ -4829,7 +4832,8 @@ function aiBVal(f, k, i) {
   const y = { ...S.y }, g = goods(f), W = { food: G.lv[i] < 4 ? .6 : .15, prod: .7, gold: 1, sci: .8, pre: .5, stab: .3 };
   if (k === 'agr' && G.riv[i]) y.food++;
   y[Object.keys(S.y)[0]] += Math.min(3, G.A[i].filter(j => G.own[j] === f && built(j, k)).length);
-  let v = { zin: 1.5, zen: 1.5 + (built(i, 'rep') && !g.has('ene') ? 2 : 0), zcu: .4 * S.cu, ztu: .5 * S.hp }[k] || 0; // parte 12: zonas de base
+  // v106: a IA abre uma zona de energia (uma por vez) quando já tem Eletricidade e ainda não tem energia
+  let v = { zin: 1.5, zen: 1.5 + (built(i, 'rep') && !g.has('ene') ? 2 : 0) + (!g.has('ene') && has(f, 'ele') && !owned(f).some(j => built(j, 'zen') || G.q[j].some(x => x.k === 'zen')) ? 4 : 0), zcu: .4 * S.cu, ztu: .5 * S.hp }[k] || 0; // parte 12: zonas de base
   for (const d of G.dep[i]) if (DEP[d].z === S.z) { for (const [r, a] of Object.entries(DEP[d].y)) y[r] = (y[r] || 0) + a; if (!g.has(d)) v += DEP[d].lux ? 1.2 : d === 'fer' || d === 'cav' ? 1 : 0; }
   for (const [r, a] of Object.entries(y)) v += a * W[r];
   return v;
@@ -5162,8 +5166,65 @@ function drawRivers() {
     + real.map(([i]) => V[i].map(([d, w]) => `<path class="rv" data-i="${i}" d="${d}" stroke-width="${px(w).toFixed(2)}">${tip(i)}</path>`).join('')).join('')
     + fake.map(([i, d]) => `<clipPath id="rvc${i}"><path d="${P[i].getAttribute('d')}"/></clipPath><g clip-path="url(#rvc${i})"><path class="rvk" d="${d}" stroke-width="3.2"/><path class="rv" data-i="${i}" d="${d}" stroke-width="1.9">${tip(i)}</path></g>`).join('');
 }
+// v106 (MC-05): relevo do mundo gerado, feito no navegador com a mesma receita dos mapas inventados (maps/relevo.js,
+// modo fant): altitude pelo terreno de cada território, ruído fractal com hash da semente, costa baixa, sombreado.
+// Resolução menor que a dos mapas prontos (S = 1, eles usam 1.6) para sair em uma fração de segundo; estradas seguem o cálculo do jogo.
+function civRelief() {
+  const m = G.m, key = m.credit + '|' + m.terr.length + '|' + m.terr[0].d;
+  if (RELIEF.civ && RELIEF.civ.k === key) return;
+  const S = 1, q = S / 1.6, PW = Math.round(m.w * S), PH = Math.round(m.h * S), seed = (G.sc.civ && G.sc.civ.seed) | 0, ter = G.ter, ex = 6, pm = 1500 / q;
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const lc = cv(PW, PH), lx = lc.getContext('2d'); lx.scale(S, S); lx.fillStyle = '#fff';
+  [m.bg, ...m.terr.map(t => t.d)].filter(Boolean).forEach(d => lx.fill(new Path2D(d)));
+  const land = lx.getImageData(0, 0, PW, PH).data;
+  const ic = cv(PW, PH), ix = ic.getContext('2d'); ix.scale(S, S);
+  m.terr.forEach((t, i) => { ix.fillStyle = `rgb(${(i + 1) & 255},${(i + 1) >> 8},0)`; ix.fill(new Path2D(t.d)); });
+  const idd = ix.getImageData(0, 0, PW, PH).data, ID = new Int16Array(PW * PH).fill(-1);
+  for (let k = 0; k < ID.length; k++) { const a = idd[k * 4 + 3]; if (a === 255) ID[k] = idd[k * 4] + idd[k * 4 + 1] * 256 - 1; else if (a) ID[k] = -2; }
+  const hs = (x, y) => { let h = (x * 374761393 + y * 668265263 + seed * 144665) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hs(xi, yi), b = hs(xi + 1, yi), c = hs(xi, yi + 1), d = hs(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fbm = (x, y, o) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * vn(x * f, y * f); a *= .5; f *= 2.03; } return s / (1 - .5 ** o); };
+  const rdg = (x, y, o) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += a * (1 - Math.abs(2 * vn(x * f + 17, y * f + 31) - 1)) ** 2; a *= .5; f *= 2.03; } return s / (1 - .5 ** o); };
+  const blur = (A, r) => { r = Math.max(1, Math.round(r * q)); const B = new Float32Array(A.length); for (let p = 0; p < 3; p++) { for (let y = 0; y < PH; y++) { let s = 0; for (let x = -r; x <= r; x++) s += A[y * PW + Math.min(PW - 1, Math.max(0, x))]; for (let x = 0; x < PW; x++) { B[y * PW + x] = s / (2 * r + 1); s += A[y * PW + Math.min(PW - 1, x + r + 1)] - A[y * PW + Math.max(0, x - r)]; } } for (let x = 0; x < PW; x++) { let s = 0; for (let y = -r; y <= r; y++) s += B[Math.min(PH - 1, Math.max(0, y)) * PW + x]; for (let y = 0; y < PH; y++) { A[y * PW + x] = s / (2 * r + 1); s += B[Math.min(PH - 1, y + r + 1) * PW + x] - B[Math.max(0, y - r) * PW + x]; } } } return A; };
+  const BASE = { p: 70, c: 150, f: 240, s: 110, h: 620, m: 950, d: 260, e: 320, t: 280, w: 10 };
+  const lnd = k => land[k * 4 + 3] >= 128, tAt = k => { const i = ID[k]; return i >= 0 ? ter[i] : null; };
+  const tl = new Array(PW * PH).fill(null); for (let y = 0; y < PH; y++) { let last = null; for (let x = 0; x < PW; x++) { const k = y * PW + x, t = tAt(k); if (t) last = t; tl[k] = t || (lnd(k) ? last : null); } let nx = null; for (let x = PW - 1; x >= 0; x--) { const k = y * PW + x; if (tAt(k)) nx = tAt(k); if (!tl[k] && lnd(k)) tl[k] = nx || 'c'; } }
+  const T = new Float32Array(PW * PH), W = {}; for (const c of 'mhdtwfs') W[c] = new Float32Array(PW * PH);
+  // coordenadas em "pixels de 1.6": as escalas do ruído ficam iguais às dos mapas prontos
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const k = y * PW + x; if (!lnd(k)) continue; const X = x / q, Y = y / q, sx = Math.min(PW - 1, Math.max(0, Math.round(x + 90 * q * (fbm(X / 150, Y / 150, 4) - .5)))), sy = Math.min(PH - 1, Math.max(0, Math.round(y + 90 * q * (fbm(X / 150 + 13, Y / 150 + 7, 4) - .5)))), t = tl[sy * PW + sx] || tl[k]; if (!t) continue; T[k] = BASE[t] || 150; if (W[t]) W[t][k] = 1; }
+  blur(T, 22); for (const c in W) blur(W[c], c === 'm' ? 20 : 18);
+  const dS = new Float32Array(PW * PH); for (let k = 0; k < dS.length; k++) dS[k] = lnd(k) ? 1e4 : 0;
+  for (let y = 1; y < PH; y++) for (let x = 1; x < PW - 1; x++) { const k = y * PW + x; dS[k] = Math.min(dS[k], dS[k - 1] + 1, dS[k - PW] + 1, dS[k - PW - 1] + 1.414, dS[k - PW + 1] + 1.414); }
+  for (let y = PH - 2; y >= 0; y--) for (let x = PW - 2; x >= 1; x--) { const k = y * PW + x; dS[k] = Math.min(dS[k], dS[k + 1] + 1, dS[k + PW] + 1, dS[k + PW + 1] + 1.414, dS[k + PW - 1] + 1.414); }
+  const H = new Float32Array(PW * PH);
+  for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+    const k = y * PW + x; if (!lnd(k)) continue;
+    const X = x / q, Y = y / q, wx = X + 34 * (fbm(X / 110, Y / 110, 3) - .5), wy = Y + 34 * (fbm(X / 110 + 9, Y / 110 + 4, 3) - .5);
+    let h = T[k] * (.55 + .9 * fbm(wx / 70, wy / 70, 5)) + W.m[k] ** 1.3 * 2600 * Math.max(0, .55 * rdg(wx / 110, wy / 110, 6) + .45 * fbm(wx / 60, wy / 60, 6) - .2) + W.h[k] * 420 * (fbm(wx / 26, wy / 26, 4) - .45) + 160 * (fbm(wx / 38, wy / 38, 5) - .5) + 50 * (fbm(wx / 12, wy / 12, 3) - .5);
+    h *= Math.min(1, (dS[k] / q + 1) / 20) ** .7;
+    H[k] = Math.max(0, h);
+  }
+  const az = 315 * Math.PI / 180, alt = 45 * Math.PI / 180, Lx = Math.cos(alt) * Math.sin(az), Ly = -Math.cos(alt) * Math.cos(az), Lz = Math.sin(alt);
+  const sc = cv(PW, PH), cc = cv(PW, PH), sx2 = sc.getContext('2d'), cx2 = cc.getContext('2d'), sh = sx2.createImageData(PW, PH), co = cx2.createImageData(PW, PH);
+  const ramp = [[0, [118, 150, 92]], [150, [148, 170, 104]], [400, [190, 184, 120]], [800, [176, 148, 98]], [1400, [150, 118, 86]], [2000, [142, 128, 116]], [2700, [196, 190, 184]], [3300, [246, 244, 240]]];
+  const tint = h => { for (let i = 1; i < ramp.length; i++) if (h <= ramp[i][0]) { const [h0, a] = ramp[i - 1], [h1, c] = ramp[i], t = (h - h0) / (h1 - h0); return a.map((v, j) => v + (c[j] - v) * t); } return ramp[ramp.length - 1][1]; };
+  const TC = { d: [[218, 196, 146], .9], t: [[178, 184, 176], .55], w: [[92, 118, 88], .6], f: [[72, 112, 62], .5], s: [[52, 108, 58], .55] };
+  const fmix = (c, k, h) => { for (const t in TC) { const w = W[t][k] * TC[t][1] * (t === 'd' ? Math.max(0, 1 - h / 1600) : 1); if (w > .01) c = c.map((v, j) => v + (TC[t][0][j] - v) * w); } return c; };
+  for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) {
+    const k = y * PW + x; if (land[k * 4 + 3] < 128) continue;
+    const dzdx = (H[k + 1] - H[k - 1]) / (2 * pm) * ex, dzdy = (H[k + PW] - H[k - PW]) / (2 * pm) * ex;
+    const nl = Math.hypot(dzdx, dzdy, 1), s = Math.max(0, (-dzdx * Lx - dzdy * Ly + Lz) / nl), v = s / Lz;
+    const g = Math.round(255 * Math.min(1, .22 + .78 * Math.min(1.1, v) / 1.1 + .06));
+    sh.data.set([g, g, g, 255], k * 4);
+    const c = fmix(tint(H[k]), k, H[k]), f = Math.max(.42, Math.min(1.18, .25 + .75 * v));
+    co.data.set([Math.min(255, c[0] * f), Math.min(255, c[1] * f), Math.min(255, c[2] * f), 255], k * 4);
+  }
+  sx2.putImageData(sh, 0, 0); cx2.putImageData(co, 0, 0);
+  RELIEF.civ = { k: key, s: sc.toDataURL('image/webp', .82), c: cc.toDataURL('image/webp', .82) };
+}
 function buildMap() {
   const m = G.m; svg = $('#map');
+  if (G.sc.map === 'civ') civRelief();
   vb = { x: 0, y: 0, w: m.w, h: m.h };
   // UI (celular): começa aproximado na capital do jogador, que o mapa inteiro fica miúdo em 360 px
   const cap = innerWidth <= 820 && G.player && G.F[G.player] && m.terr[G.F[G.player].capI];
@@ -5969,9 +6030,9 @@ function renderSide() {
   // v62 (UI-37): as etapas do turno ficam na barra inferior (#actbar, dentro de #cmd); o painel mostra os detalhes da etapa atual
   let ph = '';
   const K = ' title="Atalho: Enter"', repN = my && G.rep && G.rep.r === G.round ? ['lost', 'vs', 'won', 'mine', 'world'].reduce((s, k) => s + G.rep[k].length, 0) : 0, advl = (repN ? ` <button class="lnk warn" data-a="advgo" title="O que mudou desde o seu último turno. Abre o painel do turno.">📜 ${repN} novidade(s)</button>` : '') + (adv.length && my ? ` <button class="lnk warn" data-a="advgo" title="${esc(adv.map(x => x.t).join(' '))}">⚠ ${adv.length} pendência(s)</button>` : '');
-  const bar = (hint, btns) => `<div id="actbar" class="cturn" role="region" aria-label="Etapas do turno"><span class="cth">${hint}</span>${btns ? `<span class="tsr">${btns}</span>` : ''}</div>`;
-  if (G.over) { ph = `<p>Partida encerrada.</p>`; cmdTurn = bar('Partida encerrada', `<button class="pri te" data-a="menu"${K}>Novo jogo</button>`); }
-  else if (!my) { ph = `<p class="hint">Aguardando ${esc(CF ? CF.n : '')}…</p>${forces}`; cmdTurn = bar(`<i class="dot" style="background:${CF ? CF.c : '#888'}"></i>Vez de ${esc(CF ? CF.n : '')}…`, ''); }
+  const bar = (hint, btns) => `<div id="actbar" class="cturn" role="region" aria-label="Etapas do turno"><span class="cth">${hint}</span>${btns ? `<span class="tsr">${btns}<!--mx--></span>` : ''}</div>`;
+  if (G.over) { ph = `<p>Partida encerrada.</p>`; cmdTurn = bar('Partida encerrada', ''); cmdEnd = `<button class="cb cend" data-a="menu"${K}><span class="ci">🏁</span><span>Novo jogo</span><small class="cs">partida encerrada</small></button>`; }
+  else if (!my) { ph = `<p class="hint">Aguardando ${esc(CF ? CF.n : '')}…</p>${forces}`; cmdTurn = bar(`<i class="dot" style="background:${CF ? CF.c : '#888'}"></i>Vez de ${esc(CF ? CF.n : '')}…`, ''); cmdEnd = `<button class="cb cend" data-a="end" aria-disabled="true" title="Vez de ${esc(CF ? CF.n : '')}"><span class="ci">⏳</span><span>Aguarde</span><small class="cs">vez de ${esc(CF ? CF.n : '')}</small></button>`; }
   else {
     const need = F.reinf > 0, mov = G.phase === 'mov', left = mov ? G.mv.reduce((s, v) => s + (v || 0), 0) : 0;
     let hint;
@@ -6000,8 +6061,8 @@ function renderSide() {
     cmdTurn = bar(`<span>${hint}</span>${advl}`,
       S(1, need ? `Distribuir <b>${F.reinf}</b>` : 'Distribuir', need ? 'cur' : 'done', 'tstep', 'ref', need ? 'Etapa militar 1: ponha os reforços no mapa. É a única obrigatória. Toque para ver os detalhes.' : 'Reforços distribuídos.') +
       S(2, 'Atacar', need ? 'off' : mov ? 'done' : 'cur', 'tstep', 'atk', need ? 'Distribua os reforços antes de atacar.' : mov ? 'Os ataques deste turno terminaram quando o remanejamento começou.' : 'Opcional: clique num território seu e num vizinho. Toque para ver as frentes abertas.', need) +
-      S(3, mov ? `Remanejar <b>${left}</b>` : 'Remanejar', need ? 'off' : mov ? 'cur' : '', mov ? 'tstep' : 'toMov', mov ? 'mov' : '', need ? 'Distribua os reforços antes de remanejar.' : mov ? 'Mova tropas entre territórios seus vizinhos.' : 'Opcional: encerra os ataques deste turno e libera mover tropas entre territórios seus. Obras, pesquisa e governo continuam liberados.', need) +
-      `<button class="pri te" data-a="end" title="${need ? 'Distribua os reforços para poder encerrar o turno.' : 'Passa a vez. Atalho: Enter'}"${need ? ' aria-disabled="true"' : ''}>Encerrar turno</button>`);
+      S(3, mov ? `Remanejar <b>${left}</b>` : 'Remanejar', need ? 'off' : mov ? 'cur' : '', mov ? 'tstep' : 'toMov', mov ? 'mov' : '', need ? 'Distribua os reforços antes de remanejar.' : mov ? 'Mova tropas entre territórios seus vizinhos.' : 'Opcional: encerra os ataques deste turno e libera mover tropas entre territórios seus. Obras, pesquisa e governo continuam liberados.', need));
+    cmdEnd = `<button class="cb cend${need ? '' : ' pri'}" data-a="end" title="${need ? 'Distribua os reforços para poder encerrar o turno.' : 'Passa a vez. Atalho: Enter'}"${need ? ' aria-disabled="true"' : ''}><span class="ci">⏭</span><span>Encerrar<span class="cl2"> turno</span></span><small class="cs">${need ? 'distribua antes' : 'tecla Enter'}</small></button>`;
   }
   $('#phase').innerHTML = ph;
   renderCmd(adv);
@@ -6124,7 +6185,7 @@ function rules() {
   <p><b>Estradas e rede de bens.</b> Os bens (sal, ferro, pedra, luxos…) só valem para o império quando o território que os explora está na rede: a capital, os territórios seus ligados a ela por estrada (os dois lados com estrada) e os portos seus, que se ligam entre si. Uma trilha liga ainda os vizinhos de quem está na rede. Perder um território de passagem corta a rede. Na rede não falta suprimento. No remanejamento, pela estrada as tropas andam até 2 territórios (3 com estrada pavimentada), e de um porto seu vão a qualquer outro porto seu. Estrada em montanha e pântano custa o dobro; em deserto, 50% a mais. Veja a lente Rede.</p>
   <p><b>Comércio.</b> O botão Rotas (em Economia) abre o painel de comércio. Abrir uma rota custa 1 ação e ${ECON.route} ouro, e ela começa a render no turno seguinte; você abre 1 rota por mercado, porto e banco. Rota interna (mercado nas duas pontas) dá +1 produção no destino e põe os bens dele na rede. Caravana (caravançará até um mercado alheio a 4 territórios) dá +2 ouro a cada lado e traz 1 bem que lhe falta; rota marítima (porto com armazém até um porto alheio) dá +3 a cada lado e traz 2 bens, mas sem frota (2 travessias) os piratas a atacam às vezes. Rota com quem tem uma tecnologia que você não tem barateia essa pesquisa em 20%. Guerra, embargo ou perda da ponta desfazem a rota, e quem toma a ponta de uma rota alheia pilha o ouro de 2 turnos.</p>
   <p><b>Freios da guerra.</b> Desgaste da blitz: as ${ECON.blitz} primeiras conquistas de cada turno são livres; a partir da ${ECON.blitz + 1}ª, cada uma custa ${ECON.blitzS}, depois ${2 * ECON.blitzS}, ${3 * ECON.blitzS}… de estabilidade e deixa 1 tropa para trás. Última resistência: a capital de quem tem até 2 territórios defende com +1. Perder territórios soma cansaço uma vez por rodada, e só a primeira agitação da rodada contra uma facção pega inteira (as outras valem 1/3).Território conquistado fica ocupado por ${ECON.occ} turnos: não conta para renda e reforços, produz metade e é o primeiro a se revoltar. Cada turno em campanha soma cansaço de guerra, que come a estabilidade; turnos de paz e festividades o reduzem. Atacar de um território a mais de ${ECON.sup} passos da capital, de um quartel, de um depósito de suprimentos ou de um porto custa 1 dado. A Bateria costeira soma +1 à defesa contra desembarques, a Fábrica de munições soma +1 aos ataques que saem dela, e a Academia naval dá +1 travessia.</p>
-  <p><b>O turno.</b> O turno é livre: obras, pesquisa, governo, diplomacia, comércio e recrutamento podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 distribuir os reforços, 2 atacar, 3 remanejar. Atacar e remanejar são opcionais; os reforços precisam estar distribuídos para remanejar e encerrar o turno; ao atacar, o jogo oferece pôr os que faltam no território que ataca. As etapas ficam na barra inferior.</p>
+  <p><b>O turno.</b> O turno é livre: obras, pesquisa, governo, diplomacia, comércio e recrutamento podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 distribuir os reforços, 2 atacar, 3 remanejar. Atacar e remanejar são opcionais; os reforços precisam estar distribuídos para remanejar e encerrar o turno; ao atacar, o jogo oferece pôr os que faltam no território que ataca. Atacar vale a qualquer momento do turno; depois que você começa a remanejar, os ataques do turno terminam, mas o resto continua liberado. As etapas ficam no tema Militar da barra de baixo, que abre sozinho no começo do seu turno para a distribuição. Encerrar turno fica na mesma barra, ao lado de Buscar.</p>
   <p><b>1. Reforços.</b> Tropas grátis: a soma dos níveis dos territórios não ocupados ÷ 3 (mínimo 3), +1 com ferro e +1 com cavalos explorados, mais regiões completas, capitais e quartéis.</p>
   <p><b>Comandos.</b> Os comandos ficam na barra sob o mapa (Militar, Obras, Pesquisa, Governo, Diplomacia, Economia e Vitórias); cada item diz o que faz, o custo e o motivo quando está indisponível. A lupa (tecla B ou /) busca um comando pelo que você quer fazer. Não há limite de ações por turno: o que segura você é o ouro, as tropas e o prestígio. Festividades, impostos e agitadores valem 1 vez por turno.</p>
   <ul>
@@ -6183,7 +6244,7 @@ function showSetup() {
     $('#lds').innerHTML = ldPickHtml(sc);
     $('#cons').innerHTML = ['Históricos', 'Sorteados'].map((t, k) => `<button class="${+pickR === k ? 'on' : ''}" data-a="cons" data-c="${k}" title="Históricos: cada rival usa o primeiro líder da lista. Sorteados: cada rival sorteia entre os seus.">${t}</button>`).join('');
     { const f = sc.f.find(x => x.id === pickF), Ls = leadersOf(sc.id, f), L = LEN[pickL] || Object.values(LEN)[0], ld = Ls[pickLd] || Ls[0];
-      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno, atacam com menos vantagem e aproveitam em comida a produção das regiões sem obra'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Rivais:</b> ${+pickR ? 'cada um sorteia um líder entre os seus' : 'cada um usa o líder histórico principal'}.`; }
+      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno, atacam com menos vantagem e aproveitam em comida a produção das regiões sem obra'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Guerra naval, ${NVM[pickN][0]}:</b> ${esc(NVM[pickN][1])} <b>Líderes rivais, ${+pickR ? 'sorteados' : 'históricos'}:</b> ${+pickR ? 'cada rival sorteia um líder entre os seus, com outros traços e poderes, e cada partida fica diferente' : 'cada rival usa o seu líder histórico principal'}.`; }
     $('#nvm').innerHTML = Object.entries(NVM).map(([k, [n, d]]) => `<button class="${pickN === k ? 'on' : ''}" data-a="nvm" data-n="${k}" title="${esc(d)}">${n}</button>`).join(''); // v89
     $('#len').innerHTML = Object.entries(LEN).map(([k, L]) => `<button class="${pickL === k ? 'on' : ''}" data-a="len" data-l="${k}" title="Obras e tecnologias custam ×${L.k}; objetivo mantido por ${L.hold} turnos; ${L.leg} de legado vence.">${L.n} · ${L.r} rodadas</button>`).join('');
   }
@@ -6204,7 +6265,7 @@ function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false, nv = 'trv'
 // v57 (UI-31): tutorial guiado. Escurece a tela, ilumina a função ensinada e explica em um cartão ao lado.
 // UI-35 (v60): barra de comandos sob o mapa. Tudo o que o jogador pode fazer no império fica a um toque, agrupado por tema;
 // cada item diz o que faz, quanto custa e, quando está indisponível, o motivo por escrito
-let cmdOpen = null, cmdAdv = [], cmdQ = '', cmdTurn = '';
+let cmdOpen = null, cmdAdv = [], cmdQ = '', cmdTurn = '', cmdEnd = '', cmdMilX = false; // v106: o quadro do turno abre em Militar (cmdMilX: lista de ordens aberta)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 // v61 (UI-36): palavras que o jogador digitaria para achar cada comando na busca
 const CMDKW = { atk: 'atacar guerra invadir conquistar batalha frente', toMov: 'mover tropas remanejar deslocar', end: 'passar terminar fim turno vez', rec: 'tropas exercito soldados comprar reforco', merc: 'tropas exercito soldados contratar', air: 'aviao bombardear atacar', govm: 'politica religiao crenca civica panteao anarquia lei', figm: 'lider governador figura heroi nomear', fest: 'estabilidade felicidade revolta festa povo', colo: 'populacao nivel cidade aldeia migrar crescer', dipl: 'paz tregua alianca pacto guerra proposta acordo', infl: 'anexar neutro rebelde prestigio expandir', agit: 'sabotar estabilidade rival espiao revolta', routes: 'comercio ouro bens mercado porto dinheiro', tax: 'ouro dinheiro imposto cobrar', trade: 'trocar recursos comida producao cambio vender', cmdObr: 'construir construcao estrutura fila edificio erguer', techs: 'tecnologia ciencia saber pesquisar arvore', vicm: 'vencer objetivo ganhar legado dominacao', rules: 'manual ajuda como jogar', tut: 'ajuda aprender como jogar', save: 'gravar guardar', keys: 'teclado teclas' };
@@ -6255,22 +6316,25 @@ function cmdFind(gs) {
   const ws = norm(cmdQ).split(/\s+/).filter(Boolean), hit = all.filter(x => { const t = norm(`${x.n} ${x.d} ${CMDKW[x.k || x.a] || ''}`); return ws.every(w => t.includes(w)); });
   return hit.length ? hit.map(cmdItem).join('') : '<p class="hint">Nada encontrado. Tente outra palavra, como "tropas", "ouro" ou "paz".</p>';
 }
-function cmdToggle(g, kb) { cmdOpen = cmdOpen === g ? null : g; cmdQ = ''; renderCmd(); const f = (kb || g === 'bus') && !tut && $('#cmd .cmdm input, #cmd .cmdm button'); if (f) f.focus(); }
+function cmdToggle(g, kb) { cmdOpen = cmdOpen === g ? null : g; cmdMilX = !!kb; cmdQ = ''; renderCmd(); const f = (kb || g === 'bus') && !tut && $('#cmd .cmdm input, #cmd .cmdm button'); if (f) f.focus(); }
 function renderCmd(adv) {
   if (adv) cmdAdv = adv;
   const box = $('#cmd'); if (!box || !G || !G.player || !Fa(G.player)) return;
   const gs = cmdGroups(), open = gs.find(g => g[0] === cmdOpen && g[3]), bus = cmdOpen === 'bus';
   const fi = [...box.querySelectorAll('.cmdm input,.cmdm button')].indexOf(document.activeElement), sel = bus && $('#cmq') ? $('#cmq').selectionStart : null;
   const pend = ks => cmdAdv.filter(x => ks.includes(x.k)).map(x => `<div class="cmp"><span>${x.ic} ${esc(x.t)}</span><button class="mini pri" data-a="adv" data-k="${x.k}"${x.i != null ? ` data-i="${x.i}"` : ''}>${x.lab}</button></div>`).join('');
-  box.innerHTML = cmdTurn + (bus ? `<div class="cmdm" role="dialog" aria-label="Buscar comando"><input id="cmq" type="search" autocomplete="off" aria-label="O que você quer fazer?" placeholder="O que você quer fazer? Ex.: atacar, ouro, paz" value="${esc(cmdQ)}"><div id="cmr">${cmdFind(gs)}</div></div>`
-    : open ? `<div class="cmdm" role="menu" aria-label="${open[2]}"><p class="cmh">${open[1]} ${open[2]}<small>${esc(open[6])}</small></p>${pend(open[7])}${open[3].map(cmdItem).join('')}</div>` : '') +
-    `<div class="cbar" role="toolbar" aria-label="Comandos do império">${gs.map(([g, ic, n, its, a, dot, st, , hk]) => { const on = its && its.some(x => x.on); return `<button class="cb${cmdOpen === g ? ' open' : ''}${on ? ' on' : ''}" data-a="${its ? 'cmd' : a}" data-g="${g}"${its ? ` aria-haspopup="menu" aria-expanded="${cmdOpen === g}"` : ''} title="${n}: ${esc(st)}${dot ? ', com pendência' : ''}. Tecla ${hk}."><span class="ci">${ic}</span><span>${n}</span><small class="cs">${esc(st)}</small>${dot ? '<i class="cdot"></i>' : ''}</button>`; }).join('')}<button class="cb bus${bus ? ' open' : ''}" data-a="cmd" data-g="bus" aria-expanded="${bus}" aria-label="Buscar comando" title="Buscar comando: digite o que você quer fazer. Tecla B ou /."><span class="ci">🔎</span><span class="cl">Buscar</span><small class="cs">tecla B</small></button></div>`;
+  const mil = cmdOpen === 'mil', mx = `<button class="ts mx${cmdMilX ? ' cur' : ''}" data-a="milx" aria-expanded="${cmdMilX}" title="Recrutar, mercenários, cartas e as outras ordens militares"><i>⚔</i><span>Ordens</span></button>`;
+  box.innerHTML = (mil ? cmdTurn.replace('<!--mx-->', mx) : '') + (bus ? `<div class="cmdm" role="dialog" aria-label="Buscar comando"><input id="cmq" type="search" autocomplete="off" aria-label="O que você quer fazer?" placeholder="O que você quer fazer? Ex.: atacar, ouro, paz" value="${esc(cmdQ)}"><div id="cmr">${cmdFind(gs)}</div></div>`
+    : open && (!mil || cmdMilX) ? `<div class="cmdm" role="menu" aria-label="${open[2]}"><p class="cmh">${open[1]} ${open[2]}<small>${esc(open[6])}</small></p>${pend(open[7])}${open[3].map(cmdItem).join('')}</div>` : '') +
+    `<div class="cbar" role="toolbar" aria-label="Comandos do império">${gs.map(([g, ic, n, its, a, dot, st, , hk]) => { const on = its && its.some(x => x.on); return `<button class="cb${cmdOpen === g ? ' open' : ''}${on ? ' on' : ''}" data-a="${its ? 'cmd' : a}" data-g="${g}"${its ? ` aria-haspopup="menu" aria-expanded="${cmdOpen === g}"` : ''} title="${n}: ${esc(st)}${dot ? ', com pendência' : ''}. Tecla ${hk}."><span class="ci">${ic}</span><span>${n}</span><small class="cs">${esc(st)}</small>${dot ? '<i class="cdot"></i>' : ''}</button>`; }).join('')}<button class="cb bus${bus ? ' open' : ''}" data-a="cmd" data-g="bus" aria-expanded="${bus}" aria-label="Buscar comando" title="Buscar comando: digite o que você quer fazer. Tecla B ou /."><span class="ci">🔎</span><span class="cl">Buscar</span><small class="cs">tecla B</small></button>${cmdEnd}</div>`;
+  const bb = $('#battle'); if (bb) bb.style.bottom = innerWidth > 820 ? box.offsetHeight + 18 + 'px' : ''; // a caixa da batalha fica sempre acima da barra (o quadro do turno muda de altura)
   const fs = [...box.querySelectorAll('.cmdm input,.cmdm button')];
   if (fi >= 0 && fs[fi] && !tut) { fs[fi].focus(); if (sel != null && fs[fi].id === 'cmq') fs[fi].setSelectionRange(sel, sel); } // a tela é redesenhada a cada ação: o foco e o cursor ficam onde estavam
 }
 // Cada passo: [alvo (seletor ou função), título, texto, preparo opcional]. O tutorial não muda a partida: só troca abas e devolve tudo ao sair.
 const tutTab = (tab, sub) => () => { cmdOpen = null; sideOpen(); G.tab = tab; if (tab === 'imp') G.isub = sub || 'acoes'; if (tab === 'obr') G.osub = sub || 'fil'; if (tab === 'reg') { G.sel = Fa(G.player).capI; G.rsub = sub || 'fro'; } render(); };
-const tutCmd = g => () => { tutTab('imp')(); cmdOpen = g; cmdQ = ''; renderCmd(); const m = $('#cmd .cmdm'); if (m && innerWidth <= 820) m.style.maxHeight = '30dvh'; }; // no celular o menu encolhe para o cartão do tutorial caber acima dele
+const tutCmd = g => () => { tutTab('imp')(); cmdOpen = g; cmdMilX = true; cmdQ = ''; renderCmd(); const m = $('#cmd .cmdm'); if (m && innerWidth <= 820) m.style.maxHeight = '30dvh'; }; // no celular o menu encolhe para o cartão do tutorial caber acima dele
+const tutMil = () => { tutTab('imp')(); cmdOpen = 'mil'; cmdMilX = false; renderCmd(); };
 const tutFit = () => { vb = { x: 0, y: 0, w: G.m.w, h: G.m.h }; setVB(); };
 const TUT = [
   [null, 'Bem-vindo a Soberania', 'Você comanda uma nação num mapa histórico: cresce, constrói, negocia e, quando precisar, guerreia. Este tutorial passa por toda a tela, uma função de cada vez. A parte iluminada é a que está sendo explicada. Use Avançar e Voltar, as setas do teclado, ou Esc para sair. Nada do que você vê aqui altera a sua partida.'],
@@ -6279,7 +6343,7 @@ const TUT = [
   [() => `#badges .b[data-i="${Fa(G.player).capI}"]`, 'O marcador de um território', 'O número é a quantidade de tropas. O anel dourado marca uma capital: perder a sua enfraquece muito o império. Embaixo vem o nome e, de Vila em diante, o porte (Vila, Cidade, Metrópole). Ao aproximar o mapa, a cidade aparece desenhada, com as obras que você construiu.', tutFit],
   ['#lens', 'Lentes do mapa', 'Trocam o que o mapa mostra. Dono: quem controla cada território. Relevo: o terreno desenhado, com as fronteiras em faixa. Terreno: planície, montanha, floresta, que mudam a defesa e o que dá para construir. Zonas: o que cada território produz. Recursos: jazidas e bens. Rede: quais territórios estão ligados à sua capital por estrada e porto. Mares: o nome de cada zona marítima e o litoral de cada uma.'],
   ['#zoom', 'Zoom', 'Aproximar, afastar e voltar ao mapa inteiro. De longe você vê cores, tropas e nomes; de perto, cidades, obras e caminhos.'],
-  ['#actbar', 'O seu turno, passo a passo', 'O turno é livre: obras, pesquisa, governo, diplomacia e comércio podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 Distribuir os reforços, 2 Atacar, 3 Remanejar. Atacar e remanejar são opcionais; distribuir é obrigatório para encerrar o turno. Tocar numa etapa abre os detalhes dela no painel. ', tutTab('imp')],
+  ['#actbar', 'O seu turno, passo a passo', 'O turno é livre: obras, pesquisa, governo, diplomacia e comércio podem ser feitos a qualquer momento. Só a parte militar tem ordem: 1 Distribuir os reforços, 2 Atacar, 3 Remanejar. Atacar e remanejar são opcionais; distribuir é obrigatório para encerrar o turno. Este quadro fica no tema Militar da barra de baixo: abre sozinho no começo do seu turno, para distribuir, e você o fecha ou reabre quando quiser. Depois de distribuir, atacar vale a qualquer momento do turno. Tocar numa etapa abre os detalhes dela no painel. ', tutMil],
   ['#phase', 'Etapa 1: Reforços', 'No começo do turno você recebe tropas novas. A conta aparece aqui: o porte dos seus territórios, as regiões completas, as capitais e os quartéis. Clique nos seus territórios no mapa para posicionar uma tropa por clique; com um território seu selecionado, a barra oferece pôr todas nele de uma vez. Reforce as fronteiras ameaçadas antes de pensar em atacar.', tutTab('imp')],
   ['#ptabs', 'O painel abre quando você pede', 'O painel lateral começa fechado, para o mapa ocupar a tela. Ele abre ao tocar num território (a ficha dele) ou pela barra de baixo: as etapas do turno, Obras e Império. O título diz o que está aberto e o ✕ fecha. O atalho I alterna entre o turno e a região; Esc fecha.', tutTab('imp')],
   ['#me .fh', 'A sua nação e o seu líder', 'O nome da facção, o líder com o traço dele e o governo atual. Em Poderes do líder você vê os bônus que valem a partida inteira. Cada líder puxa para um estilo de jogo: conquista, comércio, ciência ou fé.', tutTab('imp', 'obj')],
@@ -6303,8 +6367,8 @@ const TUT = [
   ['#info .kpis', 'Aba Região: a ficha do território', 'Tropas, porte e o que o território rende por turno em comida, produção, ouro e saber. A sobra de comida faz o território crescer em oito portes, de Aldeia a Megalópole, desde que haja moradia e emprego; portes maiores abrem mais zonas para construir. Com fome, ele encolhe.', tutTab('reg', 'fro')],
   ['#info .stabs', 'Fronteiras, Obras e Detalhes', 'Fronteiras lista os vizinhos com as ações possíveis. Obras mostra o que existe e o que dá para construir neste território. Detalhes traz terreno, jazidas, rede de estradas e explicações de cada número.', tutTab('reg', 'fro')],
   ['#info .rs', 'Fronteiras: atacar, influenciar e mover', 'Para cada vizinho você vê o dono, as tropas e o que pode fazer. Atacar mostra a chance de vencer, já com os bônus dos dois lados. Influenciar tenta trazer um território neutro sem luta, gastando prestígio. Mover leva tropas para um território seu. Quando uma ação não é possível, o motivo aparece escrito.', tutTab('reg', 'fro')],
-  ['#actbar', 'Atacar', 'Clique num território seu e depois no vizinho inimigo: não há nada a declarar. Se faltarem reforços por distribuir, o jogo oferece colocá-los no território que ataca. O painel mostra as frentes abertas, com a chance de vencer em cada uma. Turnos seguidos com ataques cansam o povo. Atacar quem está em trégua ou é aliado abre antes um aviso com todas as consequências. ', () => { tutTab('imp')(); $('#phase').scrollIntoView({ block: 'nearest' }); }],
-  ['#actbar', 'Remanejar e encerrar', 'Remanejar move tropas entre territórios seus vizinhos: cada tropa anda uma vez e sempre fica ao menos uma no lugar. Ao começar o remanejamento, os ataques do turno terminam, mas obras, pesquisa e governo continuam liberados. Encerrar turno passa a vez; se a pesquisa estiver parada ou houver proposta sem resposta, o jogo avisa antes. ', tutTab('imp')],
+  ['#actbar', 'Atacar', 'Clique num território seu e depois no vizinho inimigo: não há nada a declarar. Se faltarem reforços por distribuir, o jogo oferece colocá-los no território que ataca. O painel mostra as frentes abertas, com a chance de vencer em cada uma. Turnos seguidos com ataques cansam o povo. Atacar quem está em trégua ou é aliado abre antes um aviso com todas as consequências. ', () => { tutMil(); $('#phase').scrollIntoView({ block: 'nearest' }); }],
+  ['#actbar', 'Remanejar e encerrar', 'Remanejar move tropas entre territórios seus vizinhos: cada tropa anda uma vez e sempre fica ao menos uma no lugar. Ao começar o remanejamento, os ataques do turno terminam, mas obras, pesquisa e governo continuam liberados. Encerrar turno fica na barra de baixo, ao lado de Buscar, e passa a vez (atalho Enter); se a pesquisa estiver parada ou houver proposta sem resposta, o jogo avisa antes. ', tutMil],
   ['#me .stabs [data-k=obj]', 'Como vencer', 'Cumpra o objetivo da sua facção e segure-o por alguns turnos seguidos, ou alcance a meta de legado, ou elimine os rivais. Objetivo e legado só valem depois do primeiro terço da partida, então os primeiros turnos são para crescer. Se as rodadas acabarem, vence quem mais cresceu. Você perde se ficar sem territórios.', tutTab('imp', 'acoes')],
   ['#top [data-a=tut]', 'Ajuda sempre à mão', 'Este tutorial pode ser reaberto aqui a qualquer momento. O botão do teclado lista os atalhos, Regras traz o manual completo e o Guia na seção Ações acompanha os seus primeiros turnos. Boa partida.'],
 ];
@@ -6343,7 +6407,7 @@ function tutPlace(el, again) {
   const box = $('#tut'), hole = box.firstElementChild, card = box.lastElementChild, W = innerWidth, H = innerHeight, m = 10;
   let r = el ? el.getBoundingClientRect() : { left: W / 2, top: H / 2, width: 0, height: 0 };
   const cut = el && W <= 820 && el.closest('#side') && !el.closest('#actbar,#ptabs'); // celular: o foco não invade as abas presas nem a barra de ação fixa
-  const lo = cut ? $('#ptabs').getBoundingClientRect().bottom + 2 : 4, hi = cut ? $('#actbar').getBoundingClientRect().top - 4 : H - 4;
+  const lo = cut ? $('#ptabs').getBoundingClientRect().bottom + 2 : 4, hi = cut ? ($('#actbar') || $('#cmd')).getBoundingClientRect().top - 4 : H - 4;
   const x = Math.max(4, r.left - 6), y = Math.max(lo, r.top - 6), w = Math.min(W - 4, r.left + r.width + 6) - x, h = Math.max(0, Math.min(hi, r.top + r.height + 6) - y);
   Object.assign(hole.style, el ? { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' } : { left: W / 2 + 'px', top: H / 2 + 'px', width: '0px', height: '0px' }); hole.classList.toggle('none', !el);
   card.style.maxWidth = Math.min(380, W - 2 * m) + 'px'; const cw = card.offsetWidth, ch = card.offsetHeight;
@@ -6360,8 +6424,10 @@ function tutPlace(el, again) {
 }
 addEventListener('resize', () => { if (tut) tutShow(); });
 document.addEventListener('click', e => {
-  if (e.target.closest('#cmd [aria-disabled=true]')) return; // item apagado: o motivo já está escrito nele
-  if (cmdOpen && !e.target.closest('[data-a=cmd],#cmq')) setTimeout(() => { cmdOpen = null; renderCmd(); }, 0); // qualquer clique fora fecha o menu de comandos
+  if (e.target.closest('#cmd [aria-disabled=true]') && !e.target.closest('.cend')) return; // item apagado: o motivo já está escrito nele
+  if (e.target.closest('#cmd .cend[aria-disabled=true]') && G && G.turnF === G.player && !G.over) { cmdOpen = 'mil'; cmdMilX = false; renderCmd(); return toast('Distribua os reforços antes de encerrar o turno: toque nos seus territórios.'); }
+  if (cmdOpen === 'mil' && e.target.closest('#map,#side,#actbar,#modal,#battle,[data-a=milx]')) { if (cmdMilX && e.target.closest('#map')) setTimeout(() => { cmdMilX = false; renderCmd(); }, 0); }
+  else if (cmdOpen && !e.target.closest('[data-a=cmd],#cmq')) setTimeout(() => { cmdOpen = null; renderCmd(); }, 0); // qualquer clique fora fecha o menu de comandos
   const fh = e.target.closest('h4.fh4'); if (fh && !e.target.closest('button')) return foldToggle(fh);
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a;
@@ -6396,7 +6462,7 @@ document.addEventListener('click', e => {
   else if (a === 'demb') { const o = el.dataset.f, k = tk(G.player, o); if (G.emb.has(k)) G.emb.delete(k); else { G.emb.add(k); checkRoutes(); log(G.player, `Você declara embargo a ${fname(o)}.`); } render(); }
   else if (a === 'lens') { G.lens = el.dataset.l; renderMap(); }
   else if (a === 'zin') zoomBtn(1 / 1.4); else if (a === 'zout') zoomBtn(1.4); else if (a === 'zfit') { vb = { x: 0, y: 0, w: G.m.w, h: G.m.h }; setVB(); }
-  else if (a === 'toMov') toPhase('mov'); else if (a === 'end') endAsk();
+  else if (a === 'toMov') toPhase('mov'); else if (a === 'end') endAsk(); else if (a === 'milx') { cmdMilX = !cmdMilX; renderCmd(); }
   else if (a === 'tstep') { G.tab = 'imp'; G.isub = 'acoes'; sideOpen(); render(); $('#phase').scrollIntoView({ block: 'start' }); }
   else if (a === 'side') { $('#game').classList.toggle('noside'); render(); }
   else if (a === 'all') addAll();
@@ -6477,7 +6543,7 @@ document.addEventListener('keydown', e => {
   }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('h4.fh4')) { e.preventDefault(); return foldToggle(e.target); }
   const mo = !$('#modal').hidden;
-  if (cmdOpen) { // menu de comandos: Esc fecha, setas andam pelos itens, Enter na busca aciona o primeiro resultado
+  if (cmdOpen && !mo) { // menu de comandos (com janela aberta, Esc fecha a janela primeiro): Esc fecha, setas andam pelos itens, Enter na busca aciona o primeiro resultado
     if (e.key === 'Escape') { const g = cmdOpen; cmdOpen = null; renderCmd(); const b = $(`#cmd [data-g=${g}]`); if (b) b.focus(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const bs = [...$('#cmd').querySelectorAll('.cmdm input,.cmdm button')]; if (bs.length) { e.preventDefault(); bs[(bs.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); } return; }
     if (inp && e.key === 'Enter') { const b = $('#cmr .cmi:not([aria-disabled])'); if (b) b.click(); return; }
@@ -6487,7 +6553,7 @@ document.addEventListener('keydown', e => {
   if (mo || !G || $('#game').hidden) return;
   if (e.key.toLowerCase() === 'i') { G.tab = G.tab === 'reg' ? 'imp' : 'reg'; sideOpen(); return render(); } // v49: alterna Império e Região
   const k = e.key.toLowerCase();
-  if (k === 'enter') { if (e.target.closest && e.target.closest('button,a,[tabindex]')) return; const b = $('#battle:not([hidden]) button.pri:not(:disabled)') || $('#actbar .pri:not([aria-disabled])'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (k === 'enter') { if (e.target.closest && e.target.closest('button,a,[tabindex]')) return; const b = $('#battle:not([hidden]) button.pri:not(:disabled)') || $('#cmd .cend:not([aria-disabled])'); if (b) { e.preventDefault(); b.click(); } return; }
   if (/^[1-9]$/.test(k)) { const b = document.querySelectorAll('#lens button')[+k - 1]; if (b) b.click(); return; }
   if (k === '?') return keysModal();
   const hk = { m: 'mil', e: 'eco', b: 'bus', '/': 'bus' }[k]; if (hk) { e.preventDefault(); return cmdToggle(hk, true); }

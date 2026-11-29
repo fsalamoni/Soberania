@@ -67,8 +67,8 @@ p{margin:.35em 0}
 .ldc small{color:var(--mute);font-size:12px}
 .ldc .pw,.ab.pw{color:var(--brass)}
 .startrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-#diff,#len{display:flex;gap:4px;flex-wrap:wrap}
-#len .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+#diff,#len,#nvm,#cons{display:flex;gap:4px;flex-wrap:wrap}
+#len .on,#nvm .on,#cons .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
 label.file{cursor:pointer;border:1px solid var(--line);background:var(--deck2);border-radius:6px;padding:7px 11px;font-size:14px}
 ul.q{list-style:none;margin:4px 0;padding:0;font-size:12.5px}
 ul.q li{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0}
@@ -136,6 +136,7 @@ path.t.off{fill:#1b222b!important;fill-opacity:1;cursor:default}
 #cmd{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:calc(100% - 16px);z-index:2}
 .cbar{display:flex;gap:2px;padding:4px;background:#0f1924f5;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0009;overflow-x:auto;scrollbar-width:none}
 .cb{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:66px;min-height:48px;padding:5px 6px 4px;font-size:11.5px;background:transparent;border:1px solid transparent;border-radius:9px;color:var(--text);white-space:nowrap}
+.cb.cend{margin-left:4px;border-color:var(--line)}.cb.cend.pri{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}.cb.cend.pri .cs{color:var(--brass-ink)}.cb.cend[aria-disabled]{opacity:.6}
 .cb .ci{font-size:18px;line-height:1.1}.cb:hover{background:#ffffff12}.cb.open{border-color:var(--brass);background:#ffffff14}.cb.on{color:var(--brass)}
 .cdot{position:absolute;top:4px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px #0f1924}
 .cmdm{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:min(400px,calc(100vw - 16px));max-height:min(60vh,420px);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:8px;background:#0f1924fa;border:1px solid var(--brass);border-radius:12px;box-shadow:0 12px 32px #000b}
@@ -322,7 +323,7 @@ button.mini{padding:4px 9px;font-size:12.5px;min-height:28px}
 /* v62 (UI-37): etapas do turno na barra inferior */
 .cturn{display:flex;flex-direction:column;gap:5px;margin-bottom:4px;padding:6px 8px;background:#0f1924f5;border:1px solid var(--brass);border-radius:12px;box-shadow:0 8px 24px #0009}
 .cturn .cth{display:flex;gap:4px 12px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;font-size:12.5px;line-height:1.35;color:var(--text)}.cturn .cth b{color:var(--brass)}.cturn .cth .dot{margin-right:6px}.cturn .lnk.warn{color:#e8c15a}
-.cturn .tsr{display:flex;gap:4px;align-items:stretch}
+.cturn .tsr{display:flex;gap:4px;align-items:stretch}.ts.mx{flex:none}
 .ts{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:36px;padding:4px 8px;border-radius:9px;background:#17212d;border:1px solid var(--line);color:var(--text);font-size:13px;white-space:nowrap}
 .ts i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#2a3a4d;font-size:12px;font-weight:700}
 .ts.cur{border-color:var(--brass);background:#3a2f12}.ts.cur i{background:var(--brass);color:#1a1205}.ts b{color:var(--brass)}
@@ -370,7 +371,7 @@ details.pw summary{cursor:pointer;font-size:12.5px;color:var(--brass);margin-top
   #side>section,#side h4,#side .rbox,#side .advr{scroll-margin-top:calc(44dvh + 56px)}
   #top [data-a=keys]{display:none}
   #cmd{position:fixed;left:0;right:0;bottom:0;transform:none;max-width:none;z-index:6}.cturn{margin:0;border-radius:0;border-width:2px 0 0;padding:6px 8px}.cbar{border-radius:0;border-width:1px 0 0;justify-content:space-between;padding-bottom:calc(4px + env(safe-area-inset-bottom))}.ts{font-size:12px;padding:4px 6px;gap:4px}.ts i{display:none}.ts.done i{display:inline-grid;width:16px;height:16px;font-size:10px}.cturn .te{padding:4px 10px;font-size:13px}.sdt{display:none}.cturn .cth{font-size:12px}
-  .cb{min-width:0;padding:4px 3px 3px;font-size:10.5px}.cb .cs,.cb.bus .cl{display:none}.cb.bus{min-width:34px;justify-content:center}.cmdm{left:8px;right:8px;width:auto;transform:none;max-height:min(58dvh,440px)}#battle{bottom:8px}
+  .cb{min-width:0;padding:4px 3px 3px;font-size:10.5px}.cb .cs,.cb.bus .cl,.cend .cl2{display:none}.cb.bus{min-width:34px;justify-content:center}.cmdm{left:8px;right:8px;width:auto;transform:none;max-height:min(58dvh,440px)}#battle{bottom:8px}
   #lens button{font-size:12px}
 }
 #works>h4:first-child{display:none}
