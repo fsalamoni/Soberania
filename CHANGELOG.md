@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v107 — 29/11/2026 · Criador de líder (F-62)
+
+- **Criar um líder** (F-62, escopo "Criador de líder e equilíbrio"): na etapa Escolha o líder, o botão Criar um líder abre o criador. Você escolhe o nome, uma frase sobre o líder, um traço, até 4 poderes e até 2 defeitos.
+  - **Orçamento fixo de 10 pontos.** Os custos foram calibrados pelos 273 líderes prontos, avaliados com a mesma tabela: a mediana custa 9, o quarto mais forte custa 10 ou mais, e o mais caro custa 13. Assim, o líder criado nunca fica acima dos prontos.
+  - **Defeitos devolvem pontos, no máximo 4.** Os defeitos que todo império sente valem 2: Impopular, Avesso ao saber, Gastador e Exército mal pago. Os fáceis de evitar valem 1: Mau negociante, Odeia a guerra e Desconfiado.
+  - **Teto de 7 pontos por área** (militar, economia, cultura). O traço conta na área dele.
+  - **Pares proibidos:** um poder e o defeito sobre a mesma coisa, Recrutador com Exército mal pago, Carismático com Impopular, e poderes de conquista com Odeia a guerra.
+  - O quadro mostra os pontos que restam e explica por que o líder ainda não está pronto. O líder fica guardado neste navegador, aparece como mais um cartão em qualquer facção e vai para o salvamento da partida. Os rivais nunca o usam.
+- Os textos dos poderes passam a mostrar o sinal (−1 estabilidade por turno, cansaço de guerra pesa 50% mais), porque os defeitos são poderes com valor negativo.
+- Do escopo ficam para depois a agenda pessoal escolhida (hoje ela vem do nome, como nos líderes prontos) e a habilidade de mandato, que ainda não existe no jogo.
+- As regras ganham o parágrafo "Criar um líder". Um teste novo cobre o orçamento, a devolução dos defeitos, o teto, os pares proibidos, os textos e uma partida com o líder criado.
+
 ## v106 — 29/11/2026 · Pendências: energia da IA, governos do século XX, espionagem no celular, relevo do mundo gerado
 
 - **Energia da IA** (R-09, Z-14): a IA que já tem Eletricidade e ainda não tem energia passa a abrir uma zona energética (uma por vez, contando as que estão na fila).

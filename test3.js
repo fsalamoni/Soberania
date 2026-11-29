@@ -663,6 +663,26 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     }
     ok(!bad.length, 'v106: governos históricos' + (bad.length ? ' [' + bad.join(', ') + ']' : ''));
   }
+  { // v107: criador de líder (orçamento, devolução dos defeitos, teto por área, pares proibidos) e partida com o líder criado
+    const r = await p.evaluate(() => {
+      const bad = [], C = L => lcCheck({ n: 'Teste', ab: 'carisma', pk: [], fl: [], ...L }).bad;
+      if (C({ pk: ['rt', 'sb'] }).length) bad.push('líder de 10 pontos recusado');
+      if (!C({ pk: ['rt', 'sb', 'ab'] }).length) bad.push('11 pontos aceitos sem defeito');
+      if (C({ pk: ['rt', 'sb', 'ab'], fl: ['xww'] }).length) bad.push('defeito não devolveu o ponto');
+      if (C({ pk: ['rt', 'sb', 'ab', 'cg'], fl: ['xor', 'xrf'] }).length) bad.push('devolução de 4 recusada');
+      if (!C({ pk: ['rt', 'sb', 'ab', 'cg'], fl: ['xor', 'xrf', 'xdp'] }).length) bad.push('3 defeitos aceitos');
+      if (!C({ ab: 'tatico', pk: ['ca'] }).length) bad.push('teto militar de 7 não vale');
+      if (!C({ ab: 'recrutador', pk: ['dp'], fl: ['xrf'] }).length) bad.push('Recrutador com Exército mal pago aceito');
+      if (!C({ n: ' ', pk: ['dp'] }).length) bad.push('líder sem nome aceito');
+      if (ldText([['ES', 'stab', -1], ['RF', -1]]) !== '−1 estabilidade por turno; −1 tropa de reforço por turno') bad.push('texto dos defeitos: ' + ldText([['ES', 'stab', -1], ['RF', -1]]));
+      const sv = myLd; myLd = { n: 'Regente Teste', d: '', ab: 'carisma', pk: ['rt', 'sb'], fl: [] };
+      try { window.__sob.startScenario('ww2', 'fr', 1, true, 'c', -1); const F = window.__sob.G.F.fr; if (F.L !== 'Regente Teste' || F.ab !== 'carisma' || F.fx.length !== 2 || window.__sob.G.F.de.L === 'Regente Teste') bad.push('partida não usou o líder criado'); }
+      finally { myLd = sv; }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v107: criador de líder' + (r === true ? '' : ' [' + r + ']'));
+    await p.click('#modal [data-m="0"]').catch(() => { }); await p.waitForTimeout(150);
+  }
   // tela inicial com abas
   await p.evaluate(() => document.querySelector('[data-a=menu]').click());
   await p.click('#modal [data-m="0"]').catch(() => { });

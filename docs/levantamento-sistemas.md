@@ -891,6 +891,7 @@ Personagens dão rosto ao império e são bônus que o jogador posiciona no mapa
 | F-02 | Sucessão | Evento a cada 25 a 40 turnos (monarquias) ou eleição (democracias) | Novo líder com traço sorteado entre 3; crise de sucessão se a estabilidade estiver baixa |
 | F-03 | Governadores | 1 por era concluída e por cívicas específicas | Ficam num território: +produção, +estabilidade, ou um efeito especial (ex.: intendente acelera obras em 25%) |
 | F-04 | Conselheiros | Cívicas | Dicas da IA sobre o que construir; sem efeito de jogo, só ajuda ao jogador |
+| F-62 | Criador de líder (v107, Feito) | Criação da partida, Criar um líder | Escopo "Criador de líder e equilíbrio": 10 pontos (a mesma régua dá mediana 9 aos 273 líderes prontos), defeitos devolvem até 4, teto de 7 por área, pares proibidos. Traço do `ABIL` + até 4 poderes do `LD` + até 2 defeitos (poderes com valor negativo). Guardado no navegador (`sob_lider`), só para o jogador. Agenda pessoal e habilidade de mandato do escopo ficam para depois |
 
 ### Grandes figuras
 
