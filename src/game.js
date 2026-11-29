@@ -525,6 +525,7 @@ function govTurn(f) {
     G.fai.forEach((x, i) => { if (x !== f) return; for (const j of G.A[i]) if (G.own[j] !== 'off' && G.fai[j] !== f && !shut(j) && rnd() < ch * (nb(j, 'tem') ? .5 : 1)) G.fai[j] = f; });
     for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
+  faithResist(f); // v105 (V-07)
   if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
   if (G.sc.oath) oathTurn(f); // v103
   if (G.sc.heirs || G.sc.wed) houseTurn(f); // v99 (FN-03)
@@ -1096,6 +1097,15 @@ function shadowTurn(f) {
       G.own[j] = f; G.tr[j] = 2; G.q[j] = []; log(f, `${tname(j)} cede à Sombra e passa para ${fname(f)}.`);
     }
   } else for (const i of owned(f)) if (G.shd[i] && (nb(i, 'slz') || (has(f, 'mal') && rnd() < .2))) G.shd[i] = 0; // Santuário da Luz limpa; com Luz Sagrada, 20% por turno
+}
+// v105 (V-07): resistência à fé dominante. Enquanto uma fé estiver a 75% ou mais da vitória, cada território de outra
+// facção que a segue pode voltar à fé do dono, ou a nenhuma: 10% por turno, 30% com templo ou se o dono usa a Inquisição
+function faithResist(f) {
+  if (!real(f) || !Fa(f).alive) return;
+  const L = Object.keys(G.faiths).find(x => x !== f && real(x) && Fa(x).alive && VIC.rel.p(x) >= .75); if (!L) return;
+  let n = 0;
+  for (const i of owned(f)) if (G.fai[i] === L && rnd() < (nb(i, 'tem') || pol(f, 'inq') ? .3 : .1)) { G.fai[i] = G.faiths[f] ? f : null; n++; }
+  if (n && f === G.player && !G.auto) toast(`O povo resiste à fé de ${fname(L)}: ${n} território(s) seu(s) a deixam.`);
 }
 // v103 (FN-02): Juramento (sc.oath). Uma coroa fraca pode jurar à Sombra: vira aliada da Hoste, rompe com as outras coroas,
 // ganha tropas e +1 reforço por turno, não sofre a Sombra e deixa de ter Escarnegra no objetivo. Não tem volta.
@@ -3898,7 +3908,7 @@ function rules() {
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>
   <p><b>Governo, políticas e cívicas.</b> A cultura 🎭 compra cívicas. Cada cívica libera governos e políticas. O governo dá um bônus fixo e define quantas políticas de cada tipo (militar, econômica, civil, religiosa) cabem; trocar de governo traz 2 turnos de anarquia. A tela mostra, para cada governo liberado, quanto mudaria por turno no seu império.</p>
-  <p><b>Fé.</b> Com Misticismo e 10 de cultura você escolhe um panteão, que vale a partida toda. Com templo, mosteiro e 30 de cultura você funda uma fé com dois princípios: um de fundador, que vale para você, e um de seguidor, que vale em todo território que seguir a fé. A fé se espalha sozinha pelos vizinhos e pelas rotas.</p>
+  <p><b>Fé.</b> Com Misticismo e 10 de cultura você escolhe um panteão, que vale a partida toda. Com templo, mosteiro e 30 de cultura você funda uma fé com dois princípios: um de fundador, que vale para você, e um de seguidor, que vale em todo território que seguir a fé. A fé se espalha sozinha pelos vizinhos e pelas rotas. <b>Resistência:</b> quando uma fé chega a 75% da vitória, cada território de outra facção que a segue tem 10% de chance por turno de voltar à fé do dono (30% com templo ou com a Inquisição).</p>
   <p><b>Governadores.</b> Você tem 1 governador e ganha mais 1 a cada 4 cívicas. São seis tipos: obras, estabilidade, ouro, defesa, corrupção e saber. Depois de ${GOVR_XP} turnos no mesmo posto ele vira veterano e o efeito cresce; trocar o tipo recomeça a contagem.</p>
   <p><b>Mares.</b> A água de cada mapa é dividida em mares com nome. Um território com costa pertence a um ou mais mares, e a lente Mares mostra os nomes e o litoral. Clique no nome de um mar para abri-lo.</p>
   <p><b>Guerra naval.</b> Escolha o modo na tela de nova partida. <b>Travessias</b>: qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar, gastando 1 travessia do turno (portos, navegação e estaleiros dão mais). <b>Esquadras</b>: seus navios (o mesmo total das travessias) ficam nos mares e aparecem no mapa. Cada esquadra navega 1 mar por turno; entrar onde há navios inimigos gera batalha naval. Cada navio leva 1 desembarque ou travessia por turno a uma costa do seu mar ou de um mar vizinho, se a esquadra inimiga ali não for maior. Mais navios que o defensor no mar dão vantagem no desembarque. Litoral cujos mares têm todos mais navios inimigos fica bloqueado e perde metade do ouro. Navio perdido volta, 1 por turno, no mar da sua capital ou de um porto.</p>

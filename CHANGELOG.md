@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v105 — 29/11/2026 · Resistência à fé dominante (V-07)
+
+- **Resistência** (V-07): quando uma fé chega a 75% da vitória por fé, o povo das outras facções começa a resistir.
+  - A cada turno, cada território de outra facção que segue essa fé tem 10% de chance de voltar à fé do dono (ou a nenhuma, se o dono não fundou fé).
+  - A chance sobe para 30% com templo no território ou se o dono usa a Inquisição.
+  - Quando isso acontece com você, um aviso diz quantos territórios deixaram a fé.
+  - A regra vale igual para o jogador e para a IA.
+- Uma primeira tentativa só com templo ou Inquisição (25%) quase não mudou nada (−1 vitória por fé em cada semente), por isso a resistência passou a valer em todo território.
+- Vitórias por fé nas 121 partidas simuladas por rodada: de 36 para 35 na semente 65 e de 40 para 31 na semente 66. Conquista 34 → 37 e 20 → 25; objetivo 41 → 40 e 47 → 45; rodadas em média 30,6 → 30,3 e 31,7 → 32,3.
+- Regras ganham o trecho "Resistência" no parágrafo da Fé. Teste novo cobre a resistência longe e perto da vitória, com e sem templo.
+
 ## v104 — 29/11/2026 · A intriga da corte (FN-03)
 
 - **Intriga** (FN-03): três missões de espionagem novas, só nos cenários de casas nobres (A Maré de Sal). Elas pedem um agente instalado no território da casa, como as outras.

@@ -625,6 +625,21 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v104: intriga de corte' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v105 (V-07): resistência à fé dominante (montada sobre a partida em curso e desfeita no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, bad = [], L = G.order.find(x => x !== me && G.F[x].alive && G.F[x].real), i = G.F[me].capI;
+      const sv = { fai: [...G.fai], faiths: JSON.stringify(G.faiths), bld: G.bld[i].slice(), p: VIC.rel.p, auto: G.auto };
+      try {
+        G.auto = true; G.faiths[L] = G.faiths[L] || { n: 'Teste', a: 'diz', b: 'dev', h: G.F[L].capI };
+        G.fai[i] = L; G.bld[i] = G.bld[i].filter(k => k !== 'tem');
+        VIC.rel.p = x => x === L ? .5 : 0; for (let k = 0; k < 80; k++) faithResist(me); if (G.fai[i] !== L) bad.push('resistiu longe da vitória');
+        VIC.rel.p = x => x === L ? .9 : 0; for (let k = 0; k < 80; k++) faithResist(me); if (G.fai[i] === L) bad.push('não resistiu sem templo'); G.fai[i] = L;
+        G.bld[i].push('tem'); for (let k = 0; k < 80; k++) faithResist(me); if (G.fai[i] === L) bad.push('não resistiu com templo');
+      } finally { G.fai = sv.fai; G.faiths = JSON.parse(sv.faiths); G.bld[i] = sv.bld; VIC.rel.p = sv.p; G.auto = sv.auto; }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v105: resistência à fé dominante' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

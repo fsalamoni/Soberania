@@ -1000,7 +1000,7 @@ Várias vitórias ao mesmo tempo fazem cada facção ter um plano diferente, e o
 | V-04 | Cultura | Seu turismo supera a cultura acumulada de cada rival | Museus e cultura própria; fechar fronteiras; censura | Não |
 | V-05 | Diplomática | Acumular 20 pontos de favor no Congresso Mundial com votos, missões e ajuda | Votar contra; tomar cidades-estado | Não |
 | V-06 | Econômica | Ter 50% do ouro mundial em reservas e corporações por 5 turnos, ou controlar 3 monopólios | Embargos; nacionalização de corporações | Não |
-| V-07 | Religiosa | Sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo (v92; era 70%) | Inquisição, fé própria | Não |
+| V-07 | Religiosa | Sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo (v92; era 70%). A partir de 75% da vitória, os territórios das outras facções resistem e podem deixar a fé (v105) | Inquisição, fé própria, templo | Não |
 | V-08 | Legado | Pontos de legado (tecnologias, construções, maravilhas, eras de ouro) acima da meta | Corrida por maravilhas | Sim (30 pontos) |
 | V-09 | Pontos no limite de turnos | Se ninguém vencer, ganha quem tem mais pontos: territórios, população, tecnologias, maravilhas, cultura, crescimento | — | Sim (por crescimento) |
 | V-10 | Ecológica (opcional) | Mundo com poluição abaixo do limite por 20 turnos e você liderando as renováveis | Indústria suja dos rivais | Não |
