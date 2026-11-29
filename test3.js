@@ -485,6 +485,23 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v95: Ondaril com terreno, mares, relevo, facções e líderes' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v98 (FN-03): Halvorn, mapa desenhado com terreno, mares, relevo, seis casas, líderes e as Terras dos Diques neutras
+    const r = await p.evaluate(() => {
+      const bad = [], m = MAPS.halvorn, sc = window.__sob.SCEN.find(s => s.id === 'halvorn');
+      if (!m || !sc) return 'sem mapa ou cenário';
+      if (m.terr.length < 40) bad.push('territórios ' + m.terr.length);
+      const sem = m.terr.filter(t => !GEO.halvorn[t.n]).map(t => t.n); if (sem.length) bad.push('sem terreno: ' + sem.join(', '));
+      if ((m.zones || []).length < 6) bad.push('mares');
+      if (!RELIEF.halvorn || !RELIEF.halvorn.s) bad.push('relevo');
+      if (sc.f.length !== 6 || sc.f.some(f => !(LEAD.halvorn[f.id] || []).length)) bad.push('casas e líderes');
+      for (const f of sc.f) if (!m.terr.some(t => t.n === f.cap)) bad.push('capital ' + f.cap);
+      for (const e of sc.ev) for (const x of e.fx) if (x[0] === 'rebels' && !m.terr.some(t => t.n === x[1])) bad.push('evento ' + x[1]);
+      if (!m.terr.some(t => m.regions[t.r] === 'Terras dos Diques')) bad.push('Terras dos Diques');
+      if (sc.magic || sc.shadow) bad.push('Halvorn não tem magia nem Sombra');
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v98: Halvorn com terreno, mares, relevo, casas, líderes e diques' + (r === true ? '' : ' [' + r + ']'));
+  }
   { // v96 (FN-02): magia só onde o cenário tem magic, doze artes, obras, tropas e Runa da Coroa
     const r = await p.evaluate(() => {
       const G = window.__sob.G, me = G.player, F = G.F[me], bad = [], M = TECH.filter(t => t.mg), mg = G.sc.magic, t0 = [...F.tech];

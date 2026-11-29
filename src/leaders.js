@@ -90,6 +90,32 @@ const LEAD = {
       { n: 'Arauto Cinzento', y: 'ano 1000', ab: 'espiao', d: 'Voz do Rei de Brasa nas cortes, que compra juramentos com promessas de poder.', fx: [['OU', 'conq', 2], ['PR', 'conq', 1]] },
     ],
   },
+  halvorn: { // FN-03
+    va: [
+      { n: 'Senhora Ingra Varn', y: 'ano 412', ab: 'tenaz', d: 'Senhora de Invernal, que atravessou três invernos sem perder uma aldeia.', fx: [['CB', 'def', 'casa', 1], ['ES', 'stab', 2]] },
+      { n: 'Caçador Erlan Varn', y: 'ano 412', ab: 'tatico', d: 'Irmão mais novo da casa, que conhece cada trilha dos pinhais.', fx: [['RF', 1], ['TR', 'ft', 'prod', 1]] },
+    ],
+    os: [
+      { n: 'Senhor Aldo Ostrel', y: 'ano 412', ab: 'carisma', d: 'Senhor dos vales, que casou quatro filhos com quatro casas.', fx: [['DP', 10], ['TR', 'p', 'food', 1]] },
+      { n: 'Senhora Mirtes Ostrel', y: 'ano 412', ab: 'espiao', d: 'Viúva de Ostrelha, que guarda as cartas de toda a corte.', fx: [['ES', 'stab', 2], ['SB', 'all', 15]] },
+    ],
+    ca: [
+      { n: 'Senhor Matias Calder', y: 'ano 412', ab: 'recrutador', d: 'Dono das minas de ouro, que paga companhias livres e cobra cada moeda emprestada.', fx: [['OU', 'reg', 1], ['RF', 1]] },
+      { n: 'Tesoureira Branca Calder', y: 'ano 412', ab: 'carisma', d: 'Guarda dos livros da casa, que empresta à coroa e às rivais.', fx: [['RT', 1], ['OB', 1]] },
+    ],
+    so: [
+      { n: 'Senhora Ilária Solenne', y: 'ano 412', ab: 'tatico', d: 'Senhora do sul, cuja cavalaria leve cruza o semiárido em dois dias.', fx: [['RF', 1], ['PR', 'conq', 1]] },
+      { n: 'Senhor Dario Solenne', y: 'ano 412', ab: 'tenaz', d: 'Primo orgulhoso que nunca aceitou um rei do norte.', fx: [['CB', 'atk', '', 1], ['ES', 'stab', 2]] },
+    ],
+    dr: [
+      { n: 'Capitão Oren Draemar', y: 'ano 412', ab: 'almirante', d: 'Senhor das ilhas, que cobra pedágio de todo navio entre o estreito e o sul.', fx: [['NV', 1], ['OU', 'conq', 2]] },
+      { n: 'Pilota Sena Draemar', y: 'ano 412', ab: 'tatico', d: 'Filha do capitão, que leva galés pelos recifes à noite.', fx: [['NV', 1], ['RF', 1]] },
+    ],
+    ve: [
+      { n: 'Regente Teodora Valcourt', y: 'ano 412', ab: 'espiao', d: 'Chefe do conselho de regência, que governa Vasteira enquanto o Trono de Sal está vago.', fx: [['SB', 'all', 15], ['DP', 10]] },
+      { n: 'Chanceler Pio Marrel', y: 'ano 412', ab: 'carisma', d: 'Guardião dos selos reais, que reconhece ou nega cada pretensão.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
+    ],
+  },
   viking: {
     no: [
       { n: 'Haroldo Cabelo Belo', y: 'c. 850–c. 932', ab: 'almirante', d: 'Venceu em Hafrsfjord e reuniu a Noruega num só reino; quem não aceitou partiu pelo mar.', fx: [['NV', 1], ['PR', 'conq', 1]] },

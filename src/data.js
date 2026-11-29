@@ -202,4 +202,25 @@ const SCEN = [
       { t: 11, n: 'O Pacto das Cinco Coroas', d: 'Diante da Sombra, as cinco coroas juram lutar juntas até a queda de Escarnegra.', fx: [['truce', 'sa', 'al'], ['truce', 'sa', 'el'], ['truce', 'sa', 'gr'], ['truce', 'sa', 'rb'], ['stab', 'al', 5], ['stab', 'el', 5], ['stab', 'gr', 5], ['stab', 'rb', 5], ['stab', 'sa', 5]] },
     ],
   },
+  {
+    id: 'halvorn', map: 'halvorn', era: 'Fantasia', y: 'Ano 412 do Sal', n: 'A Maré de Sal', tech: 'fan', yr: 9003, air: { n: 'Trabucos', r: 2, hit: 4, aa: 6, per: 1 }, turns: 18,
+    d: 'O rei de Halvorn morreu sem herdeiro. Seis casas disputam o Trono de Sal em Vasteira enquanto as tempestades crescem e os Grandes Diques da costa baixa pedem braços. Um mundo original de intriga feudal.',
+    neu: 3, // v98: as Terras dos Diques começam neutras; trono, sucessão, estações e a maré chegam nas v99 e v100
+    f: [
+      { id: 'va', n: 'Casa Varn', c: '#4f7fd6', L: 'Senhora Ingra Varn', ab: 'tenaz', cap: 'Invernal', tr: 3, st: 70, t: ['@Norte de Varn'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'os', n: 'Casa Ostrel', c: '#5fae6a', L: 'Senhor Aldo Ostrel', ab: 'carisma', cap: 'Ostrelha', tr: 3, st: 65, t: ['@Vales de Ostrel'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 3, st: 60, t: ['@Colinas de Calder'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'so', n: 'Casa Solenne', c: '#d0453a', L: 'Senhora Ilária Solenne', ab: 'tatico', cap: 'Solenne', tr: 3, st: 55, t: ['@Sul de Solenne'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'dr', nav: 2, n: 'Casa Draemar', c: '#2f8f9a', L: 'Capitão Oren Draemar', ab: 'almirante', cap: 'Draemar', tr: 3, st: 60, t: ['@Ilhas de Draemar'], obj: { hold: ['Vasteira'], n: 12 } },
+      { id: 've', n: 'Regentes de Vasteira', c: '#8a2d9c', L: 'Regente Teodora Valcourt', ab: 'espiao', cap: 'Vasteira', tr: 4, st: 55, t: ['@Vasteira'], obj: { n: 12 } },
+    ],
+    ev: [
+      { t: 2, n: 'O Rei Morto', d: 'O rei Aldemar morre sem herdeiro. O conselho de regência fecha os portões de Vasteira e as casas afiam as pretensões.', fx: [['stab', '*', -5], ['addcap', 've', 3]] },
+      { t: 3, n: 'O Torneio de Vasteira', d: 'Os regentes chamam as casas para um torneio na capital e arrancam tréguas de Ostrel e de Calder.', fx: [['truce', 've', 'os'], ['truce', 've', 'ca'], ['stab', 've', 5]] },
+      { t: 5, n: 'O Casamento Proposto', d: 'O herdeiro de Ostrel pede a mão da filha de Calder. As duas casas selam a paz.', fx: [['truce', 'os', 'ca'], ['stab', 'os', 5], ['stab', 'ca', 5]] },
+      { t: 7, n: 'A Dívida Cobrada', d: 'Calder cobra o ouro emprestado à coroa morta. Os regentes empenham a prata dos templos e Calder contrata companhias livres.', fx: [['stab', 've', -10], ['addcap', 'ca', 3]] },
+      { t: 9, n: 'A Primeira Grande Tempestade', d: 'O mar passa por cima do Dique Sul e o Povo das Marés desembarca nos polders.', fx: [['rebels', 'Dique Sul', 6, 'Povo das Marés']] },
+      { t: 11, n: 'O Dique Rompido', d: 'O Grande Dique se rompe numa noite de lua cheia. A água chega aos vales e o medo chega a todas as casas.', fx: [['rebels', 'Grande Dique', 8, 'Povo das Marés'], ['stab', '*', -5]] },
+    ],
+  },
 ];

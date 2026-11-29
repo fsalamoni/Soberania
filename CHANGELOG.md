@@ -1,5 +1,32 @@
 # Histórico de versões
 
+## v98 — 29/11/2026 · A Maré de Sal: o mapa de Halvorn (FN-03)
+
+- **Cenário novo, A Maré de Sal** (FN-03): o rei de Halvorn morreu sem herdeiro e seis casas disputam o Trono de Sal. Mundo original de intriga feudal, na era Fantasia, sem magia nem Sombra.
+- **Mapa desenhado à mão** com o gerador da v96 (`maps/desenho.mjs`), 45 territórios:
+  - Fiordes no norte frio e um cabo a nordeste.
+  - Costa oeste baixa e quase reta: a linha dos Grandes Diques, com uma península ao sul.
+  - O estuário de Vasteira entrando pela costa sul, a Baía do Touro a leste e o arquipélago de Draemar ao largo.
+  - 9 mares com nome, relevo, estradas e terreno em todos os territórios.
+- **Seis casas**, com dois líderes cada:
+  - Casa Varn, no norte: defesa.
+  - Casa Ostrel, nos vales: comida e diplomacia.
+  - Casa Calder, nas colinas de minas: ouro e tropas.
+  - Casa Solenne, no sul semiárido: ataque.
+  - Casa Draemar, nas ilhas: frota.
+  - Regentes de Vasteira, na capital: saber e diplomacia.
+- As **Terras dos Diques** começam neutras.
+- **Seis eventos**:
+  - O Rei Morto.
+  - O Torneio de Vasteira.
+  - O Casamento Proposto.
+  - A Dívida Cobrada.
+  - A Primeira Grande Tempestade.
+  - O Dique Rompido. Neste e no anterior, o Povo das Marés desembarca como rebeldes.
+- O ataque de longo alcance do cenário são os **Trabucos**.
+- Joga-se com as regras atuais. Trono, sucessão e casamentos chegam na v99; estações, os Diques e a maré, na v100.
+- Originalidade: os brasões do plano que lembravam uma série conhecida (polvo nas ilhas, sol e lança no sul) não entraram no jogo.
+
 ## v97.1 — 29/11/2026 · Equilíbrio da Sombra (FN-02)
 
 - A Sombra se espalha mais rápido: 10% por vizinho (antes 6%). Territórios fracos cedem à Hoste com 8% de chance por turno (antes 4%).

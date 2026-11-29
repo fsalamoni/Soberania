@@ -61,6 +61,35 @@ export const FANT = {
   // Lanternas, a cordilheira cortando o continente de oeste a leste, estepe no leste, a cratera de Escarnegra com o lago
   // de fogo no sudeste, o delta de Ribamar no sudoeste e o arquipélago do Ocaso a oeste
   ondaril: () => drawn('ondaril', ONDARIL),
+  halvorn: () => drawn('halvorn', HALVORN),
+};
+// v98 (FN-03): Halvorn, de A Maré de Sal. Costa oeste baixa e quase reta (a linha dos Grandes Diques), fiordes ao norte,
+// o estuário de Vasteira entrando pela costa sul, colinas de minas a leste, sul semiárido e o arquipélago de Draemar ao largo.
+const HALVORN = {
+  seed: 4411, warp: 22,
+  lands: [
+    [[150, 190], [180, 150], [230, 110], [262, 120], [282, 175], [298, 172], [292, 100], [330, 60], [380, 42], [420, 78], [430, 142], [448, 140], [442, 60], [480, 40], [540, 38], [590, 70], [608, 132], [626, 130], [628, 62], [680, 40], [740, 30], [790, 28], [842, 16], [864, 46], [826, 92], [842, 140], [862, 200], [850, 262], [872, 322], [852, 368], [800, 384], [762, 398], [770, 420], [822, 424], [860, 446], [840, 500], [852, 528], [822, 572], [760, 592], [700, 596], [640, 576], [580, 592], [516, 596], [508, 520], [492, 472], [468, 472], [452, 520], [444, 596], [420, 582], [370, 562], [320, 578], [270, 542], [232, 512], [196, 528], [150, 562], [114, 582], [104, 558], [138, 522], [150, 472], [142, 400], [150, 330], [140, 260]],
+    [[878, 150], [930, 140], [962, 175], [950, 230], [900, 240], [872, 200]],
+    [[880, 280], [940, 268], [985, 300], [975, 360], [920, 372], [885, 340]],
+    [[900, 420], [955, 412], [975, 450], [940, 485], [905, 470]],
+    [[860, 520], [905, 515], [915, 555], [880, 580], [855, 560]],
+  ],
+  terr: [
+    ['Invernal', 'Norte de Varn', 470, 105, 1.1], ['Fiorde Branco', 'Norte de Varn', 335, 95, 1.1], ['Pinhal Negro', 'Norte de Varn', 240, 150, 1.1], ['Pico Gelado', 'Norte de Varn', 590, 120, 1.1],
+    ['Vigia do Norte', 'Norte de Varn', 720, 85, 1.1], ['Lagoa Fria', 'Norte de Varn', 380, 170, 1.1], ['Passo Nevado', 'Norte de Varn', 540, 175, 1.1],
+    ['Dique Norte', 'Terras dos Diques', 185, 215], ['Polder Alto', 'Terras dos Diques', 262, 228], ['Grande Dique', 'Terras dos Diques', 170, 305], ['Polder Verde', 'Terras dos Diques', 245, 295],
+    ['Polder Fundo', 'Terras dos Diques', 240, 375], ['Dique Sul', 'Terras dos Diques', 175, 412], ['Comporta Velha', 'Terras dos Diques', 215, 470],
+    ['Ostrelha', 'Vales de Ostrel', 410, 265], ['Vau das Garças', 'Vales de Ostrel', 330, 235], ['Moinho Real', 'Vales de Ostrel', 495, 250], ['Ribeira Clara', 'Vales de Ostrel', 335, 330],
+    ['Campos de Trigo', 'Vales de Ostrel', 425, 340], ['Ponte de Junco', 'Vales de Ostrel', 318, 432], ['Várzea Mansa', 'Vales de Ostrel', 360, 515],
+    ['Vasteira', 'Vasteira', 440, 438], ['Mercado Novo', 'Vasteira', 388, 420, .9], ['Colina dos Regentes', 'Vasteira', 500, 382, .9], ['Porta do Sal', 'Vasteira', 540, 445, .9],
+    ['Pedra Dourada', 'Colinas de Calder', 680, 285], ['Minas Fundas', 'Colinas de Calder', 755, 200], ['Colina do Touro', 'Colinas de Calder', 615, 225], ['Forja de Calder', 'Colinas de Calder', 770, 330],
+    ['Vale do Cobre', 'Colinas de Calder', 610, 330], ['Monte Alto', 'Colinas de Calder', 680, 175], ['Penhasco Leste', 'Colinas de Calder', 830, 268],
+    ['Solenne', 'Sul de Solenne', 690, 490, 1.15], ['Poço do Sol', 'Sul de Solenne', 780, 450, 1.15], ['Dunas Rubras', 'Sul de Solenne', 790, 540, 1.15], ['Estância Seca', 'Sul de Solenne', 600, 520, 1.15],
+    ['Arroio das Pedras', 'Sul de Solenne', 620, 430, 1.15], ['Cabo do Sul', 'Sul de Solenne', 700, 565, 1.15], ['Vinhas Altas', 'Sul de Solenne', 548, 540, 1.15],
+    ['Ilha do Farol', 'Ilhas de Draemar', 905, 172], ['Vela Rota', 'Ilhas de Draemar', 925, 215], ['Draemar', 'Ilhas de Draemar', 915, 308], ['Porto das Âncoras', 'Ilhas de Draemar', 952, 342],
+    ['Ilha do Sargaço', 'Ilhas de Draemar', 935, 448], ['Rochedo Sul', 'Ilhas de Draemar', 882, 548],
+  ],
+  sea: [['Ilha do Farol', 'Minas Fundas'], ['Vela Rota', 'Draemar'], ['Draemar', 'Penhasco Leste'], ['Porto das Âncoras', 'Ilha do Sargaço'], ['Ilha do Sargaço', 'Poço do Sol'], ['Rochedo Sul', 'Dunas Rubras'], ['Ilha do Sargaço', 'Rochedo Sul']],
 };
 const ONDARIL = {
   seed: 2207, warp: 24,
