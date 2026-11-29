@@ -246,7 +246,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       const c0 = spyOdds(me, t, 'ver').caught; Fa(o).ags = [{ at: t, rdy: 0, em: 0, ok: 0 }]; if (!(spyOdds(me, t, 'ver').caught > c0)) bad.push('contraespionagem');
       document.querySelector('#modal').hidden = true; G.sel = t; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); const html = document.body.innerHTML;
       if (!/pego \d+%/.test(html)) bad.push('chance na tela');
-      if (Object.keys(SPY).length !== 18 || !STRUCT.agn || !STRUCT.cri || STRUCT.agi.n !== 'Agroindústria') bad.push('missões e obras da v87');
+      if (Object.keys(SPY).filter(k => !SPY[k].sc).length !== 18 || Object.keys(SPY).length !== 21 || !STRUCT.agn || !STRUCT.cri || STRUCT.agi.n !== 'Agroindústria') bad.push('missões e obras da v87');
       const sp0 = spyDef(t); G.bld[t].push('cri'); if (spyDef(t) !== sp0 + 1) bad.push('criptografia'); G.bld[t].pop();
       spf(t).gre = G.round + 2; const pr = prodOf(t); delete G.spf[t]; if (prodOf(t) < pr * 1.5 && prodOf(t) > 1) bad.push('greve');
       fsub = 'esp'; figModal(); if (!document.querySelector('#modal [data-a=agr]')) bad.push('aba Espiões'); fsub = 'lid'; document.querySelector('#modal').hidden = true;
@@ -606,6 +606,24 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       return bad.join(', ') || true;
     });
     ok(r === true, 'v103: Juramento à Sombra' + (r === true ? '' : ' [' + r + ']'));
+  }
+  { // v104 (FN-03): intriga de corte (montada sobre a partida em curso e desfeita no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, bad = [], o = G.order.find(x => x !== me && G.F[x].alive && G.F[x].real), O = G.F[o];
+      const sv = { th: G.sc.throne, h: G.sc.heirs, w: G.sc.wed, jurB: O.jurB, L: O.L, fx: O.fx, gen: O.gen, age: O.age, stab: O.stab, lead: O.lead, ab: O.ab, Ly: O.Ly, Ld: O.Ld, own: [...G.own], tr: [...G.tr], log: G.log.slice(), rl: JSON.stringify(G.rl), fort: [...G.fort], q: JSON.stringify(G.q) };
+      try {
+        if (['jur', 'car', 'her'].some(k => !spyReq(me, SPY[k]))) bad.push('missão de corte fora de Halvorn');
+        G.sc.throne = { cap: 'X', n: 3 }; G.sc.wed = 1; G.sc.heirs = 1;
+        if (['jur', 'car', 'her'].some(k => spyReq(me, SPY[k]))) bad.push('missão de corte bloqueada em Halvorn');
+        const was = recog(o, me); O.jurB = { [me]: G.round + 8 };
+        if (!recog(o, me)) bad.push('juramento comprado não reconhece');
+        O.jurB[me] = G.round - 1; if (recog(o, me) !== was) bad.push('juramento comprado não expira');
+        const L0 = O.L; O.gen = 5; leaderDies(o, 'envenenado');
+        if (O.L === L0 || !/envenenado/.test(G.log[0][1])) bad.push('veneno não matou o líder');
+      } finally { G.sc.throne = sv.th; G.sc.heirs = sv.h; G.sc.wed = sv.w; Object.assign(O, { jurB: sv.jurB, L: sv.L, fx: sv.fx, gen: sv.gen, age: sv.age, stab: sv.stab, lead: sv.lead, ab: sv.ab, Ly: sv.Ly, Ld: sv.Ld }); G.own = sv.own; G.tr = sv.tr; G.log = sv.log; G.rl = JSON.parse(sv.rl); G.fort = sv.fort; G.q = JSON.parse(sv.q); }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v104: intriga de corte' + (r === true ? '' : ' [' + r + ']'));
   }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);

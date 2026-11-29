@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## v104 — 29/11/2026 · A intriga da corte (FN-03)
+
+- **Intriga** (FN-03): três missões de espionagem novas, só nos cenários de casas nobres (A Maré de Sal). Elas pedem um agente instalado no território da casa, como as outras.
+  - **Comprar juramento** (rede 2): por 8 turnos a casa reconhece você para a vitória do Trono.
+  - **Forjar carta** (rede 2): rompe o casamento ou a aliança da casa com outra, e as duas passam a se estranhar (−30 de relação de parte a parte).
+  - **Envenenar herdeiro** (rede 3, só na capital da casa): o líder morre e a sucessão começa, pelo mesmo caminho da morte por velhice.
+- A IA compra juramentos de quem ainda não a reconhece e envenena o líder de casas com quem está em guerra.
+- Fora de Halvorn as missões de corte não aparecem, nem como bloqueadas.
+- Regras ganham o trecho "Intriga" em Casas nobres. Teste novo cobre a liberação por cenário, o reconhecimento comprado, a validade de 8 turnos e o veneno.
+- Vitórias em 72 partidas de Halvorn (semente 65): Regentes de Vasteira 19, Ostrel 17, Varn 15, Solenne 12, Calder 6, Draemar 3. O Trono decidiu 16.
+
 ## v103 — 29/11/2026 · O Juramento à Sombra (FN-02)
 
 - **Juramento** (FN-02, `sc.oath`): em A Era da Sombra, uma coroa fraca pode jurar à Sombra. Fraca quer dizer estabilidade abaixo de 40 ou até 5 territórios.

@@ -684,11 +684,15 @@ const SPY = {
   env: { n: 'Envenenar suprimentos', r: 3, t: 'qui', fx: 'o território perde 1 tropa por turno durante 2 turnos' },
   sba: { n: 'Sabotar base', r: 3, t: 'voo', fx: 'aeródromo, base aérea e silo do território param por 2 turnos' },
   cib: { n: 'Ciberataque', r: 3, t: 'cmp', fx: 'apagão: as construções com manutenção do território param por 3 turnos' },
+  // v104 (FN-03): intriga de corte, só nos cenários de casas nobres (sc = campo do cenário)
+  jur: { n: 'Comprar juramento', r: 2, sc: 'throne', fx: 'por 8 turnos a casa reconhece você para o Trono' },
+  car: { n: 'Forjar carta', r: 2, sc: 'wed', fx: 'rompe o casamento ou a aliança da casa com outra, e as duas passam a se odiar' },
+  her: { n: 'Envenenar herdeiro', r: 3, sc: 'heirs', fx: 'o líder da casa morre e a sucessão começa (só na capital da casa)' },
 };
 // v87: efeitos que duram alguns turnos no território (greve, defesas, base, apagão, veneno)
 const spf = i => (G.spf || (G.spf = {}))[i] || (G.spf[i] = {});
 const spOff = (i, k) => { const s = G.spf && G.spf[i]; return !!s && (s.sdf >= G.round && !!STRUCT[k].def || s.sba >= G.round && ['aer', 'bae', 'sil'].includes(k) || s.cib >= G.round && !!STRUCT[k].up); };
-const spyReq = (f, S) => S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
+const spyReq = (f, S) => S.sc && !G.sc[S.sc] ? 'só em cenários de casas nobres' : S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
 const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (pol(o, 'sin') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0) + ([i, ...G.A[i], ...G.A[i].flatMap(j => G.A[j])].some(j => G.own[j] === o && nb(j, 'cri')) ? 1 : 0); }; // F-37, C-152
 // v86 (F-40 a F-48): agentes. Cada um vai a um território, monta uma rede de 1 a 3 pontos e faz missões que pedem rede
 const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) + (has(f, 'imp') ? 1 : 0) + Math.min(2, countB(f, 'agn')) : 0; // F-40, F-62, C-151
@@ -743,6 +747,7 @@ function spy(f, i, k) {
   if (!S || !real(o) || o === f) return 'Escolha um território de outra facção.';
   if (!has(f, 'esc')) return 'Espiões exigem Escrita.';
   if (spyReq(f, S)) return S.n + ': ' + spyReq(f, S) + '.';
+  if (k === 'her' && i !== Fa(o).capI) return 'Envenenar herdeiro só na capital da casa.';
   if (k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni')) return 'Roubar tecnologia exige biblioteca ou universidade no território.';
   const a = agAt(f, i); if (!a) return 'Envie um agente a este território primeiro.';
   if (G.round < a.rdy) return `O agente ainda se instala: faltam ${a.rdy - G.round} turno(s).`;
@@ -775,6 +780,10 @@ function spy(f, i, k) {
   else if (k === 'dsc') { G.order.forEach(x => { if (x !== o && real(x) && Fa(x).alive) remember(x, o, 'escândalo do líder', -15); }); r = `O escândalo derruba a imagem de ${fname(o)}.`; }
   else if (k === 'gre' || k === 'sdf' || k === 'sba' || k === 'env') spf(i)[k] = G.round + 2;
   else if (k === 'cib') spf(i).cib = G.round + 3;
+  else if (k === 'jur') { (Fa(o).jurB = Fa(o).jurB || {})[f] = G.round + 8; r = `${fname(o)} reconhece ${fname(f)} para o Trono até a rodada ${G.round + 8}.`; }
+  else if (k === 'car') { const p = G.pacts.find(p => p.k === 'cas' && (p.a === o || p.b === o) && p.a !== f && p.b !== f), x = p ? (p.a === o ? p.b : p.a) : G.order.find(x => x !== o && x !== f && allied(o, x));
+    if (!x) r = 'A casa não tinha casamento nem aliança com outra.'; else { G.pacts = G.pacts.filter(q => !(q.k === 'cas' && tk(q.a, q.b) === tk(o, x))); G.ally.delete(tk(o, x)); remember(o, x, 'carta insultuosa', -30); remember(x, o, 'carta insultuosa', -30); r = `Uma carta forjada separa ${fname(o)} e ${fname(x)}.`; log(o, `Uma carta insultuosa rompe os laços entre ${fname(o)} e ${fname(x)}.`); } }
+  else if (k === 'her') { leaderDies(o, 'envenenado'); r = 'O veneno fez efeito.'; }
   else if (k === 'vaz') { const L = (Fa(o).ags || []).filter(a => a.at != null).map(a => tname(a.at)); r = L.length ? `Agentes de ${fname(o)}: ${L.join(', ')}.` : `${fname(o)} não tem agentes em campo.`; }
   log(f, `Espião de ${fname(f)} em ${tname(i)}: ${S.n.toLowerCase()}.`); return r;
 }
@@ -784,7 +793,7 @@ function agHtml(i) {
   if (o === me) return a ? `<p class="hint">🕵 Um agente seu protege este território e os vizinhos. <button class="mini pri" data-a="agh" data-i="${i}" ${Fa(me).gold >= 3 ? '' : 'disabled'} title="Chance de capturar cada agente rival aqui e nos vizinhos: ${50 + 10 * agLv(a)}%">Caçar espiões (3💰)</button> <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>` : n >= 0 ? `<p class="hint">🕵 <button class="mini" data-a="ags" data-n="${n}" data-i="${i}">Proteger com agente</button> +2 contra espiões aqui e nos vizinhos (1💰 por turno)</p>` : '';
   if (!a) return `<p class="hint">🕵 Espionagem: ${n >= 0 ? `<button class="mini pri" data-a="ags" data-n="${n}" data-i="${i}">Enviar agente</button> chega em ${pact(me, o, 'com') && i === Fa(o).capI ? '0 turno (embaixada)' : Math.max(1, 1 + (hops(Fa(me).capI, i) > 4 ? 1 : 0) + (hops(Fa(me).capI, i) > 8 ? 1 : 0) - (Fa(me).ab === 'espiao' ? 1 : 0)) + ' turno(s)'} · 1💰 por turno` : 'todos os seus agentes estão em campo; chame um de volta em Personagens, Espiões.'}</p>`;
   if (G.round < a.rdy) return `<p class="hint">🕵 Seu agente ${AGL[agLv(a)]} se instala aqui: faltam ${a.rdy - G.round} turno(s). <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>`;
-  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s)).length, btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
+  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s) && !(s.sc && !G.sc[s.sc])).length, btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
     return `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`; }).join(' ');
   const P = spyOdds(me, i, 'ver');
   return `<p class="hint">🕵 Agente ${AGL[agLv(a)]} · rede ${net}/3${net < 3 ? ' (+1 a cada ' + agGrow(me) + ' turnos)' : ''} · defesa do alvo ${P.def}${P.tu ? ' (o alvo virou um agente seu e vê as suas missões)' : ''} · 3💰 por missão <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p><p class="hint">${btn}</p>${lock ? `<p class="hint">Mais ${lock} missão(ões) chegam com novas tecnologias e cívicas.</p>` : ''}<p class="hint">A porcentagem é a chance de sucesso; o resto se divide entre falhar sem rastro e o agente ser pego (perdido, e o alvo ganha motivo de guerra) ou virado.</p>`;
@@ -940,7 +949,7 @@ function aiChars(f) {
   if (has(f, 'esc')) { // v86: o 1º agente vai ao rival mais adiantado; os outros protegem a capital e a fronteira
     const A = agents(f), rv = G.order.filter(o => o !== f && Fa(o).alive && real(o) && !allied(f, o) && owned(o).length).sort((p, q) => Fa(q).tech.length - Fa(p).tech.length)[0];
     A.forEach((a, n) => { if (a.at != null) return; if (n === 0 && rv && F.gold >= 6) { const T = owned(rv), t = T.find(i => nb(i, 'aca') || nb(i, 'uni')) ?? Fa(rv).capI ?? T[0]; if (t != null && G.own[t] === rv) agSend(f, n, t); } else if (n > 0 && F.capI != null && G.own[F.capI] === f && !agAt(f, F.capI)) agSend(f, n, F.capI); });
-    if (F.gold >= 8 && rnd() < .4) for (const a of A) { const i = a.at; if (i == null || G.own[i] === f || !real(G.own[i])) continue; const o = G.own[i], hk = ['cib', 'des', 'gre', 'sdf', 'sab'].find(x => !spyReq(f, SPY[x]) && agNet(f, a) >= SPY[x].r) || 'ver', k = Fa(o).tech.some(t => !has(f, t)) && (nb(i, 'aca') || nb(i, 'uni')) ? 'tec' : hostile(f, i) && !peace(f, o) ? hk : 'ver'; if (agNet(f, a) >= SPY[k].r && spyOdds(f, i, k).caught < 35) spy(f, i, k); }
+    if (F.gold >= 8 && rnd() < .4) for (const a of A) { const i = a.at; if (i == null || G.own[i] === f || !real(G.own[i])) continue; const o = G.own[i], hk = ['cib', 'des', 'gre', 'sdf', 'sab'].find(x => !spyReq(f, SPY[x]) && agNet(f, a) >= SPY[x].r) || 'ver', ck = !spyReq(f, SPY.her) && i === Fa(o).capI && !peace(f, o) ? 'her' : !spyReq(f, SPY.jur) && !recog(o, f) ? 'jur' : null, k = ck && agNet(f, a) >= SPY[ck].r ? ck : Fa(o).tech.some(t => !has(f, t)) && (nb(i, 'aca') || nb(i, 'uni')) ? 'tec' : hostile(f, i) && !peace(f, o) ? hk : 'ver'; if (agNet(f, a) >= SPY[k].r && spyOdds(f, i, k).caught < 35) spy(f, i, k); }
   }
 }
 // ---------- parte 12: eras industrial a informação ----------
@@ -1122,7 +1131,7 @@ function oathTurn(f) { // a IA jura quando está fraca e a Hoste é forte
 // v97: artefatos (sc.arts): quem controla o território tem o poder, no formato dos poderes de líder
 // v99 (FN-03): casas nobres. sc.throne = { cap, n }: vitória do Trono; sc.heirs: idade, morte e herdeiro; sc.wed: casamentos (pacto 'cas')
 const weds = f => G.pacts.filter(p => p.k === 'cas' && (p.a === f || p.b === f)).length;
-const recog = (o, f) => allied(o, f) || pact(o, f, 'cas') || (G.truce.has(tk(o, f)) && relOf(o, f).v >= 20);
+const recog = (o, f) => allied(o, f) || pact(o, f, 'cas') || ((Fa(o).jurB || {})[f] || 0) >= G.round || (G.truce.has(tk(o, f)) && relOf(o, f).v >= 20);
 const recN = f => G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).entered && recog(o, f)).length;
 function houseTurn(f) {
   const F = Fa(f); if (!real(f) || !F.alive) return;
@@ -1131,7 +1140,10 @@ function houseTurn(f) {
   if (F.age == null) F.age = 44 + Math.floor(rnd() * 18);
   F.age++;
   if (F.age < 55 || rnd() > (F.age - 50) * .015) return;
-  const d = G.sc.f.find(x => x.id === f), Ls = d ? leadersOf(G.sc.id, d) : [], old = F.L;
+  leaderDies(f);
+}
+function leaderDies(f, how) {
+  const F = Fa(f), d = G.sc.f.find(x => x.id === f), Ls = d ? leadersOf(G.sc.id, d) : [], old = F.L + (how ? ` (${how})` : '');
   F.gen = (F.gen || 0) + 1;
   if (F.gen === 1 && Ls.length > 1) {
     const k = (F.lead + 1) % Ls.length, x = Ls[k];
@@ -3880,7 +3892,7 @@ function rules() {
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
   <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão. <b>Juramento:</b> uma coroa fraca (estabilidade abaixo de 40 ou até 5 territórios) pode jurar à Sombra pela Diplomacia. Vira aliada da Hoste, as outras coroas rompem com ela, ganha +4 tropas na capital e +1 reforço por turno, e a Sombra não pesa nas suas terras. Não tem volta.</p>
-  <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15.</p>
+  <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15. <b>Intriga:</b> com um agente instalado, há três missões de corte: Comprar juramento (a casa reconhece você para o Trono por 8 turnos), Forjar carta (rompe o casamento ou a aliança da casa com outra) e Envenenar herdeiro (na capital da casa, o líder morre e a sucessão começa).</p>
   <p><b>Estações e Diques.</b> Em A Maré de Sal o ano tem verão (4 rodadas, +1 comida), outono (2), inverno (3) e primavera (2); a estação aparece ao lado da rodada. No inverno cada território perde 1 de comida (2 na tundra e nas montanhas), o celeiro rende +1 ouro e tropas acima de 4 acampadas no frio perdem 1 por turno. No começo de cada outono vem a tempestade: cada um dos três Grandes Diques com menos tropas que o necessário (4 no primeiro ano, +1 a cada ano) pode romper; o mar alaga a costa baixa por 3 rodadas (−2 comida) e o Povo das Marés desembarca como rebeldes. Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
