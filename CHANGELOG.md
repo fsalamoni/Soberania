@@ -3,11 +3,11 @@
 ## v101 — 29/11/2026 · Equilíbrio dos cenários de fantasia e tutorial (FN-02, FN-03)
 
 - **Tutorial**: em A Era da Sombra e em A Maré de Sal, o tutorial ganha um passo próprio antes de "Como vencer", que explica as regras do cenário (Sombra, magia e artefatos; estações, diques, Trono e casamento).
-- **Equilíbrio de Halvorn** (72 partidas simuladas, semente 65). Antes, Solenne e Vasteira venciam quase metade, e Draemar quase nunca.
+- **Equilíbrio de Halvorn** (72 partidas simuladas, semente 65). Antes, Solenne e os Regentes de Vasteira venciam quase metade, e Draemar quase nunca.
   - Calder ficou com mais tropas e estabilidade (5 e 70), e o objetivo virou só território, sem exigir Vasteira.
   - Draemar ficou com mais tropas, frota e estabilidade (5, 3 e 70), e o objetivo virou só território.
-  - Solenne começa com 2 tropas e Vasteira com 45 de estabilidade.
-  - Vitórias por casa: Solenne 21, Ostrel 15, Vasteira 14, Velmar 11, Draemar 7, Calder 4. Antes era 23, 10, 14, 22, 1 e 2.
+  - Solenne começa com 2 tropas, e os Regentes de Vasteira com 45 de estabilidade.
+  - Vitórias por casa: Solenne 21, Ostrel 15, Varn 14, Regentes de Vasteira 11, Draemar 7, Calder 4. Antes era 23, 10, 14, 22, 1 e 2.
 - **Equilíbrio de Ondaril**: Ribamar perde frota (1) e estabilidade (45); Alvenor ganha tropas e estabilidade (4 e 70). Ribamar caiu de 39 para 25 vitórias em 72; Elarion 20, Hoste 11, Grimm 6, Sarn 6, Alvenor 4.
 - **Revisão de usabilidade** (jogada no PC, 1366×768, e no celular, 390×844):
   - Esc na tela de abertura agora começa a partida. Antes ele apertava o último botão, "Como jogar", e abria as regras.
