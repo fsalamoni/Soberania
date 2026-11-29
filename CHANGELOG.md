@@ -1,5 +1,39 @@
 # Histórico de versões
 
+## v105 — 29/11/2026 · Resistência à fé dominante (V-07)
+
+- **Resistência** (V-07): quando uma fé chega a 75% da vitória por fé, o povo das outras facções começa a resistir.
+  - A cada turno, cada território de outra facção que segue essa fé tem 10% de chance de voltar à fé do dono (ou a nenhuma, se o dono não fundou fé).
+  - A chance sobe para 30% com templo no território ou se o dono usa a Inquisição.
+  - Quando isso acontece com você, um aviso diz quantos territórios deixaram a fé.
+  - A regra vale igual para o jogador e para a IA.
+- Uma primeira tentativa só com templo ou Inquisição (25%) quase não mudou nada (−1 vitória por fé em cada semente), por isso a resistência passou a valer em todo território.
+- Vitórias por fé nas 121 partidas simuladas por rodada: de 36 para 35 na semente 65 e de 40 para 31 na semente 66. Conquista 34 → 37 e 20 → 25; objetivo 41 → 40 e 47 → 45; rodadas em média 30,6 → 30,3 e 31,7 → 32,3.
+- Regras ganham o trecho "Resistência" no parágrafo da Fé. Teste novo cobre a resistência longe e perto da vitória, com e sem templo.
+
+## v104 — 29/11/2026 · A intriga da corte (FN-03)
+
+- **Intriga** (FN-03): três missões de espionagem novas, só nos cenários de casas nobres (A Maré de Sal). Elas pedem um agente instalado no território da casa, como as outras.
+  - **Comprar juramento** (rede 2): por 8 turnos a casa reconhece você para a vitória do Trono.
+  - **Forjar carta** (rede 2): rompe o casamento ou a aliança da casa com outra, e as duas passam a se estranhar (−30 de relação de parte a parte).
+  - **Envenenar herdeiro** (rede 3, só na capital da casa): o líder morre e a sucessão começa, pelo mesmo caminho da morte por velhice.
+- A IA compra juramentos de quem ainda não a reconhece e envenena o líder de casas com quem está em guerra.
+- Fora de Halvorn as missões de corte não aparecem, nem como bloqueadas.
+- Regras ganham o trecho "Intriga" em Casas nobres. Teste novo cobre a liberação por cenário, o reconhecimento comprado, a validade de 8 turnos e o veneno.
+- Vitórias em 72 partidas de Halvorn (semente 65): Regentes de Vasteira 19, Ostrel 17, Varn 15, Solenne 12, Calder 6, Draemar 3. O Trono decidiu 16.
+
+## v103 — 29/11/2026 · O Juramento à Sombra (FN-02)
+
+- **Juramento** (FN-02, `sc.oath`): em A Era da Sombra, uma coroa fraca pode jurar à Sombra. Fraca quer dizer estabilidade abaixo de 40 ou até 5 territórios.
+  - Quem jura vira aliada da Hoste, ganha +4 tropas na capital, +15 de estabilidade e +1 reforço por turno.
+  - As outras coroas rompem os tratados com ela e entram em guerra.
+  - A Sombra cobre as terras de quem jurou (e conta para a vitória da Hoste), mas não tira comida e estabilidade nem as vira para a Hoste.
+  - Escarnegra sai do objetivo de quem jurou. Não tem volta.
+- O jogador jura pelo botão "Jurar à Sombra" na linha da Hoste, na Diplomacia, com uma janela que diz as consequências. O botão explica por que está desligado quando a coroa ainda é forte.
+- A IA jura quando está fraca, encosta na Sombra e a Hoste tem pelo menos uma vez e meia o seu tamanho (10% por turno, 25% com estabilidade abaixo de 25).
+- Regras e o passo do tutorial da Era da Sombra mencionam o Juramento. Teste novo cobre quem pode jurar, os efeitos e a Sombra sem peso para quem jurou.
+- Em 72 partidas simuladas (semente 65), a Hoste passou de 5 para 13 vitórias, com as coroas que juram ao seu lado. Ribamar 23, Elarion 17, Grannhal 9, Alvenor 7, Sarn 3.
+
 ## v102 — 29/11/2026 · Fantasia sem programa espacial e equilíbrio final (FN-02, FN-03)
 
 - **Vitória por Ciência fora da fantasia**: o programa espacial não faz sentido nos quatro cenários de fantasia (O Trono de Cinzas, Crônicas das Runas, A Era da Sombra e A Maré de Sal). Ali a vitória por Ciência deixa de existir e some da janela de vitórias. Nos demais cenários, nada muda.

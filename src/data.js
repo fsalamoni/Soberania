@@ -177,6 +177,7 @@ const SCEN = [
     d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
     neu: 3,
     shadow: { f: 'hs', ch: .10, flip: .08, win: .5 }, // v97
+    oath: 1, // v103: Juramento
     arts: [ // v97: artefatos; poderes no formato dos líderes (src/leaders.js)
       { n: 'Coroa do Primeiro Rei', t: 'Colina das Bandeiras', d: '+2 estabilidade e +1 prestígio por turno.', fx: [['ES', 'stab', 2], ['PR', 'turn', 1]] },
       { n: 'Lâmina do Alvorecer', t: 'Ilha da Bruma', d: '+1 no maior dado de ataque.', fx: [['CB', 'atk', '', 1]] },
