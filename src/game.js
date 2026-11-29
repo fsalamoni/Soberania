@@ -522,6 +522,7 @@ function govTurn(f) {
     for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
   if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
+  if (G.sc.heirs || G.sc.wed) houseTurn(f); // v99 (FN-03)
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
   const ci = cultureInc(f);
   for (const i of owned(f)) for (const j of G.A[i]) {
@@ -1050,7 +1051,7 @@ function aiEra12(f) {
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
 const vicMin = () => Math.ceil(G.rounds / 2); // vitórias novas só da metade da partida em diante
-const vicOn = k => k === 'sha' ? !!G.sc.shadow : !G.sc.vic || G.sc.vic.includes(k);
+const vicOn = k => k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
 const rivals = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o));
 // V-04: turismo acumulado contra a cultura acumulada de cada rival
 const tourInc = f => anar(f) ? 0 : Math.round(cultureInc(f) / 4 + 2 * wwCount(f) + countB(f, 'mus') + countB(f, 'ztu') + countB(f, 'pqn') + (Fa(f).gamesT >= G.round ? 3 : 0));
@@ -1063,6 +1064,7 @@ const VIC = {
   eco: { n: 'Economia', fx: 'metade do ouro do mundo (reservas e filiais, mín. 120) por 10 turnos, ou 4 monopólios', p: f => Math.max(monoOf(f).length / 4, Math.min(1, (Fa(f).ecoT || 0) / 10)) },
   rel: { n: 'Fé', fx: 'sua fé é a maioria em todas as facções vivas e segue 80% dos territórios do mundo', p: f => { if (!G.faiths[f]) return 0; const fs = G.order.filter(o => Fa(o).alive && Fa(o).entered && owned(o).length); return fs.filter(o => { const T = owned(o); return G.fai.filter((x, i) => x === f && G.own[i] === o).length * 2 > T.length; }).length / Math.max(1, fs.length) * Math.min(1, G.fai.filter((x, i) => x === f && real(G.own[i])).length / Math.max(1, .8 * G.own.filter(real).length)); } },
   sha: { n: 'Sombra', fx: 'a Sombra cobre metade dos territórios do mundo', p: f => G.sc.shadow && f === G.sc.shadow.f ? Math.min(1, shadeN() / (G.sc.shadow.win * G.own.filter(o => o !== 'off').length)) : 0 }, // v97
+  tro: { n: 'Trono', fx: 'segurar Vasteira e ser reconhecido por 3 casas vivas (ou por todas, se restarem menos): aliança, casamento, ou trégua com relação de 20 ou mais', p: f => { const T = G.sc.throne; if (!T) return 0; const r = Math.min(1, recN(f) / Math.max(1, Math.min(T.n, rivals(f).length + G.order.filter(o => o !== f && allied(f, o) && Fa(o).alive).length))); return G.own[G.ix[T.cap]] === f ? r : Math.min(.5, r / 2); } }, // v99
   eco2: { n: 'Ecológica', fx: 'mundo com pouca poluição por 20 turnos e você liderando as energias limpas (mín. 2)', p: f => (G.green || 0) >= 1 && greenLead() === f ? Math.min(1, G.green / 20) : 0 },
 };
 // v97 (FN-02): a Sombra. sc.shadow = { f: facção, ch: chance de avançar por vizinho, flip: chance de um território mal guardado virar, win: fração do mundo para vencer }
@@ -1081,6 +1083,31 @@ function shadowTurn(f) {
   } else for (const i of owned(f)) if (G.shd[i] && (nb(i, 'slz') || (has(f, 'mal') && rnd() < .2))) G.shd[i] = 0; // Santuário da Luz limpa; com Luz Sagrada, 20% por turno
 }
 // v97: artefatos (sc.arts): quem controla o território tem o poder, no formato dos poderes de líder
+// v99 (FN-03): casas nobres. sc.throne = { cap, n }: vitória do Trono; sc.heirs: idade, morte e herdeiro; sc.wed: casamentos (pacto 'cas')
+const weds = f => G.pacts.filter(p => p.k === 'cas' && (p.a === f || p.b === f)).length;
+const recog = (o, f) => allied(o, f) || pact(o, f, 'cas') || (G.truce.has(tk(o, f)) && relOf(o, f).v >= 20);
+const recN = f => G.order.filter(o => o !== f && real(o) && Fa(o).alive && Fa(o).entered && recog(o, f)).length;
+function houseTurn(f) {
+  const F = Fa(f); if (!real(f) || !F.alive) return;
+  if (G.sc.wed) F.stab = Math.min(100, F.stab + weds(f));
+  if (!G.sc.heirs) return;
+  if (F.age == null) F.age = 44 + Math.floor(rnd() * 18);
+  F.age++;
+  if (F.age < 55 || rnd() > (F.age - 50) * .015) return;
+  const d = G.sc.f.find(x => x.id === f), Ls = d ? leadersOf(G.sc.id, d) : [], old = F.L;
+  F.gen = (F.gen || 0) + 1;
+  if (F.gen === 1 && Ls.length > 1) {
+    const k = (F.lead + 1) % Ls.length, x = Ls[k];
+    Object.assign(F, { lead: k, L: x.n, ab: x.ab, Ly: x.y, Ld: x.d, fx: x.fx, age: 24 + Math.floor(rnd() * 14) });
+    F.stab = Math.max(0, F.stab - 5); log(f, `${old} morre. ${F.L} herda ${fname(f)}.`);
+  } else {
+    const sp = weds(f) > 0, ts = owned(f).filter(i => i !== F.capI && G.tr[i] <= 3);
+    F.stab = Math.max(0, F.stab - (sp ? 8 : 15)); F.L = `Herdeiro de ${fname(f)}`; F.fx = []; F.age = 18 + Math.floor(rnd() * 10);
+    if (!sp && ts.length) { const i = ts[Math.floor(rnd() * ts.length)]; G.own[i] = 'reb'; G.tr[i] = 3; G.rl[i] = 'Pretendentes rivais'; G.fort[i] = 0; G.q[i] = []; }
+    log(f, `${old} morre sem herdeiro claro. ${sp ? 'A casa ligada por casamento garante a sucessão, mas a corte se divide.' : 'Pretendentes rivais pegam em armas.'}`);
+  }
+  if (f === G.player && !G.auto) toast(`${old} morreu. ${F.L} assume a casa.`);
+}
 const artsOf = f => (G.sc.arts || []).filter(a => G.own[G.ix[a.t]] === f);
 const clean = f => countB(f, 'sol') + countB(f, 'hid') + countB(f, 'rsv');
 const greenLead = () => { const a = G.order.filter(f => Fa(f).alive && real(f)).sort((x, y) => clean(y) - clean(x)); return a[0] && clean(a[0]) >= 2 && (!a[1] || clean(a[0]) > clean(a[1])) ? a[0] : null; };
@@ -2258,6 +2285,7 @@ function applyEvent(e) {
     else if (op === 'team') Fa(a).team = b;
     else if (op === 'truce') { if (!allied(a, b)) G.truce.add(tk(a, b)); }
     else if (op === 'endtruce') G.truce.delete(tk(a, b));
+    else if (op === 'wed') { if (Fa(a).alive && Fa(b).alive && !pact(a, b, 'cas')) { G.truce.add(tk(a, b)); G.pacts.push({ k: 'cas', a, b, u: 0 }); } } // v99
     else if (op === 'active') Fa(a).passive = false;
     else if (op === 'leader') { Fa(a).L = b; Fa(a).ab = c; }
     else if (op === 'air') Fa(a).airX += b;
@@ -2616,6 +2644,7 @@ const PACT = {
   com: { n: 'Acordo comercial', fx: '+1 ouro por rota entre os dois', min: 0 },
   pes: { n: 'Pacto de pesquisa', fx: 'cada um paga 3 ouro e ganha +2 saber por turno durante 10 turnos (exige biblioteca nos dois)', min: 10 },
   def: { n: 'Defesa mútua', fx: 'quem atacar um dos dois entra em guerra com o outro', min: 40 },
+  cas: { n: 'Casamento', fx: 'une as duas casas: uma reconhece a outra para o Trono, +1 estabilidade por turno e sucessão garantida; romper custa relação com todas as casas (só entre casas nobres, até 2 por casa)', min: 5 }, // v99
   ali: { n: 'Aliança', fx: 'defesa mútua, ataques proibidos e vitória por dominação compartilhada (exige 10 turnos de trégua)', min: 60 },
 };
 const pact = (a, b, k) => k === 'ali' ? G.ally.has(tk(a, b)) : G.pacts.some(p => p.k === k && tk(p.a, p.b) === tk(a, b) && (!p.u || p.u >= G.round));
@@ -2641,6 +2670,7 @@ function relOf(a, b) {
 }
 // DP-21: agravo para quem rompe trégua ou acordo; DP-22: motivo de guerra (exigência recusada) evita o agravo
 function betray(f, o) {
+  if (pact(f, o, 'cas')) { Fa(f).stab = Math.max(0, Fa(f).stab - 10); G.order.forEach(x => { if (x !== f) remember(x, f, 'rompeu um casamento', -15); }); log(f, `${fname(f)} rompe o casamento com ${fname(o)}. Todas as casas lembram.`); } // v99
   G.pacts = G.pacts.filter(p => tk(p.a, p.b) !== tk(f, o)); G.ally.delete(tk(f, o));
   if (G.cb.has(f + '>' + o)) { G.cb.delete(f + '>' + o); log(f, `${fname(f)} tem motivo de guerra contra ${fname(o)}.`); return; }
   Fa(f).agr = (Fa(f).agr || 0) + 1; remember(o, f, 'rompeu a trégua conosco', -40);
@@ -2670,6 +2700,7 @@ function accept(o, f, k, rep) {
   if (!G.truce.has(tk(o, f)) && !allied(o, f)) return [false, 'estamos em guerra: proponham trégua antes'];
   if (pact(o, f, k)) return [false, 'acordo já existe'];
   if (k === 'pes' && (!bib(o) || !bib(f) || Fa(o).gold < 3 || Fa(f).gold < 3)) return [false, 'os dois precisam de biblioteca e 3 ouro'];
+  if (k === 'cas' && (!G.sc.wed || weds(o) >= 2 || weds(f) >= 2)) return [false, G.sc.wed ? 'não há mais filhos para casar' : 'só entre casas nobres']; // v99
   if (k === 'ali' && G.round - (G.truceT[tk(o, f)] || G.round) < 10) return [false, 'pouco tempo de trégua (10 turnos)'];
   if (k === 'ali' && G.order.filter(x => x !== o && Fa(x).alive && Fa(x).entered && !allied(o, x) && x !== f).length < 1) return [false, 'não há inimigo comum'];
   return R.v >= PACT[k].min ? [true, ''] : [false, (bad || 'relação fria') + ` (relação ${R.v}, precisa de ${PACT[k].min})`];
@@ -2718,7 +2749,7 @@ function aiDiplo(f) {
     if (o === f || !Fa(o).alive || !Fa(o).entered) continue;
     const pact2 = G.heg && f !== G.heg && o !== G.heg; // IA-20: diante de uma potência dominante, os outros se procuram
     if ((G.cool[f + '>' + o] || 0) > G.round || rnd() > (pact2 ? .6 : .25)) continue;
-    const opts = (G.truce.has(tk(f, o)) ? ['com', 'pas', 'pes', 'def', 'ali'] : ['truce']).filter(k => accept(f, o, k)[0] && accept(o, f, k)[0]);
+    const opts = (G.truce.has(tk(f, o)) ? [...(G.sc.wed ? ['cas'] : []), 'com', 'pas', 'pes', 'def', 'ali'] : ['truce']).filter(k => accept(f, o, k)[0] && accept(o, f, k)[0]);
     const human = o === G.player && !G.auto;
     if (opts.length && !human) { propose(f, o, opts[0]); continue; }
     if (opts.length) { G.offers.push({ f, k: opts[0] }); G.cool[f + '>' + o] = G.round + 4; continue; }
@@ -2749,7 +2780,7 @@ function diploModal() {
     const cool = (G.cool[me + '>' + o] || 0) > G.round;
     const notes = [];
     const btn = (k, rep) => { const [ok, why] = accept(o, me, k, rep), lb = k === 'truce' ? (rep ? 'Trégua + 5 ouro' : 'Propor trégua') : k === 'gift' ? 'Presente 5💰' : PACT[k].n; notes.push(`<li class="${ok ? 'ok' : ''}"><b>${lb}</b>${PACT[k] ? ': ' + esc(PACT[k].fx) : k === 'gift' ? ': melhora a relação' : ': encerra a guerra entre vocês'}. ${ok ? '✓ Deve aceitar.' : '✗ Deve recusar: ' + esc(why)}</li>`); return `<button class="mini ${ok ? 'pri' : ''}" data-a="dprop" data-f="${o}" data-k="${k}" data-r="${rep ? 1 : 0}" title="${esc(ok ? 'Deve aceitar.' : 'Deve recusar: ' + why)}" ${my && !cool ? '' : 'disabled'}>${lb}${ok ? ' ✓' : ''}</button>`; };
-    const opts = st === 'guerra' ? [btn('truce'), btn('truce', 1)] : st === 'trégua' ? Object.keys(PACT).filter(k => !pact(me, o, k)).map(k => btn(k)) : [];
+    const opts = st === 'guerra' ? [btn('truce'), btn('truce', 1)] : st === 'trégua' ? Object.keys(PACT).filter(k => !pact(me, o, k) && (k !== 'cas' || G.sc.wed)).map(k => btn(k)) : [];
     return `<div class="tech"><div><b><i class="dot" style="background:${Fa(o).c}"></i>${esc(fname(o))}</b> <span class="hint">${st} · relação ${R.v}${ps.length ? ' · ' + esc(ps.join(', ')) : ''}</span>
       <p class="hint">${R.why.map(([t, v]) => `${esc(t)} (${v > 0 ? '+' : ''}${v})`).join(' · ') || 'sem histórico'}</p><p>${opts.join(' ')} ${btn('gift')}${cool ? ' <span class="hint">recusou há pouco: aguarde</span>' : ''}</p><details class="rdet"><summary>O que cada proposta faz e se ${esc(fname(o))} aceita</summary><ul class="bl dn">${notes.join('')}</ul></details></div></div>`;
   }).join('');
@@ -3785,6 +3816,7 @@ function rules() {
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
   <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão.</p>
+  <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
   <p><b>3. Remanejamento.</b> Cada tropa sobrando anda uma vez para um território seu vizinho. Pode dividir entre vizinhos, e 1 tropa fica sempre. Ao começar a remanejar, os ataques do turno terminam; a gestão do império continua liberada.</p>
   <p><b>Cartas de benefício.</b> São dois baralhos. Cartas de guerra (⚔): uma por turno em que conquistar. Cartas de gestão (🏛): uma a cada cívica adotada ou maravilha concluída; elas aceleram obras, comida, ouro, pesquisa, cultura, fé e diplomacia. A mão guarda até cinco, e usar uma carta não gasta ação.</p>

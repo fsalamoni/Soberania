@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## v99 — 29/11/2026 · O Trono de Sal, a sucessão e os casamentos (FN-03)
+
+- **Vitória do Trono** (FN-03, `sc.throne`): vence quem segura Vasteira e é reconhecido por 3 casas vivas, ou por todas as que restarem se forem menos de 3. Uma casa reconhece a outra se as duas forem:
+  - aliadas;
+  - casadas;
+  - ou estiverem em trégua com relação de 20 ou mais.
+  A janela de vitórias mostra o progresso.
+- **Casamento** (`sc.wed`): acordo novo de diplomacia, só em Halvorn, com até 2 por casa.
+  - As duas casas se reconhecem para o Trono e ganham +1 estabilidade por turno.
+  - A sucessão fica garantida.
+  - Romper um casamento custa 10 de estabilidade e relação com todas as casas.
+  - A IA propõe casamentos antes dos outros acordos. O evento "O Casamento Proposto" agora casa Ostrel e Calder.
+- **Sucessão** (`sc.heirs`): os líderes envelhecem um ano por rodada e, a partir dos 55 anos, podem morrer.
+  - Na primeira morte, o outro líder da casa herda, e a estabilidade cai 5.
+  - Depois disso assume um herdeiro sem poderes. Sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15; com casamento, cai só 8.
+- **A paz do rei**: as seis casas começam em trégua entre si, e cabe a elas rompê-la.
+- Regras ganham o parágrafo "Casas nobres".
+- Em 72 partidas simuladas de Halvorn (semente 65), a vitória do Trono decide 27. Antes, Varn vencia 36 de 72; agora as vitórias ficam assim:
+  - Regentes 22, Solenne 20, Varn 17 e Ostrel 11.
+  - Calder 2 e Draemar 0: o acerto fica para a v101.
+
 ## v98 — 29/11/2026 · A Maré de Sal: o mapa de Halvorn (FN-03)
 
 - **Cenário novo, A Maré de Sal** (FN-03): o rei de Halvorn morreu sem herdeiro e seis casas disputam o Trono de Sal. Mundo original de intriga feudal, na era Fantasia, sem magia nem Sombra.

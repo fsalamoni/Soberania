@@ -533,6 +533,32 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v97: Sombra (efeito, Santuário da Luz) e artefatos' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v99 (FN-03): Trono, casamento e sucessão (montados sobre a partida em curso e desfeitos no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me], bad = [], sc = { th: G.sc.throne, h: G.sc.heirs, w: G.sc.wed };
+      const sv = { pacts: G.pacts.slice(), own: [...G.own], tr: [...G.tr], q: G.q.map(x => x.slice()), L: F.L, ab: F.ab, fx: F.fx, lead: F.lead, age: F.age, gen: F.gen, stab: F.stab, Ly: F.Ly, Ld: F.Ld, log: G.log.slice() };
+      const o = G.order.find(x => x !== me && G.F[x].alive && G.F[x].real);
+      const SC = window.__sob.SCEN.find(s => s.id === 'halvorn');
+      try {
+        if (!SC.throne || !SC.heirs || !SC.wed || !SC.ev.some(e => e.fx.some(x => x[0] === 'wed'))) bad.push('cenário');
+        if (vicOn('tro') || VIC.tro.p(me) !== 0) bad.push('Trono fora de Halvorn');
+        if (accept(o, me, 'cas')[0]) bad.push('casamento fora de casas nobres');
+        G.sc.wed = 1; G.sc.throne = { cap: G.m.terr[F.capI].n, n: 1 };
+        G.pacts.push({ k: 'cas', a: me, b: o, u: 0 });
+        if (weds(me) !== 1 || !recog(o, me) || recN(me) < 1) bad.push('reconhecimento pelo casamento');
+        if (!vicOn('tro') || VIC.tro.p(me) !== 1) bad.push('vitória do Trono');
+        G.pacts.push({ k: 'cas', a: me, b: '_y', u: 0 }); if (accept(o, me, 'cas')[0]) bad.push('limite de 2 casamentos');
+        const s0 = F.stab = 50; G.sc.heirs = 1; F.age = 300; F.gen = 0; houseTurn(me);
+        if (F.gen !== 1 || F.age > 40) bad.push('sucessão');
+        if (F.stab > s0 + 2 - 5) bad.push('estabilidade na sucessão');
+      } finally {
+        G.sc.throne = sc.th; G.sc.heirs = sc.h; G.sc.wed = sc.w; G.pacts = sv.pacts; G.own = sv.own; G.tr = sv.tr; G.q = sv.q; G.log = sv.log;
+        Object.assign(F, { L: sv.L, ab: sv.ab, fx: sv.fx, lead: sv.lead, age: sv.age, gen: sv.gen, stab: sv.stab, Ly: sv.Ly, Ld: sv.Ld });
+      }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v99: Trono, casamento e sucessão' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });
