@@ -1166,6 +1166,16 @@ Estações e Diques (v100):
 - `sc.wall`: a tempestade de cada outono (`storm`). Rompe os diques mal guarnecidos, alaga a região (`G.fld`) e solta o Povo das Marés. Guarnecer um dique dá prestígio.
 Equilíbrio e tutorial (v101): passo próprio no tutorial e ajuste das casas pelas partidas simuladas. Na v102, a vitória por Ciência (programa espacial) deixa de valer nos cenários de fantasia. Intriga (v104): missões de corte `jur`, `car` e `her` em `SPY`, liberadas pelo campo `sc` do cenário. | Feito |
 
+## Cenários de desafio
+
+Situações prontas com uma regra própria (escopo, modos de jogo: "crise hídrica" e "corrida pelo petróleo"). Ficam na aba Desafios da escolha de cenário (`sc.chal`), em `src/data3.js`.
+
+| ID | Sistema | Descrição | Estado |
+| --- | --- | --- | --- |
+| DS-01 | Objetivo por territórios marcados (v110) | O objetivo "reúna k de n" (`obj.any`, antes só runas) ganha ícone e nome por cenário (`sc.relic`): no mapa, no painel do território, no texto e na lista do objetivo. A IA já valoriza esses territórios ao atacar | Feito |
+| DS-02 | Corrida pelo Petróleo, 1973 (v110) | Mapa-múndi, Guerra Fria. Estados Unidos, Europa Ocidental, União Soviética, Japão e OPEP. Os 10 territórios com jazida de petróleo são campos (🛢). `sc.oil`: cada campo não ocupado rende por turno o preço em ouro (1 a 4, começa em 2); o evento `oil` muda o preço por um tempo (embargo de 1973, revolução iraniana, contrachoque, Kuwait). Dependentes (EUA, Europa, Japão) com menos de 2 campos perdem 1 de estabilidade por turno com preço 3 ou mais. Objetivo: 5 campos. Só a vitória por economia fica entre as vitórias extras. Indicador 🛢 no topo | Feito |
+| DS-03 | Crise Hídrica, 2040 (v110) | Futuro hipotético, facções e líderes inventados: Aliança do Nilo, Conselho da Mesopotâmia, Liga do Indo, União do Ganges e Federação do Mekong. `sc.dry`: nível de seca 1 a 4, sobe a cada 8 rodadas (×duração) e com o evento `dry`. Território com dono e sem rio perde comida igual ao nível, o dobro no deserto, a metade com celeiro ou obra que protege da seca (poço, açude, reservatório). Sem estoque, perde um nível de povoamento e o dono perde 2 de estabilidade. Objetivo: 5 dos 12 grandes rios (💧). Vitórias extras: ecológica e diplomacia. Indicador 💧 no topo | Feito |
+
 ## Roteiro de implementação por partes
 
 A ordem abaixo deixa o jogo jogável ao fim de cada parte e testa o equilíbrio com partidas IA contra IA antes de seguir. Cada parte cita os identificadores que entram nela; dá para pedir "faça a parte 2" ou só alguns itens.

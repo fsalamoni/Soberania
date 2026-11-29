@@ -81,7 +81,7 @@ function newGame(sc, player, diff, len, nv, nk) {
   for (const [a, b] of sc.truces || []) g.truce.add(tk(a, b));
   for (const e of sc.ev) for (const [op, a] of e.fx) {
     if (op === 'rebels' || op === 'place' || op === 'troops') need(a); else if (op === 'give') a.forEach(need); else if (op === 'attrit') expand(m, [].concat(a)).forEach(need);
-    else if (a !== '*' && !g.F[a]) throw Error(sc.id + ': facção desconhecida ' + a);
+    else if (op !== 'oil' && op !== 'dry' && a !== '*' && !g.F[a]) throw Error(sc.id + ': facção desconhecida ' + a);
   }
   const G0 = G; G = g; g.order.forEach(f => g.F[f].t0 = g.own.filter(o => o === f).length); if (sc.civ) civInit(); recolor(g.order.map(f => g.F[f])); G = G0;
   return g;
@@ -224,19 +224,20 @@ function objDone(f) {
 }
 const legWin = () => Math.round(G.len.leg * Math.min(2, Math.max(1, G.N / 30))); // mapas maiores pedem mais legado
 const objLeg = () => Math.ceil(legWin() * .6); // v47: 60% do legado (era 50%)
+const rlc = () => G.sc.relic || ['ᚱ', 'Runa Antiga', 'Runas Antigas']; // v110: nome e ícone dos territórios do objetivo
 function objText(F) {
   const o = F.obj, p = [];
   if (o.txt) return o.txt;
   if (o.hold) p.push('Controle ' + o.hold.join(', '));
   if (o.n) p.push((p.length ? 'e ' : 'Controle ') + o.n + ' territórios');
-  if (o.any) p.push('Reúna ' + o.k + ' das ' + o.any.length + ' Runas Antigas (ᚱ)');
+  if (o.any) p.push('Reúna ' + o.k + ' dos ' + o.any.length + ' ' + rlc()[2] + ' (' + rlc()[0] + ')');
   return p.join(' ') + ', mantendo sua capital, por turnos seguidos.';
 }
 function objLines(f) {
   const F = Fa(f), o = F.obj, L = [[`Capital: ${F.cap}`, G.own[F.capI] === f]];
   (o.hold || []).forEach(n => L.push([n, G.own[G.ix[n]] === f]));
   if (o.n) { const c = owned(f).length; L.push([`${c}/${o.n} territórios`, c >= o.n]); }
-  if (o.any) { const c = o.any.filter(i => G.own[i] === f).length; L.push([`${c}/${o.k} runas`, c >= o.k]); }
+  if (o.any) { const c = o.any.filter(i => G.own[i] === f).length; L.push([`${c}/${o.k} ${rlc()[2]}`, c >= o.k]); }
   L.push([`Desenvolvimento: ${legacy(f)}/${objLeg()} de legado`, legacy(f) >= objLeg()]);
   L.push([`Segurar por ${G.len.hold} turnos seguidos (${F.hold}/${G.len.hold})`, F.hold >= G.len.hold]);
   L.push([`Vitória liberada a partir da rodada ${minWin()}`, G.round >= minWin()]);
@@ -1076,6 +1077,26 @@ function nkModal() {
   const now = k ? `<p><b>${esc(nkState(f))}</b>${k.p >= NK.enr && k.w < NK.max ? ` Próxima ogiva em ${Math.max(0, NK.every - (G.round - k.t))} turno(s).` : ''}</p>` : `<p>${w ? esc(w) : 'Tudo pronto para começar: custa ' + NK.cost + '💰.'}</p>`;
   modal(`<h2>☢ Programa nuclear</h2>${now}${rule}`, !k && !w && my ? [['Começar em segredo (' + NK.cost + '💰)', () => { toast(nkStart(f) || 'O enriquecimento começou em segredo.'); render(); }], ['Fechar', null, 1]] : [['Fechar', null, 1]]);
 }
+// v110: desafios. Petróleo: o dono de cada campo não ocupado recebe o preço em ouro; dependente com menos de 2 campos
+// perde estabilidade com o preço alto. Seca: território sem rio perde comida pelo nível (deserto o dobro, metade com
+// celeiro, poço, açude ou reservatório); sem estoque, perde um nível de povoamento e o dono perde estabilidade
+const oilP = () => G.sc.oil ? (G.oilU && G.round < G.oilU ? G.oilP : G.sc.oil.p0) : 0;
+const oilN = f => G.relics.filter(i => G.own[i] === f && !occupied(i)).length;
+const dryLv = () => G.sc.dry ? Math.min(4, 1 + Math.floor((G.round - 1) / (G.sc.dry.every * G.len.k)) + (G.dryX || 0)) : 0;
+const dryLoss = i => { if (G.riv[i]) return 0; const k = dryLv() * (G.ter[i] === 'd' ? 2 : 1); return nb(i, 'cel') || G.bld[i].some(x => nb(i, x) && STRUCT[x].dry) ? Math.ceil(k / 2) : k; };
+function chalTurn(f) {
+  const F = Fa(f);
+  if (G.sc.oil) {
+    const n = oilN(f); F.gold += n * oilP();
+    if (G.sc.oil.dep.includes(f) && n < 2 && oilP() >= 3) F.stab = Math.max(0, F.stab - 1);
+  }
+  if (G.sc.dry) for (const i of owned(f)) {
+    const k = dryLoss(i); if (!k) continue;
+    if (G.food[i] >= k) { G.food[i] -= k; continue; }
+    G.food[i] = 0; if (G.lv[i] < 2) continue;
+    G.lv[i]--; F.stab = Math.max(0, F.stab - 2); log(f, `A seca esvazia ${tname(i)}: refugiados partem e o território perde população.`);
+  }
+}
 // DP-40 a DP-42: Congresso Mundial
 const votes = f => 1 + Object.keys(G.cs).filter(i => suz(+i) === f).length + (hasW(f, 'sdn') ? 2 : 0);
 const CRES = {
@@ -1130,6 +1151,7 @@ function era12Turn(f) {
   G.corp = G.corp.filter(c => real(G.own[c.i]) && G.own[c.i] !== c.f && peace(c.f, G.own[c.i]) && nb(c.i, 'mer'));
   F.gold += corpsOf(f).length * (2 + (gov(f) === 'tcn' ? 1 : 0));
   nkTurn(f); // v109
+  chalTurn(f); // v110
 }
 // E-25: mudança climática com muita poluição no mundo
 function climate() {
@@ -2521,6 +2543,8 @@ function applyEvent(e) {
     if (op === 'stab') ids.forEach(f => { const F = Fa(f); if (F.alive) F.stab = Math.max(0, Math.min(100, F.stab + b)); });
     else if (op === 'addcap') { const F = Fa(a); if (!F.alive || !F.entered) continue; const T = owned(a); if (!T.length) continue; const i = G.own[F.capI] === a ? F.capI : T.sort((x, y) => G.tr[y] - G.tr[x])[0]; G.tr[i] += b; }
     else if (op === 'team') Fa(a).team = b;
+    else if (op === 'oil') { G.oilP = a; G.oilU = G.round + b * G.len.k; } // v110: preço do petróleo por um tempo
+    else if (op === 'dry') G.dryX = (G.dryX || 0) + a; // v110: a seca aperta
     else if (op === 'truce') { if (!allied(a, b)) G.truce.add(tk(a, b)); }
     else if (op === 'endtruce') G.truce.delete(tk(a, b));
     else if (op === 'wed') { if (Fa(a).alive && Fa(b).alive && !pact(a, b, 'cas')) { G.truce.add(tk(a, b)); G.pacts.push({ k: 'cas', a, b, u: 0 }); } } // v99
@@ -2584,7 +2608,7 @@ function endGame(w, why) {
 const SLOT = n => SAVE + '-' + n;
 function snapshot() {
   const F = {}; G.order.forEach(f => { const X = Fa(f); F[f] = Object.fromEntries(Object.entries(X).filter(([k]) => !['tS', 'tN', 'tSet'].includes(k))); });
-  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, nk: G.nuk, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
+  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, nk: G.nuk, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, oilP: G.oilP, oilU: G.oilU, dryX: G.dryX, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
 }
 function save() { try { G.snap = snapshot(); localStorage.setItem(SAVE, G.snap); } catch (e) { } }
 function loadSave(k = SAVE) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -2592,7 +2616,7 @@ function restore(s) {
   if (s && s.civ) civSetup(s.civ); // MC-08: o mundo volta pela semente
   const sc = s && s.v === 5 && SCEN.find(x => x.id === s.sc); if (!sc) return false;
   startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv, s.nk);
-  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, fld: s.fld || G.fld, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
+  Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, fld: s.fld || G.fld, oilP: s.oilP, oilU: s.oilU, dryX: s.dryX, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
   for (const [f, v] of Object.entries(s.F)) Object.assign(G.F[f], v);
   G.sub = s.sub || G.sub;
   render(); loop(); return true;
@@ -3469,7 +3493,7 @@ function renderMap() {
     const drawn = !['res', 'zon', 'ter'].includes(L), sv = drawn ? svHtml(i) : '', sg = g.querySelector('.sv'); if (sg.dataset.k !== sv) { sg.innerHTML = sv; sg.dataset.k = sv; g._cst = [...sg.querySelectorAll('.cst')]; if (g._cst.length) cstNew = true; } // v29
     const ics = L === 'res' ? depSeen(i).map(d => DEP[d].ic) : L === 'zon' ? zonesAt(i).map(k => STRUCT[k].ic) : drawn ? [] : G.bld[i].map(k => STRUCT[k].ic);
     if (L === 'ter') ics.unshift(TERR[G.ter[i]].ic + (G.riv[i] ? '〰' : ''), LEVEL[G.lv[i]].ic);
-    g.querySelector('.ic').textContent = (G.relics.includes(i) ? 'ᚱ' : '') + ((G.sc.arts || []).some(a => G.ix[a.t] === i) ? '◆' : '') + (G.sc.shadow && G.shd[i] && G.lens !== 'sha' ? '☁' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
+    g.querySelector('.ic').textContent = (G.relics.includes(i) ? rlc()[0] : '') + ((G.sc.arts || []).some(a => G.ix[a.t] === i) ? '◆' : '') + (G.sc.shadow && G.shd[i] && G.lens !== 'sha' ? '☁' : '') + ics.slice(0, 3).join('') + (ics.length > 3 ? '+' + (ics.length - 3) : '') + (G.fort[i] > 0 ? '⛨' : '') + (occupied(i) ? '⚑' : '') + (o === G.player && G.q[i].length ? '⏳' : '');
     g.classList.toggle('lightbg', light(F.c));
   }
   // parte 5: estradas entre vizinhos que têm estrada (do mesmo dono), com traçado de verdade (roadD); v28
@@ -3933,6 +3957,8 @@ function renderSide() {
       ${rc('⭐', 'Prestígio', F.pre, '+' + inc.pre, 'Prestígio: paga influência, agitadores e diplomacia.')}
       ${rc('⚖', 'Estabilidade', Math.round(F.stab), F.ww >= 3 ? 'cansaço ' + F.ww : null, 'Estabilidade 0–100. Abaixo de 35 províncias podem se rebelar; abaixo de 15 os reforços caem pela metade. Sobe com festas, templos e paz; desce com impostos, cansaço de guerra, agitadores e conquistas em excesso.', F.stab < 15 ? 'bad' : F.stab < 35 ? 'warn' : '')}
       ${rc('🙂', 'Felicidade', hp, `🎭 ${F.cu} (+${cultureInc(me)})`, 'Felicidade: luxos, templos, arenas, teatros e festas sobem; cidades grandes, cansaço de guerra e impostos descem. Abaixo de 0: −10% de ouro e saber; abaixo de −10: perde estabilidade. Abaixo: cultura acumulada e por turno.' + (G.sc.civ ? (c => ` Classes: ${c.cam} camponeses, ${c.art} artesãos, ${c.mer} mercadores, ${c.eru} eruditos.`)(classes(me)) : ''), hp < 0 ? 'warn' : '')}
+      ${G.sc.oil ? rc('🛢', 'Petróleo', oilP(), oilN(me) + ' campo(s)', `Preço do petróleo (1 a 4): cada campo seu, fora de ocupação, rende o preço em ouro por turno. Choques mudam o preço por um tempo.${G.sc.oil.dep.includes(me) ? ' Você depende de petróleo: com menos de 2 campos e preço 3 ou mais, perde 1 de estabilidade por turno.' : ''}`, G.sc.oil.dep.includes(me) && oilN(me) < 2 && oilP() >= 3 ? 'warn' : '') : ''}
+      ${G.sc.dry ? rc('💧', 'Seca', dryLv(), 'nível', `Nível da seca (1 a 4, sobe com o tempo): cada território seu sem rio perde essa comida por turno, o dobro no deserto e a metade com celeiro, poço, açude ou reservatório. Sem estoque, perde população.`, dryLv() >= 3 ? 'warn' : '') : ''}
       ${rc('🏛', 'Legado', legacy(me), 'meta ' + legWin(), `Legado: 2 por tecnologia, 1 por construção, 5 pela Maravilha. ${legWin()} vence a partir da rodada ${minWin()}.`)}
 `;
   $('#me').innerHTML = `${al.length ? `<div class="alert">${al.map(esc).join('<br>')}</div>` : ''}
@@ -3984,7 +4010,7 @@ function renderSide() {
     const rel = o === 'off' ? 'Fora do mundo conhecido nesta era' : o === me ? 'Seu' : !real(o) ? (o === 'reb' ? (G.rl[i] || 'Rebeldes') : 'Neutro') : allied(me, o) ? 'Aliado' : peace(me, o) ? 'Trégua' : 'Inimigo';
     // v44: cartão do território. Cabeçalho com dono e relação, indicadores, etiquetas de estado e construções como fichas.
     const relC = rel === 'Seu' ? 'ok' : rel === 'Inimigo' ? 'bad' : '', Y = o !== 'off' && real(o) ? yieldOf(i) : null;
-    const tags = [co ? ['👑 capital de ' + fname(co), ''] : null, G.relics.includes(i) ? ['Runa Antiga', ''] : null, G.fort[i] > 0 ? ['🛡 fortificado', 'ok'] : null, occupied(i) ? [`ocupado por ${G.occ[i]} turno(s)`, 'bad', 'Não conta para renda e reforços; produção pela metade.'] : null, o === me && lowSupply(i) ? ['longe do suprimento', 'bad', 'Ataca com 1 dado a menos.'] : null, o === me && riskOf(i)[0] >= .5 ? [`em risco: ${Math.round(100 * riskOf(i)[0])}%`, 'bad', `Um vizinho inimigo (${tname(riskOf(i)[1])}) venceria um ataque até o fim nessa proporção. Reforce ou fortifique.`] : null, G.phase === 'mov' && my && o === me ? [`pode mover ${G.mv[i] || 0}`, 'ok'] : null, o === me && F.recQ[i] ? [`+${F.recQ[i]} recruta(s) chegando`, 'ok'] : null].filter(Boolean);
+    const tags = [co ? ['👑 capital de ' + fname(co), ''] : null, G.relics.includes(i) ? [rlc()[0] + ' ' + rlc()[1], ''] : null, G.fort[i] > 0 ? ['🛡 fortificado', 'ok'] : null, occupied(i) ? [`ocupado por ${G.occ[i]} turno(s)`, 'bad', 'Não conta para renda e reforços; produção pela metade.'] : null, o === me && lowSupply(i) ? ['longe do suprimento', 'bad', 'Ataca com 1 dado a menos.'] : null, o === me && riskOf(i)[0] >= .5 ? [`em risco: ${Math.round(100 * riskOf(i)[0])}%`, 'bad', `Um vizinho inimigo (${tname(riskOf(i)[1])}) venceria um ataque até o fim nessa proporção. Reforce ou fortifique.`] : null, G.phase === 'mov' && my && o === me ? [`pode mover ${G.mv[i] || 0}`, 'ok'] : null, o === me && F.recQ[i] ? [`+${F.recQ[i]} recruta(s) chegando`, 'ok'] : null].filter(Boolean);
     inf = `<div class="th4" style="--fc:${O.c}"><h4>${esc(t.n)}</h4><span class="chip ${relC}">${esc(rel)}</span></div>
       <p class="hint"><i class="dot" style="background:${O.c}"></i>${esc(o === 'reb' ? (G.rl[i] || 'Rebeldes') : O.n)} · ${esc(G.m.regions[t.r])}</p>
       <div class="kpis">${kp('🪖', 'Tropas', G.tr[i], null, 'Tropas no território. Defende com até 3 dados.')}${o !== 'off' ? kp('🏘', 'Porte', esc(pName(i)), real(o) ? `zonas ${zonesAt(i).length}/${G.lv[i]}` : null, 'Porte do território: aldeia, vila, cidade, metrópole. Cada nível abre uma vaga de zona.') : ''}${Y ? kp('🌾', 'Comida', sg(Y.food - foodUse(i)), `${Y.food} − ${foodUse(i)} consumo`, 'Sobra de comida por turno (produção menos consumo): enche o celeiro e faz o território crescer de porte. Detalhes em Rendimento.', Y.food < foodUse(i) ? 'warn' : '') + kp('⚒', 'Produção', '+' + Y.prod, null, 'Produção por turno: avança a obra do topo da fila.') + kp('💰', 'Ouro', '+' + Y.gold, null, 'Ouro que o território rende por turno.') + kp('🔬', 'Saber', '+' + Y.sci, null, 'Saber que o território rende por turno.') : ''}</div>
@@ -4113,6 +4139,7 @@ function rules() {
   <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Armas nucleares (opcional).</b> Vêm desligadas; ligue-as na criação da partida. Com Fissão e uma Usina Nuclear, o Programa nuclear (Militar, Ordens) enriquece urânio em segredo por 8 turnos, 2 ouro por turno, com 6% de chance por turno de ser descoberto (espiões também descobrem). Descoberto, o mundo ganha motivo de guerra contra você. Pronta a bomba, nasce uma ogiva a cada 6 turnos, até 3, por 3 ouro e 1 de estabilidade por turno. A IA evita atacar quem tem a bomba. Usada por um silo, ela arrasa o território alvo, corta pela metade as tropas vizinhas e põe todas as facções contra quem usou.</p>
+  <p><b>Desafios.</b> Cenários com uma regra própria, na aba Desafios. <b>Corrida pelo Petróleo:</b> os 10 campos (🛢) rendem por turno o preço do petróleo em ouro (1 a 4, muda com os choques); Estados Unidos, Europa e Japão dependem de petróleo e, com menos de 2 campos e preço alto, perdem estabilidade. <b>Crise Hídrica:</b> a seca (💧, nível 1 a 4) tira comida por turno de cada território sem rio, o dobro no deserto e a metade com celeiro, poço, açude ou reservatório; sem estoque, o território perde população. Nos dois, o objetivo é reunir 5 dos territórios marcados.</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
   <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão. <b>Juramento:</b> uma coroa fraca (estabilidade abaixo de 40 ou até 5 territórios) pode jurar à Sombra pela Diplomacia. Vira aliada da Hoste, as outras coroas rompem com ela, ganha +4 tropas na capital e +1 reforço por turno, e a Sombra não pesa nas suas terras. Não tem volta.</p>
   <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15. <b>Intriga:</b> com um agente instalado, há três missões de corte: Comprar juramento (a casa reconhece você para o Trono por 8 turnos), Forjar carta (rompe o casamento ou a aliança da casa com outra) e Envenenar herdeiro (na capital da casa, o líder morre e a sucessão começa).</p>
@@ -4140,14 +4167,14 @@ function thumb(sc) {
   expand(m, sc.off || []).forEach(n => own[n] = OFF.c);
   return `<svg viewBox="0 0 ${m.w} ${m.h}" class="th"><rect x="-500" y="-500" width="${m.w + 1000}" height="${m.h + 1000}" fill="var(--sea)"/>${m.bg ? `<path d="${m.bg}" fill="#2a313b"/>` : ''}${m.terr.map(t => `<path d="${t.d}" fill="${own[t.n] || NEU.c}"/>`).join('')}</svg>`;
 }
-const GROUPS = ['Todos', 'Civilização', 'Antiguidade', 'Idade Média', 'Moderna', 'Fantasia'];
+const GROUPS = ['Todos', 'Civilização', 'Antiguidade', 'Idade Média', 'Moderna', 'Fantasia', 'Desafios'];
 function showSetup() {
   if (G) G.over = true; G = null; $('#game').hidden = true; $('#setup').hidden = false; $('#modal').hidden = true;
   const tab = $('#setup').dataset.tab || 'Todos', s = loadSave(), ssc = s && SCEN.find(x => x.id === s.sc);
   const slots = [1, 2, 3].map(n => [n, loadSave(SLOT(n))]).filter(([, x]) => x && x.v === 5 && SCEN.find(c => c.id === x.sc));
   $('#resume').innerHTML = `<div class="row">${ssc && s.v === 5 ? `<button class="pri" data-a="resume">Continuar partida: ${esc(ssc.n)} · rodada ${s.round}</button>` : ''}${slots.map(([n, x]) => `<button data-a="resume" data-n="${n}">Espaço ${n}: ${esc(SCEN.find(c => c.id === x.sc).n)} · rodada ${x.round}</button>`).join('')}<label class="ab2 file">Importar partida<input type="file" id="imp" accept=".json,application/json" hidden></label></div>`;
   $('#tabs').innerHTML = GROUPS.map(t => `<button class="${t === tab ? 'on' : ''}" data-a="tab" data-t="${t}">${t}</button>`).join('');
-  $('#scs').innerHTML = SCEN.slice().sort((a, b) => a.yr - b.yr).filter(s => tab === 'Todos' || (tab === 'Civilização' ? s.civ : !s.civ && ERA[s.tech].g === tab)).map(s => `<button class="sc ${pickSc === s.id ? 'on' : ''}" data-a="sc" data-s="${s.id}">${thumb(s)}<div><span class="era ${s.tech === 'fan' ? 'fan' : ''}">${ERA[s.tech].n} · ${esc(s.y)}</span><h3>${esc(s.n)}</h3><p>${esc(s.d)}</p><small>${s.f.length} facções · ${MAPS[s.map].terr.length} territórios${airOf(s) ? ' · ' + airOf(s).n : ''}</small></div></button>`).join('');
+  $('#scs').innerHTML = SCEN.slice().sort((a, b) => a.yr - b.yr).filter(s => tab === 'Todos' || (tab === 'Desafios' ? s.chal : tab === 'Civilização' ? s.civ : !s.civ && !s.chal && ERA[s.tech].g === tab)).map(s => `<button class="sc ${pickSc === s.id ? 'on' : ''}" data-a="sc" data-s="${s.id}">${thumb(s)}<div><span class="era ${s.tech === 'fan' ? 'fan' : ''}">${ERA[s.tech].n} · ${esc(s.y)}</span><h3>${esc(s.n)}</h3><p>${esc(s.d)}</p><small>${s.f.length} facções · ${MAPS[s.map].terr.length} territórios${airOf(s) ? ' · ' + airOf(s).n : ''}</small></div></button>`).join('');
   const sc = SCEN.find(s => s.id === pickSc);
   $('#pick').hidden = !sc;
   if (sc) {
