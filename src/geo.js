@@ -89,7 +89,7 @@ const GEO = {
   ondaril: { // A Era da Sombra (FN-02)
     'Grannhal': 'm fer,ped', 'Bigorna Alta': 'm fer,car', 'Passo do Martelo': 'h ped,cob', 'Salão das Runas': 'm our,gem',
     'Pico Cinzento': 'm pra', 'Garganta Funda': 'm fer', 'Portão de Pedra': 'h ped,est',
-    'Alvenor': 'pr tri,cav', 'Campos de Linho': 'p tri,arg', 'Torre Alva': 'c cav,gad', 'Vau do Cervo': 'pr tri,pei',
+    'Alvenor': 'pr tri,cav', 'Campos de Linho': 'p tri,arg', 'Torre Alva': 'c cav,gad', 'Planície Ventosa': 'p cav,tri', 'Vau do Cervo': 'pr tri,pei',
     'Colina das Bandeiras': 'h vin,ped', 'Mosteiro da Aurora': 'h inc,vin', 'Aldeia dos Moinhos': 'pr tri,arg',
     'Sarn': 'e cav,gad', 'Mar de Capim': 'c cav,gad', 'Pedra do Khagan': 'e ped,pel', 'Poço dos Cavalos': 'e cav',
     'Colinas Vermelhas': 'h cob,fer', 'Kurgan Antigo': 'e our', 'Rio Seco': 'd sal',
@@ -461,6 +461,34 @@ TECH.push(
   TN('agv', 7, 31, ['gnm', 'ren'], 'Agricultura vertical', 'brs', 'food', 2, 'KN-19'),
   TN('cid', 7, 32, ['ia', 'net'], 'Cidades inteligentes', 'ztc', 'gold', 2, 'KN-20'),
 );
+// ---------- v96 (FN-02): magia, ramo próprio dos cenários com `magic: 1` ----------
+// Doze artes em três círculos (Runas, Natureza, Arcano), quatro em cada, em sequência. `mg: 1` tira a arte dos outros
+// cenários e da lista de tecnologias conhecidas no início; a janela de tecnologias as mostra numa seção "Magia".
+const TM = (k, c, i, cost, req, n, fx, by) => ({ ...T7(k, 1 + Math.min(2, i >> 1), cost, req, n, `${c}: ${fx}`), mg: 1, ...(by ? { by } : {}) });
+TECH.push(
+  TM('mrp', 'Runas', 0, 6, [], 'Runas de Pedra', 'golens de pedra (+1 no maior dado de defesa).'),
+  TM('mrf', 'Runas', 1, 8, ['mrp'], 'Forja Rúnica', '+1 produção em cada oficina.', ['ofi', 'prod', 1]),
+  TM('mrg', 'Runas', 2, 10, ['mrf'], 'Runas de Guarda', '+1 no maior dado de defesa nos territórios com bastião.'),
+  TM('mrc', 'Runas', 3, 13, ['mrg'], 'Runa da Coroa', '+2 tropas de reforço por turno.'),
+  TM('mnv', 'Natureza', 0, 6, [], 'Voz das Árvores', 'círculo de pedra (+2 comida e +1 produção).'),
+  TM('mnc', 'Natureza', 1, 8, ['mnv'], 'Cura dos Bosques', '+1 comida em cada fazenda.', ['faz', 'food', 1]),
+  TM('mfl', 'Natureza', 2, 10, ['mnc'], 'Arqueiros da Floresta', 'arqueiros (+1 no maior dado de ataque).'),
+  TM('mnb', 'Natureza', 3, 13, ['mfl'], 'Bênção da Colheita', '+2 comida em cada celeiro.', ['cel', 'food', 2]),
+  TM('mae', 'Arcano', 0, 6, [], 'Estudo Arcano', 'torre de magos (+2 saber).'),
+  TM('mal', 'Arcano', 1, 8, ['mae'], 'Luz Sagrada', 'santuário da luz (+2 estabilidade e +1 prestígio).'),
+  TM('mfg', 'Arcano', 2, 10, ['mal'], 'Biblioteca Astral', '+1 saber em cada torre de magos.', ['tmg', 'sci', 1]),
+  TM('mdr', 'Arcano', 3, 14, ['mfg'], 'Domar Dragões', 'dragões de brasa (+2 no maior dado de ataque).'),
+);
+Object.assign(STRUCT, {
+  tmg: { pc: 10, up: 1, tech: 'mae', y: { sci: 2 }, ag: .8, ic: '🔮', fx: 'Torre de magos (v96): +2 saber por turno.', n: 'Torre de Magos' },
+  slz: { pc: 9, up: 1, tech: 'mal', y: { stab: 2, pre: 1 }, ag: .7, ic: '✨', fx: 'Santuário da luz (v96): +2 estabilidade e +1 prestígio por turno.', n: 'Santuário da Luz' },
+  cpd: { pc: 7, up: 1, tech: 'mnv', y: { food: 2, prod: 1 }, ag: .9, ic: '🪨', fx: 'Círculo de pedra (v96): +2 comida e +1 produção.', n: 'Círculo de Pedra' },
+});
+Object.assign(ARMY, {
+  gol: { n: 'Golens de pedra', tech: 'mrp', good: [], fx: '+1 no maior dado de defesa' },
+  aqf: { n: 'Arqueiros da floresta', tech: 'mfl', good: [], fx: '+1 no maior dado de ataque' },
+  drb: { n: 'Dragões de brasa', tech: 'mdr', good: [], fx: '+2 no maior dado de ataque' },
+});
 TECH.sort((a, b) => a.e - b.e || a.cost - b.cost);
 TECH.forEach(t => { t.t = t.e + 1; TK[t.k] = t; });
 const TBY = {}; TECH.filter(t => t.by).forEach(t => (TBY[t.by[0]] = TBY[t.by[0]] || []).push(t));

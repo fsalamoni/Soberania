@@ -2,6 +2,7 @@
 // sem precisar das fontes reais; maps-build.mjs também os inclui ao refazer tudo.
 import fs from 'fs';
 import { W, H, clipHalf, inside, finish } from './geom.mjs';
+import { drawn } from './desenho.mjs';
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // regions: [{n, names, core?}]; as primeiras (regions.length - ilhas) ficam no continente principal, em sentido horário a partir do norte; cada ilha vira uma região.
 function fantasy(id, seed, regions, blobs, N, lakes) {
@@ -56,16 +57,41 @@ export const FANT = {
   { n: 'Ilha Arcana', names: ['Torre Velada', 'Cidadela das Runas', 'Ilha das Névoas', 'Círculo de Pedra', 'Jardim Astral'] },
   { n: 'Ilhas do Poente', names: ['Ilha Âmbar', 'Coroa do Mar', 'Recife Prateado', 'Dunas Sussurrantes', 'Cinzas Antigas'] },
 ], [[400, 330, 330, 260, 0.4], [880, 170, 90, 120, 3.1], [870, 480, 90, 100, 5.0]], 32, 2),
-  // A Era da Sombra (FN-02): cordilheira no miolo; em volta, do norte em sentido horário, planícies, estepe, cratera, rio e floresta; ilhas a oeste
-  ondaril: () => fantasy('ondaril', 2207, [
-  { n: 'Cordilheira de Grannhal', core: .42, names: ['Grannhal', 'Bigorna Alta', 'Passo do Martelo', 'Salão das Runas', 'Pico Cinzento', 'Garganta Funda', 'Portão de Pedra', 'Minas de Cobre-Velho'] },
-  { n: 'Reino de Alvenor', names: ['Alvenor', 'Campos de Linho', 'Torre Alva', 'Vau do Cervo', 'Colina das Bandeiras', 'Mosteiro da Aurora', 'Aldeia dos Moinhos', 'Planície Ventosa', 'Marco do Norte'] },
-  { n: 'Estepes de Sarn', names: ['Sarn', 'Mar de Capim', 'Pedra do Khagan', 'Poço dos Cavalos', 'Colinas Vermelhas', 'Kurgan Antigo', 'Rio Seco', 'Acampamento do Vento'] },
-  { n: 'Terras de Escarnegra', names: ['Escarnegra', 'Brejo de Cinza', 'Borda da Cratera', 'Campo de Vidro', 'Torre da Brasa', 'Vale das Fumaças', 'Charco Fundo', 'Ermo Queimado'] },
-  { n: 'Liga de Ribamar', names: ['Ribamar', 'Foz Dourada', 'Ponte dos Mercadores', 'Porto Salgado', 'Vinhas do Sul', 'Feira de Lúmen', 'Eclusa Velha', 'Cais das Lanternas'] },
-  { n: 'Bosques de Elarion', names: ['Elarion', 'Árvore-Mãe', 'Clareira da Lua', 'Bosque Cantante', 'Riacho de Prata', 'Lago das Garças', 'Copa dos Ventos', 'Raiz Antiga'] },
-  { n: 'Ilhas do Ocaso', names: ['Farol do Ocaso', 'Ilha das Gaivotas', 'Recife Azul', 'Ilha da Bruma', 'Baía Quieta'] },
-], [[530, 315, 370, 270, 2.1], [70, 300, 48, 150, 4.4]], 46, 1),
+  // A Era da Sombra (FN-02), desenhado à mão (v97): península de bosques a noroeste, planícies ao norte com o Golfo das
+  // Lanternas, a cordilheira cortando o continente de oeste a leste, estepe no leste, a cratera de Escarnegra com o lago
+  // de fogo no sudeste, o delta de Ribamar no sudoeste e o arquipélago do Ocaso a oeste
+  ondaril: () => drawn('ondaril', ONDARIL),
+};
+const ONDARIL = {
+  seed: 2207, warp: 24,
+  lands: [
+    // costa norte com o Golfo das Lanternas (entra até Alvenor), cabo do Kurgan, costa leste com a Baía dos Cavalos,
+    // o Mar de Cinza ao sul (separa Ribamar de Escarnegra), a península de Foz Dourada a oeste e a Baía das Garças
+    [[150, 150], [196, 96], [236, 70], [272, 96], [304, 112], [338, 70], [372, 48], [430, 36], [492, 52], [520, 96], [532, 150], [546, 204], [566, 212], [582, 150], [598, 100], [640, 58], [700, 40], [756, 56], [800, 48], [852, 84], [912, 92], [948, 150],
+     [934, 206], [956, 258], [930, 300], [904, 320], [944, 352], [972, 410], [948, 462], [902, 488], [880, 540], [830, 586], [760, 604], [690, 590], [632, 604], [584, 584], [556, 560], [554, 504], [540, 468], [526, 502], [522, 560], [512, 600], [460, 610], [408, 590], [356, 600],
+     [300, 576], [262, 540], [222, 514], [176, 506], [150, 480], [176, 452], [228, 444], [246, 420], [232, 392], [196, 370], [156, 358], [130, 318], [148, 278], [124, 236], [136, 196]],
+    [[42, 238], [84, 222], [112, 248], [104, 290], [76, 300], [46, 280]],
+    [[60, 318], [96, 312], [104, 352], [78, 372], [52, 352]],
+    [[52, 404], [100, 392], [126, 424], [112, 472], [74, 482], [46, 450]],
+    [[150, 544], [194, 532], [210, 566], [176, 590], [146, 574]],
+  ],
+  lakes: [[[672, 468], [706, 458], [732, 476], [736, 510], [710, 530], [676, 524], [660, 498]]],
+  terr: [
+    ['Elarion', 'Bosques de Elarion', 252, 180], ['Árvore-Mãe', 'Bosques de Elarion', 330, 150], ['Clareira da Lua', 'Bosques de Elarion', 196, 252],
+    ['Bosque Cantante', 'Bosques de Elarion', 226, 116], ['Riacho de Prata', 'Bosques de Elarion', 302, 236], ['Lago das Garças', 'Bosques de Elarion', 178, 312],
+    ['Alvenor', 'Reino de Alvenor', 506, 172, 1.1], ['Campos de Linho', 'Reino de Alvenor', 626, 196, 1.1], ['Torre Alva', 'Reino de Alvenor', 446, 140], ['Vau do Cervo', 'Reino de Alvenor', 404, 214],
+    ['Colina das Bandeiras', 'Reino de Alvenor', 706, 132], ['Mosteiro da Aurora', 'Reino de Alvenor', 640, 92], ['Aldeia dos Moinhos', 'Reino de Alvenor', 486, 232], ['Planície Ventosa', 'Reino de Alvenor', 384, 106],
+    ['Grannhal', 'Cordilheira de Grannhal', 520, 302, .85], ['Bigorna Alta', 'Cordilheira de Grannhal', 440, 290, .85], ['Passo do Martelo', 'Cordilheira de Grannhal', 604, 290, .85], ['Salão das Runas', 'Cordilheira de Grannhal', 360, 318, .85],
+    ['Pico Cinzento', 'Cordilheira de Grannhal', 684, 318, .85], ['Garganta Funda', 'Cordilheira de Grannhal', 566, 362, .85], ['Portão de Pedra', 'Cordilheira de Grannhal', 470, 352, .85],
+    ['Sarn', 'Estepes de Sarn', 832, 300, 1.25], ['Mar de Capim', 'Estepes de Sarn', 866, 216, 1.25], ['Pedra do Khagan', 'Estepes de Sarn', 762, 246, 1.25], ['Poço dos Cavalos', 'Estepes de Sarn', 894, 384, 1.25],
+    ['Colinas Vermelhas', 'Estepes de Sarn', 772, 398, 1.25], ['Kurgan Antigo', 'Estepes de Sarn', 806, 150, 1.25], ['Rio Seco', 'Estepes de Sarn', 846, 466, 1.25],
+    ['Escarnegra', 'Terras de Escarnegra', 650, 452], ['Campo de Vidro', 'Terras de Escarnegra', 742, 446], ['Borda da Cratera', 'Terras de Escarnegra', 774, 520], ['Torre da Brasa', 'Terras de Escarnegra', 704, 560],
+    ['Vale das Fumaças', 'Terras de Escarnegra', 628, 546], ['Brejo de Cinza', 'Terras de Escarnegra', 588, 500], ['Charco Fundo', 'Terras de Escarnegra', 618, 404],
+    ['Ribamar', 'Liga de Ribamar', 330, 522, 1.1], ['Foz Dourada', 'Liga de Ribamar', 278, 466], ['Ponte dos Mercadores', 'Liga de Ribamar', 420, 452], ['Porto Salgado', 'Liga de Ribamar', 438, 540],
+    ['Vinhas do Sul', 'Liga de Ribamar', 366, 398], ['Feira de Lúmen', 'Liga de Ribamar', 504, 446], ['Eclusa Velha', 'Liga de Ribamar', 500, 530],
+    ['Farol do Ocaso', 'Ilhas do Ocaso', 74, 268], ['Ilha das Gaivotas', 'Ilhas do Ocaso', 80, 330], ['Ilha da Bruma', 'Ilhas do Ocaso', 88, 418], ['Baía Quieta', 'Ilhas do Ocaso', 94, 462], ['Recife Azul', 'Ilhas do Ocaso', 172, 556],
+  ],
+  sea: [['Farol do Ocaso', 'Clareira da Lua'], ['Ilha das Gaivotas', 'Lago das Garças'], ['Ilha da Bruma', 'Foz Dourada'], ['Recife Azul', 'Ribamar'], ['Ilha das Gaivotas', 'Ilha da Bruma'], ['Baía Quieta', 'Recife Azul'], ['Farol do Ocaso', 'Ilha das Gaivotas']],
 };
 if (process.argv[1] && process.argv[1].endsWith('fantasia.mjs')) {
   const F = new URL('maps.json', import.meta.url), M = JSON.parse(fs.readFileSync(F, 'utf8'));

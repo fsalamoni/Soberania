@@ -485,6 +485,21 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v95: Ondaril com terreno, mares, relevo, facções e líderes' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v96 (FN-02): magia só onde o cenário tem magic, doze artes, obras, tropas e Runa da Coroa
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me], bad = [], M = TECH.filter(t => t.mg), mg = G.sc.magic, t0 = [...F.tech];
+      try {
+        if (M.length !== 12 || M.some(t => (t.req || []).some(q => !TK[q] || !TK[q].mg))) bad.push('doze artes em sequência');
+        if (!STRUCT.tmg || !STRUCT.slz || !STRUCT.cpd || !ARMY.gol || !ARMY.aqf || !ARMY.drb) bad.push('obras e tropas');
+        if (!window.__sob.SCEN.find(s => s.id === 'ondaril').magic) bad.push('Ondaril sem magia');
+        G.sc.magic = 0; if (techOk(me, TK.mrp)) bad.push('arte fora de cenário com magia');
+        G.sc.magic = 1; if (!techOk(me, TK.mrp) || techOk(me, TK.mrf)) bad.push('ordem das artes');
+        const r0 = reinfOf(me).r; F.tech.push('mrc'); if (reinfOf(me).r !== r0 + 2) bad.push('Runa da Coroa');
+      } finally { G.sc.magic = mg; F.tech = t0; }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v96: magia em doze artes, só nos cenários com magia' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

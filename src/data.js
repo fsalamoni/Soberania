@@ -172,8 +172,8 @@ const SCEN = [
     ],
   },
   {
-    // FN-02 (v95): o mapa e as seis facções; magia, Sombra e artefatos chegam nas v96 e v97
-    id: 'ondaril', map: 'ondaril', era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
+    // FN-02 (v95): o mapa e as seis facções; magia na v96; Sombra e artefatos chegam na v97
+    id: 'ondaril', map: 'ondaril', magic: 1, era: 'Fantasia', y: 'Ano 1000 após a Estrela', n: 'A Era da Sombra', tech: 'fan', yr: 9002, air: { n: 'Grifos', r: 3, hit: 3, aa: 6, per: 0 }, turns: 18,
     d: 'Há mil anos uma estrela caiu em Ondaril e abriu a cratera de Escarnegra. Agora o Rei de Brasa desperta ali, e cinco coroas precisam decidir se resistem juntas ou cada uma por si. Um mundo original de alta fantasia.',
     neu: 3,
     f: [

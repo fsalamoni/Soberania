@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v96 — 29/11/2026 · Magia em A Era da Sombra (FN-02)
+
+- **Magia** (FN-02): nos cenários com magia (por enquanto só A Era da Sombra), a janela de tecnologias ganha a seção **Magia** com doze artes em três círculos de quatro, cada uma exigindo a anterior.
+  - **Runas**: Runas de Pedra (golens de pedra, +1 no maior dado de defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 tropas de reforço).
+  - **Natureza**: Voz das Árvores (Círculo de Pedra, +2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), Arqueiros da Floresta (+1 no maior dado de ataque) e Bênção da Colheita (+2 comida por celeiro).
+  - **Arcano**: Estudo Arcano (Torre de Magos, +2 saber), Luz Sagrada (Santuário da Luz, +2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e Domar Dragões (dragões de brasa, +2 no maior dado de ataque).
+- A IA pesquisa as artes pelo mesmo critério das outras tecnologias. Nos outros cenários nada muda: as artes não aparecem nem podem ser pesquisadas.
+- Regras ganham o parágrafo "Magia".
+- **Mapa de Ondaril redesenhado** (FN-02): o mapa da v95 (um bloco redondo cortado em fatias) foi trocado por um mapa desenhado à mão. A costa é recortada, com o Golfo das Lanternas entrando até Alvenor, o Mar de Cinza separando Ribamar de Escarnegra, a Baía dos Cavalos a leste, a península de Foz Dourada, quatro ilhas do Ocaso e o lago da cratera da Estrela. As fronteiras são sinuosas e os territórios têm tamanhos desiguais: as estepes de Sarn são largas e as montanhas de Grannhal, apertadas. Novo território: Planície Ventosa (Alvenor), num total de 47. Mares, relevo e estradas foram refeitos. O gerador fica em `maps/desenho.mjs` e serve para os próximos mapas inventados.
+
 ## v95 — 28/11/2026 · A Era da Sombra: o mapa de Ondaril (FN-02)
 
 - **Cenário novo, A Era da Sombra** (FN-02): no continente inventado de Ondaril, uma estrela caiu há mil anos e abriu a cratera de Escarnegra, de onde desperta o Rei de Brasa. São 46 territórios em 7 regiões, 7 mares com nome (um lago no meio da cordilheira), relevo, estradas e cidades.
