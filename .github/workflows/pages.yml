@@ -32,7 +32,10 @@ jobs:
       - name: Montar o site
         run: |
           mkdir _site
-          { printf '<!doctype html>\n<html lang="pt-BR">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'; cat index.html; } > _site/index.html
+          { printf '<!doctype html>\n<html lang="pt-BR">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#0f1620">\n<link rel="icon" href="icone.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="icone-180.png">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Soberania">\n'; cat index.html; } > _site/index.html
+          # v108: app instalável. O service worker leva a versão do package.json no nome do cache (cada versão nova troca o cache).
+          cp pwa/* _site/
+          sed -i "s/__V__/$(node -p "require('./package.json').version")/" _site/sw.js
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
       - id: deploy

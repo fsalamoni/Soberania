@@ -384,6 +384,7 @@ details.pw summary{cursor:pointer;font-size:12.5px;color:var(--brass);margin-top
 </style>
 <div id="setup" hidden>
   <header class="brand"><h1>SOBERANIA</h1><p>Estratégia por eras. Escolha um momento da história ou um mundo de fantasia, comande uma facção, conquiste com dados e mantenha seu povo sob controle.</p></header>
+  <p id="inst" class="hint" hidden></p>
   <div id="resume"></div>
   <div id="tabs"></div>
   <div id="scs"></div>
@@ -6636,6 +6637,20 @@ document.addEventListener('keydown', e => {
   if (KEYS[k] && (G.turnF === G.player || /^(zin|zout|zfit|rules|vicm|techs)$/.test(KEYS[k]))) fire(KEYS[k]);
 });
 
+// v108: app instalável. No site publicado (https) o service worker guarda o jogo para jogar sem internet; a tela inicial
+// oferece instalar quando o navegador permite, e no iPhone explica o caminho pelo Compartilhar. Aberto como arquivo, nada muda.
+let instEv = null;
+function instShow() {
+  const el = $('#inst'); if (!el) return;
+  const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  el.hidden = app || !(instEv || (ios && /^https/.test(location.protocol)));
+  el.innerHTML = instEv ? '📲 <button class="mini pri" data-a="inst">Instalar o jogo</button> Fica na tela inicial e abre sem internet depois da primeira visita.' : '📲 Para instalar no iPhone ou iPad: toque em Compartilhar e depois em Adicionar à Tela de Início. Depois da primeira visita o jogo abre sem internet.';
+}
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; instShow(); });
+addEventListener('appinstalled', () => { instEv = null; instShow(); toast('Soberania instalado. Ele abre pela tela inicial, mesmo sem internet.'); });
+document.addEventListener('click', e => { if (!e.target.closest('[data-a=inst]') || !instEv) return; const ev = instEv; instEv = null; ev.prompt(); ev.userChoice.finally(instShow); });
+instShow();
 initPan(); showSetup();
 window.__sob = { get G() { return G; }, startScenario, loop, SCEN, resume, render, act, STRUCT };
 

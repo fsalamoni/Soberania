@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v108 — 29/11/2026 · App instalável e sem internet (UI-64)
+
+- **Instalar o jogo** (UI-64, plataformas do escopo):
+  - O site publicado agora é um app: tem nome, ícone próprio (escudo com territórios e uma capital) e abre em tela cheia, sem a barra do navegador.
+  - No Android e no computador, a tela inicial mostra o botão Instalar o jogo quando o navegador permite.
+  - No iPhone e no iPad, a tela inicial explica o caminho: Compartilhar e depois Adicionar à Tela de Início.
+- **Sem internet:** depois da primeira visita, o jogo fica guardado no aparelho e abre mesmo offline. Os salvamentos continuam no navegador, como antes.
+  - Quando há internet, a página vem sempre da rede, então as atualizações chegam na hora.
+  - Cada versão nova troca o cache e apaga o antigo.
+- Os arquivos ficam em `pwa/` (manifesto, ícones e `sw.js`). O workflow de publicação põe o manifesto e os ícones no cabeçalho, copia `pwa/` e grava a versão do `package.json` no nome do cache.
+- Aberto como arquivo (`index.html` local), nada muda.
+- Conferência nova, `node tools/pwa-check.js`: monta o site como na publicação, serve em localhost e confere o service worker, o manifesto e uma partida aberta sem internet.
+
 ## v107 — 29/11/2026 · Criador de líder (F-62)
 
 - **Criar um líder** (F-62, escopo "Criador de líder e equilíbrio"): na etapa Escolha o líder, o botão Criar um líder abre o criador. Você escolhe o nome, uma frase sobre o líder, um traço, até 4 poderes e até 2 defeitos.

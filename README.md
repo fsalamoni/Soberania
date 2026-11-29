@@ -8,6 +8,8 @@ O jogo é **original**: usa mecânicas do gênero, mas nomes, regras, números, 
 
 **Online:** https://fsalamoni.github.io/Soberania/ (publicado automaticamente a cada atualização da `main`, pelo workflow `.github/workflows/pages.yml`).
 
+**Como app (v108):** no site publicado, o jogo pode ser instalado. No Android e no computador aparece o botão Instalar o jogo na tela inicial; no iPhone e no iPad, use Compartilhar e depois Adicionar à Tela de Início. Depois da primeira visita ele abre sem internet. Os arquivos do app (manifesto, ícones e service worker) ficam em `pwa/`. Para conferir, rode `npm run build && node tools/pwa-check.js`.
+
 Abra `index.html` em qualquer navegador moderno. É um arquivo único, sem servidor e sem instalação. A partida fica salva no navegador (localStorage) a cada turno.
 
 Hoje o jogo é solo contra IAs, em 16 cenários:
