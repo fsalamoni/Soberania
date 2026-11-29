@@ -1432,7 +1432,7 @@ const SCEN = [
       { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 4, st: 70, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 12 } },
       { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 65, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
       { id: 'gr', n: 'Fortalezas de Grannhal', c: '#9c7448', L: 'Mestre-Forja Bram Duroferro', ab: 'tenaz', cap: 'Grannhal', tr: 3, st: 70, t: ['@Cordilheira de Grannhal'], obj: { hold: ['Escarnegra'], n: 14 } },
-      { id: 'rb', nav: 1, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 45, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 18 } },
+      { id: 'rb', nav: 1, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 45, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 21 } },
       { id: 'sa', n: 'Cavaleiros de Sarn', c: '#d0453a', L: 'Khagan Toruk', ab: 'tatico', cap: 'Sarn', tr: 3, st: 50, t: ['@Estepes de Sarn'], obj: { n: 16 } },
       { id: 'hs', n: 'Hoste de Escarnegra', c: '#8a2d9c', L: 'Rei de Brasa', ab: 'recrutador', cap: 'Escarnegra', tr: 4, st: 45, t: ['@Terras de Escarnegra'], obj: { n: 20 } },
     ],
@@ -1456,7 +1456,7 @@ const SCEN = [
     f: [
       { id: 'va', n: 'Casa Varn', c: '#4f7fd6', L: 'Senhora Ingra Varn', ab: 'tenaz', cap: 'Invernal', tr: 3, st: 70, t: ['@Norte de Varn'], obj: { hold: ['Vasteira'], n: 14 } },
       { id: 'os', n: 'Casa Ostrel', c: '#5fae6a', L: 'Senhor Aldo Ostrel', ab: 'carisma', cap: 'Ostrelha', tr: 3, st: 65, t: ['@Vales de Ostrel'], obj: { hold: ['Vasteira'], n: 14 } },
-      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 5, st: 70, t: ['@Colinas de Calder'], obj: { n: 12 } },
+      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 6, st: 75, t: ['@Colinas de Calder'], obj: { n: 12 } },
       { id: 'so', n: 'Casa Solenne', c: '#d0453a', L: 'Senhora Ilária Solenne', ab: 'tatico', cap: 'Solenne', tr: 2, st: 45, t: ['@Sul de Solenne'], obj: { hold: ['Vasteira'], n: 14 } },
       { id: 'dr', nav: 3, n: 'Casa Draemar', c: '#2f8f9a', L: 'Capitão Oren Draemar', ab: 'almirante', cap: 'Draemar', tr: 5, st: 70, t: ['@Ilhas de Draemar'], obj: { n: 9 } },
       { id: 've', n: 'Regentes de Vasteira', c: '#8a2d9c', L: 'Regente Teodora Valcourt', ab: 'espiao', cap: 'Vasteira', tr: 4, st: 45, t: ['@Vasteira'], obj: { n: 12 } },
@@ -1736,7 +1736,7 @@ const LEAD = {
       { n: 'Engenheira Hilda Picoalto', y: 'ano 1000', ab: 'recrutador', d: 'Construtora de túneis e salões, que ergue uma fortaleza em uma estação.', fx: [['OB', 1], ['MV', 25]] },
     ],
     rb: [
-      { n: 'Doge Aurelio Vasto', y: 'ano 1000', ab: 'almirante', d: 'Chefe eleito da Liga, que paga exércitos com o ouro das rotas do rio.', fx: [['RT', 1], ['OU', 'reg', 1]] },
+      { n: 'Doge Aurelio Vasto', y: 'ano 1000', ab: 'almirante', d: 'Chefe eleito da Liga, que paga exércitos com o ouro das rotas do rio.', fx: [['RT', 1]] },
       { n: 'Capitã Mirela Foz', y: 'ano 1000', ab: 'tatico', d: 'Almirante das galés do rio, famosa por desembarques de surpresa.', fx: [['NV', 1], ['RF', 1]] },
     ],
     sa: [
@@ -3291,7 +3291,7 @@ function aiEra12(f) {
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
 const vicMin = () => Math.ceil(G.rounds / 2); // vitórias novas só da metade da partida em diante
-const vicOn = k => k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
+const vicOn = k => k === 'sci' && G.sc.tech === 'fan' ? false : k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
 const rivals = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o));
 // V-04: turismo acumulado contra a cultura acumulada de cada rival
 const tourInc = f => anar(f) ? 0 : Math.round(cultureInc(f) / 4 + 2 * wwCount(f) + countB(f, 'mus') + countB(f, 'ztu') + countB(f, 'pqn') + (Fa(f).gamesT >= G.round ? 3 : 0));

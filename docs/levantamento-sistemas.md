@@ -1158,7 +1158,7 @@ Mundos inventados pelo próprio jogo. Mecânicas do gênero entram; nomes, mundo
 Estações e Diques (v100):
 - `sc.seasons`: o ciclo do ano (`season()`), com comida no verão e no inverno, celeiro rendendo ouro e o frio levando tropas em `seasonTurn`.
 - `sc.wall`: a tempestade de cada outono (`storm`). Rompe os diques mal guarnecidos, alaga a região (`G.fld`) e solta o Povo das Marés. Guarnecer um dique dá prestígio.
-Equilíbrio e tutorial (v101): passo próprio no tutorial e ajuste das casas pelas partidas simuladas. | Feito |
+Equilíbrio e tutorial (v101): passo próprio no tutorial e ajuste das casas pelas partidas simuladas. Na v102, a vitória por Ciência (programa espacial) deixa de valer nos cenários de fantasia. | Feito |
 
 ## Roteiro de implementação por partes
 

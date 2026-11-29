@@ -1055,7 +1055,7 @@ function aiEra12(f) {
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
 const vicMin = () => Math.ceil(G.rounds / 2); // vitórias novas só da metade da partida em diante
-const vicOn = k => k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
+const vicOn = k => k === 'sci' && G.sc.tech === 'fan' ? false : k === 'sha' ? !!G.sc.shadow : k === 'tro' ? !!G.sc.throne : !G.sc.vic || G.sc.vic.includes(k);
 const rivals = f => G.order.filter(o => o !== f && Fa(o).alive && Fa(o).entered && !allied(f, o));
 // V-04: turismo acumulado contra a cultura acumulada de cada rival
 const tourInc = f => anar(f) ? 0 : Math.round(cultureInc(f) / 4 + 2 * wwCount(f) + countB(f, 'mus') + countB(f, 'ztu') + countB(f, 'pqn') + (Fa(f).gamesT >= G.round ? 3 : 0));

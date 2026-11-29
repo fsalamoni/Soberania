@@ -42,6 +42,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     const rounds = v.map(r => r[2]), why = {}, win = {};
     v.forEach(r => { why[r[3]] = (why[r[3]] || 0) + 1; win[r[4]] = (win[r[4]] || 0) + 1; });
     const avg = c => (v.reduce((s, r) => s + r[c], 0) / v.length).toFixed(1);
+    if (process.env.XW) { const x = {}; v.forEach(r => { const q = r[4] + ':' + r[3]; x[q] = (x[q] || 0) + 1; }); console.log('  vencedor:tipo', JSON.stringify(x)); } // v102: XW=1 detalha quem vence por qual caminho
     console.log(k.padEnd(8), 'rodadas', Math.min(...rounds) + '-' + Math.max(...rounds), 'méd', avg(2), JSON.stringify(why), 'venc', JSON.stringify(win), '| por jogo: obras', avg(5), 'tec', avg(6), 'influ', avg(7), 'campanhas', avg(8), 'cartas', avg(9), 'ar', avg(10), 'maxTec', avg(11), 'navais', avg(12));
   }
   // interface: Regências, jogador = Farrapos
@@ -546,7 +547,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
         G.sc.wed = 1; G.sc.throne = { cap: G.m.terr[F.capI].n, n: 1 };
         G.pacts.push({ k: 'cas', a: me, b: o, u: 0 });
         if (weds(me) !== 1 || !recog(o, me) || recN(me) < 1) bad.push('reconhecimento pelo casamento');
-        if (!vicOn('tro') || VIC.tro.p(me) !== 1) bad.push('vitória do Trono');
+        if (!vicOn('tro') || VIC.tro.p(me) !== 1) bad.push('vitória do Trono'); { const t = G.sc.tech; if (!vicOn('sci')) bad.push('Ciência sumiu fora da fantasia'); G.sc.tech = 'fan'; if (vicOn('sci')) bad.push('Ciência na fantasia'); G.sc.tech = t; }
         G.pacts.push({ k: 'cas', a: me, b: '_y', u: 0 }); if (accept(o, me, 'cas')[0]) bad.push('limite de 2 casamentos');
         const s0 = F.stab = 50; G.sc.heirs = 1; F.age = 300; F.gen = 0; houseTurn(me);
         if (F.gen !== 1 || F.age > 40) bad.push('sucessão');

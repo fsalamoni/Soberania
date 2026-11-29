@@ -78,7 +78,7 @@ const LEAD = {
       { n: 'Engenheira Hilda Picoalto', y: 'ano 1000', ab: 'recrutador', d: 'Construtora de túneis e salões, que ergue uma fortaleza em uma estação.', fx: [['OB', 1], ['MV', 25]] },
     ],
     rb: [
-      { n: 'Doge Aurelio Vasto', y: 'ano 1000', ab: 'almirante', d: 'Chefe eleito da Liga, que paga exércitos com o ouro das rotas do rio.', fx: [['RT', 1], ['OU', 'reg', 1]] },
+      { n: 'Doge Aurelio Vasto', y: 'ano 1000', ab: 'almirante', d: 'Chefe eleito da Liga, que paga exércitos com o ouro das rotas do rio.', fx: [['RT', 1]] },
       { n: 'Capitã Mirela Foz', y: 'ano 1000', ab: 'tatico', d: 'Almirante das galés do rio, famosa por desembarques de surpresa.', fx: [['NV', 1], ['RF', 1]] },
     ],
     sa: [

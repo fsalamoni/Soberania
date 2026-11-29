@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v102 — 29/11/2026 · Fantasia sem programa espacial e equilíbrio final (FN-02, FN-03)
+
+- **Vitória por Ciência fora da fantasia**: o programa espacial não faz sentido nos quatro cenários de fantasia (O Trono de Cinzas, Crônicas das Runas, A Era da Sombra e A Maré de Sal). Ali a vitória por Ciência deixa de existir e some da janela de vitórias. Nos demais cenários, nada muda.
+- **Ondaril**: Ribamar vencia pelo objetivo (14 de 72) e pela fé (13).
+  - O objetivo da Liga passa a pedir 21 territórios, e não 18.
+  - O Doge Aurelio Vasto perde o ouro extra por região e mantém o ouro das rotas.
+  - As tropas iniciais voltam a 3.
+  - Vitórias em 72 partidas (semente 65): Elarion 22, Ribamar 20, Alvenor 9, Grannhal 9, Sarn 7, Hoste 5. Na v101: Ribamar 25, Elarion 20, Hoste 11, Grannhal 6, Sarn 6, Alvenor 4.
+- **Halvorn**: Calder começa com 6 tropas e 75 de estabilidade. Vitórias: Ostrel 22, Regentes de Vasteira 16, Varn 13, Solenne 10, Calder 7, Draemar 4. Na v101: Solenne 21, Ostrel 15, Varn 14, Regentes 11, Draemar 7, Calder 4.
+- Ferramenta: `XW=1` no `test3.js` mostra quem venceu por qual caminho (por exemplo, `rb:rel` para Ribamar pela fé).
+- Teste: a vitória por Ciência existe fora da fantasia e não existe dentro dela.
+
 ## v101 — 29/11/2026 · Equilíbrio dos cenários de fantasia e tutorial (FN-02, FN-03)
 
 - **Tutorial**: em A Era da Sombra e em A Maré de Sal, o tutorial ganha um passo próprio antes de "Como vencer", que explica as regras do cenário (Sombra, magia e artefatos; estações, diques, Trono e casamento).
