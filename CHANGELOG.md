@@ -1,5 +1,26 @@
 # Histórico de versões
 
+## v106 — 29/11/2026 · Pendências: energia da IA, governos do século XX, espionagem no celular, relevo do mundo gerado
+
+- **Energia da IA** (R-09, Z-14): a IA que já tem Eletricidade e ainda não tem energia passa a abrir uma zona energética (uma por vez, contando as que estão na fila).
+  - Guerra Fria (72 partidas, semente 65): facções com Eletricidade que têm energia no fim passaram de 12 em 33 para 33 em 36; usinas por partida, de 1,9 para 10,1.
+  - Uma primeira versão sem contar a fila exagerava (41 usinas por partida).
+- **Governos do século XX** (G-40, G-107 a G-111): 1914, 1939 e Guerra Fria começam com as cívicas da sua era e com o governo histórico de cada facção.
+  - 1914: monarquias constitucionais, a França em Democracia liberal, Rússia e Otomanos em Monarquia absoluta.
+  - 1939: Alemanha e Itália em Nacionalismo, Japão, China e Polônia em Junta militar, União Soviética em Comunismo, França e Estados Unidos em Democracia liberal, Reino Unido em Monarquia constitucional.
+  - Guerra Fria: Estados Unidos em Democracia liberal, Europa Ocidental em Social-democracia, União Soviética, Cuba e China em Comunismo.
+  - Antes, todas começavam com o último governo da lista que já conheciam. Os outros cenários não mudam.
+- **Espionagem no celular** (F-30): as missões que não dá para fazer agora ficam recolhidas em "N missão(ões) indisponível(is) agora"; a lista aberta mostra só as possíveis.
+- **Relevo do mundo gerado** (MC-05): o Modo Civilização ganha a visão Relevo e o sombreado do terreno, feitos no navegador com a mesma receita dos mapas inventados (serras, colinas, costa baixa, cores de deserto, tundra, mata e alagado). Leva cerca de 0,6 s ao abrir o mapa.
+- **Tela de nova partida**: os botões de Guerra naval e Líderes rivais não mostravam qual estava escolhido (a escolha valia, mas o botão não acendia). Agora acendem como os de Dificuldade e Duração, e o Resumo explica a opção escolhida de cada um (antes a explicação só aparecia ao passar o mouse, invisível no celular).
+- **Quadro do turno** (UI-37, pedido do Flavio): o quadro Distribuir · Atacar · Remanejar não fica mais sempre aberto sobre o mapa.
+  - Ele mora no tema Militar da barra de baixo. Abre sozinho no começo do seu turno, quando há reforços para distribuir, e você fecha ou reabre quando quiser. Tocar no mapa não o fecha, porque é no mapa que se distribui e ataca.
+  - As ordens militares (Recrutar, Mercenários, cartas, aviação) ficam no botão ⚔ Ordens, na fileira das etapas, para a lista não cobrir o mapa durante a distribuição.
+  - Encerrar turno virou um botão da barra de baixo, ao lado de Buscar, sempre à vista (atalho Enter). Enquanto faltam reforços ele fica apagado e, tocado, abre o quadro militar e explica o que falta.
+  - As regras do turno não mudam: distribuir primeiro, atacar a qualquer momento, e ao começar o remanejamento os ataques do turno terminam (obras, pesquisa, governo e o resto seguem liberados). Regras e tutorial explicam onde fica cada coisa.
+- Equilíbrio (121 partidas simuladas por semente, v105 → v106): vitórias por fé 35 → 32 e 31 → 28; dominação 37 → 26 e 25 → 28; objetivo 40 → 44 e 45 → 43; cultura 2 → 6 e 2 → 8 (os governos do século XX favorecem a cultura); rodadas em média 30,3 → 31,8 e 32,3 → 31,0.
+- Teste novo confere os governos históricos dos três cenários.
+
 ## v105 — 29/11/2026 · Resistência à fé dominante (V-07)
 
 - **Resistência** (V-07): quando uma fé chega a 75% da vitória por fé, o povo das outras facções começa a resistir.
