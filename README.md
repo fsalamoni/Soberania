@@ -12,7 +12,7 @@ O jogo é **original**: usa mecânicas do gênero, mas nomes, regras, números, 
 
 Abra `index.html` em qualquer navegador moderno. É um arquivo único, sem servidor e sem instalação. A partida fica salva no navegador (localStorage) a cada turno.
 
-Hoje o jogo é solo contra IAs, em 16 cenários:
+Hoje o jogo é solo contra IAs, em 18 cenários:
 
 | Era | Cenários |
 | --- | --- |
@@ -20,6 +20,7 @@ Hoje o jogo é solo contra IAs, em 16 cenários:
 | Idade Média | Vikings, Mongóis, Cruzadas, Japão Sengoku, América antes de Colombo |
 | Moderna e contemporânea | Europa 1805, Primeira Guerra (1914), Guerra Civil dos EUA (1861), Regências do Brasil (1835), Segunda Guerra (1939), Guerra Fria |
 | Fantasia original | Dois mundos próprios (alta fantasia e intriga de casas nobres) |
+| Desafios (v110) | Corrida pelo Petróleo (1973), Crise Hídrica (2040) |
 
 ### Duração (v5)
 
@@ -54,6 +55,7 @@ src/
   rules.js            habilidades de líder, tecnologia por era, cartas, ações e construções, zonas e níveis de povoamento
   geo.js              terreno, rio e jazidas de cada território dos 11 mapas, tabelas de terreno e de jazidas
   data.js, data2.js   cenários e facções
+  data3.js            cenários de desafio (petróleo e água)
   game.js             motor do jogo: turnos, combate, IA, interface
 maps/
   maps.json           territórios projetados (SVG), regiões e vizinhanças de todos os mapas

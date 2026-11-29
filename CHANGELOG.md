@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## v110 — 29/11/2026 · Cenários de desafio (DS-01 a DS-03)
+
+- **Aba nova, Desafios,** na escolha de cenário, com dois cenários de regra própria no mapa-múndi. Desenho: documento "Soberania v110: cenários de desafio".
+- **Corrida pelo Petróleo (1973)** (DS-02): Estados Unidos, Europa Ocidental, União Soviética, Japão e OPEP disputam os 10 campos de petróleo (🛢).
+  - Cada campo rende por turno o preço do petróleo em ouro. O preço começa em 2 e muda com os choques: embargo de 1973 e revolução iraniana (4), contrachoque de 1986 (1), invasão do Kuwait (3).
+  - Estados Unidos, Europa e Japão dependem de petróleo: com menos de 2 campos e preço alto, perdem estabilidade.
+- **Crise Hídrica (2040)** (DS-03): futuro hipotético com cinco blocos inventados das grandes bacias (Nilo, Mesopotâmia, Indo, Ganges, Mekong).
+  - A seca sobe de 1 a 4 com o tempo e tira comida de todo território sem rio; deserto sofre o dobro, celeiro, poço, açude e reservatório cortam pela metade.
+  - Sem estoque, o território perde população e o dono perde estabilidade.
+- **Objetivo** (DS-01): reunir 5 dos territórios marcados (campos ou grandes rios), com ícone e nome próprios no mapa e no painel. Um indicador no topo mostra o preço do petróleo ou o nível da seca.
+- Equilíbrio (3 partidas curtas por facção, 15 por desafio): OPEP e Aliança do Nilo, que começam perto do objetivo, saem com menos tropas na capital. Petróleo: OPEP 6, Estados Unidos 5, União Soviética 4. Água: Nilo 7, Indo 4, Mekong 2, Mesopotâmia 1, Ganges 1.
+- Regras com um parágrafo sobre os desafios; testes novos para a renda e o choque do petróleo, a seca, os refugiados, o reservatório e a aba.
+
 ## v109 — 29/11/2026 · Programa nuclear, desligado por padrão (A-68 a A-71)
 
 - **Nova opção na criação da partida:** Armas nucleares, Desligadas (padrão) ou Ligadas, com explicação no resumo. Desligadas, nada muda: a usina nuclear só dá energia.

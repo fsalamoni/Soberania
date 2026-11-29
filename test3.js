@@ -720,11 +720,35 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     ok(r === true, 'v109: programa nuclear' + (r === true ? '' : ' [' + r + ']'));
     await p.click('#modal [data-m="0"]').catch(() => { }); await p.waitForTimeout(150);
   }
+  { // v110: desafios. Petróleo rende o preço por campo e pesa nos dependentes; a seca come a comida de quem não tem rio
+    const r = await p.evaluate(() => {
+      const S = window.__sob, bad = [];
+      S.startScenario('oil', 'us', 1, true, 'c'); let G = S.G;
+      if (G.relics.length !== 10 || rlc()[0] !== '🛢' || !objText(G.F.us).includes('campos de petróleo')) bad.push('campos do objetivo');
+      const n = oilN('op'), g0 = G.F.op.gold; chalTurn('op'); if (n !== 3 || G.F.op.gold - g0 !== 3 * 2) bad.push('renda do petróleo ' + n + ' ' + (G.F.op.gold - g0));
+      applyEvent({ n: 'x', d: '', fx: [['oil', 4, 6]] }); const s0 = G.F.eu.stab, s1 = G.F.su.stab; chalTurn('eu'); chalTurn('su');
+      if (oilP() !== 4 || G.F.eu.stab !== s0 - 1 || G.F.su.stab !== s1) bad.push('choque do petróleo');
+      G.round += 6 * G.len.k; if (oilP() !== 2) bad.push('preço não voltou');
+      S.startScenario('agua', 'nil', 1, true, 'c'); G = S.G;
+      const L = G.ix['Levante'], I = G.ix['Iraque'];
+      G.food[L] = 10; G.food[I] = 10; G.lv[L] = 3; chalTurn('mes');
+      if (dryLv() !== 1 || G.food[L] !== 8 || G.food[I] !== 10) bad.push('seca no deserto ' + G.food[L] + ' rio ' + G.food[I]);
+      G.food[L] = 0; const st = G.F.mes.stab; chalTurn('mes'); if (G.lv[L] !== 2 || G.F.mes.stab !== st - 2) bad.push('refugiados');
+      G.bld[L].push('rsa'); G.food[L] = 10; chalTurn('mes'); if (G.food[L] !== 9) bad.push('reservatório não protege ' + G.food[L]);
+      applyEvent({ n: 'x', d: '', fx: [['dry', 1]] }); if (dryLv() !== 2) bad.push('evento da seca');
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v110: desafios' + (r === true ? '' : ' [' + r + ']'));
+    await p.click('#modal [data-m="0"]').catch(() => { }); await p.waitForTimeout(150);
+  }
   // tela inicial com abas
   await p.evaluate(() => document.querySelector('[data-a=menu]').click());
   await p.click('#modal [data-m="0"]').catch(() => { });
   await p.click('[data-a=tab][data-t="Antiguidade"]');
   await p.screenshot({ path: shot('setup-antiguidade'), fullPage: true });
+  await p.click('[data-a=tab][data-t="Desafios"]'); // v110
+  ok(await p.evaluate(() => [...document.querySelectorAll('#scs [data-a=sc]')].map(b => b.dataset.s).join() === 'oil,agua'), 'v110: aba Desafios com os dois desafios');
+  await p.screenshot({ path: shot('setup-desafios'), fullPage: true });
   // líderes na criação: cartões, escolha e salvamento
   await p.evaluate(() => document.querySelector('[data-a=menu]').click());
   await p.click('#modal [data-m="0"]').catch(() => { });
