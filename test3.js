@@ -19,12 +19,12 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
   await p.screenshot({ path: shot('setup') });
   console.log('semente', SEED, '(use SEED=' + SEED + ' para repetir)');
   const REP = +(process.env.REP || 1);
-  const res = await p.evaluate(async ([REP, ONLY, LEN, SEED, NV]) => {
+  const res = await p.evaluate(async ([REP, ONLY, LEN, SEED, NV, NK]) => {
     const S = window.__sob, out = [];
     for (const sc of S.SCEN.filter(s => !ONLY || s.id === ONLY)) for (const f of sc.f.filter(f => !f.late)) for (let k = 0; k < REP; k++) {
       try {
         window.__rs(SEED + [...(sc.id + f.id)].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, k * 7919));
-        S.startScenario(sc.id, f.id, 1, true, LEN, 0, false, NV);
+        S.startScenario(sc.id, f.id, 1, true, LEN, 0, false, NV, NK);
         const G = S.G; G.auto = true; G.fast = true;
         await S.loop();
         const cnt = re => G.log.filter(l => re.test(l[1])).length;
@@ -33,7 +33,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       } catch (e) { out.push([sc.id, f.id, 'ERRO ' + e.message + ' ' + e.stack.split('\n')[1]]); }
     }
     return out;
-  }, [REP, process.env.ONLY || '', process.env.LEN || 'c', SEED, process.env.NV || 'trv']); // NV=esq: partidas no modo Esquadras (v89)
+  }, [REP, process.env.ONLY || '', process.env.LEN || 'c', SEED, process.env.NV || 'trv', process.env.NK === '1']); // NV=esq: partidas no modo Esquadras (v89); NK=1: armas nucleares ligadas (v109)
   const by = {};
   for (const r of res) (by[r[0]] = by[r[0]] || []).push(r);
   for (const [k, v] of Object.entries(by)) {
@@ -246,7 +246,7 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       const c0 = spyOdds(me, t, 'ver').caught; Fa(o).ags = [{ at: t, rdy: 0, em: 0, ok: 0 }]; if (!(spyOdds(me, t, 'ver').caught > c0)) bad.push('contraespionagem');
       document.querySelector('#modal').hidden = true; G.sel = t; G.tab = 'reg'; G.rsub = 'fro'; sideOpen(); render(); const html = document.body.innerHTML;
       if (!/pego \d+%/.test(html)) bad.push('chance na tela');
-      if (Object.keys(SPY).filter(k => !SPY[k].sc).length !== 18 || Object.keys(SPY).length !== 21 || !STRUCT.agn || !STRUCT.cri || STRUCT.agi.n !== 'Agroindústria') bad.push('missões e obras da v87');
+      if (Object.keys(SPY).filter(k => !SPY[k].sc && !SPY[k].nk).length !== 18 || Object.keys(SPY).length !== 22 || !STRUCT.agn || !STRUCT.cri || STRUCT.agi.n !== 'Agroindústria') bad.push('missões e obras da v87');
       const sp0 = spyDef(t); G.bld[t].push('cri'); if (spyDef(t) !== sp0 + 1) bad.push('criptografia'); G.bld[t].pop();
       spf(t).gre = G.round + 2; const pr = prodOf(t); delete G.spf[t]; if (prodOf(t) < pr * 1.5 && prodOf(t) > 1) bad.push('greve');
       fsub = 'esp'; figModal(); if (!document.querySelector('#modal [data-a=agr]')) bad.push('aba Espiões'); fsub = 'lid'; document.querySelector('#modal').hidden = true;
@@ -681,6 +681,43 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
       return bad.join(', ') || true;
     });
     ok(r === true, 'v107: criador de líder' + (r === true ? '' : ' [' + r + ']'));
+    await p.click('#modal [data-m="0"]').catch(() => { }); await p.waitForTimeout(150);
+  }
+  { // v109: programa nuclear desligado por padrão; ligado: enriquecimento, teste, dissuasão, espiões, bomba e uma partida da IA com a bomba
+    const r = await p.evaluate(async () => {
+      const S = window.__sob, bad = [];
+      S.startScenario('gf', 'us', 1, true, 'c');
+      if (S.G.nuk || !nkWhy('us').includes('desligadas') || !spyReq('us', SPY.vig)) bad.push('padrão não está desligado');
+      S.startScenario('gf', 'us', 1, true, 'c', 0, false, 'trv', true);
+      const G = S.G, U = G.F.us, cap = U.capI;
+      if (!G.nuk || !nkWhy('us')) bad.push('programa sem Fissão aceito');
+      U.tech.push('fis'); G.bld[cap].push('nuc'); U.gold = 200;
+      if (nkStart('us') || !U.nk || !U.nk.sec) bad.push('não começou em segredo');
+      for (let k = 0; k < NK.enr; k++) nkTurn('us');
+      if (U.nk.w !== 1 || U.nk.sec) bad.push('teste não veio após ' + NK.enr + ' turnos');
+      if (!nkDeter('su', 'us')) bad.push('sem dissuasão');
+      G.F.su.hitBy = { us: G.round }; if (nkDeter('su', 'us')) bad.push('dissuasão mesmo depois de perder terra');
+      const jj = G.own.map((o, i) => i).find(i => real(G.own[i]) && G.own[i] !== 'us' && G.A[i].some(x => G.own[x] === 'us') && hostile('us', i));
+      if (jj == null) bad.push('sem alvo vizinho'); else {
+        const o = G.own[jj]; G.bld[G.A[jj].find(x => G.own[x] === 'us')].push('sil'); G.tr[jj] = 9;
+        const e = nkFire('us', jj); if (e) bad.push('bomba: ' + e);
+        else if (G.tr[jj] !== 1 || G.occ[jj] !== 20 || U.nk.w !== 0 || relOf(o, 'us').v > -50 || !G.cb.has(o + '>us')) bad.push('efeito da bomba');
+      }
+      // espiões: programa secreto de outra facção é revelado
+      G.F.su.nk = { p: 2, w: 0, sec: true, t: 0 }; nkFound('su', 'us'); if (G.F.su.nk.sec || !G.cb.has('us>su')) bad.push('descoberta');
+      // IA ameaçada por um rival mais forte e fora de paz começa o programa (15% por turno: 80 tentativas)
+      { const w = G.order.find(x => x !== 'us' && !G.F[x].nk && !peace(x, 'us') && power('us') > power(x) * 1.2), W = G.F[w];
+        if (!w) bad.push('sem facção ameaçada para a IA'); else { if (!W.tech.includes('fis')) W.tech.push('fis'); G.bld[W.capI].push('nuc'); for (let k = 0; k < 80 && !W.nk; k++) { W.gold = 100; aiNuke(w); } if (!W.nk) bad.push('a IA ameaçada nunca começou um programa'); } }
+      nkModal(); if (!document.querySelector('#modal').textContent.includes('Programa nuclear')) bad.push('janela do programa'); document.querySelector('#modal [data-m="0"]').click();
+      // partida inteira da IA com a bomba ao alcance de todos
+      S.startScenario('gf', 'us', 1, true, 'c', 0, false, 'trv', true);
+      const H = S.G; H.auto = true; H.fast = true;
+      for (const f of H.order) { const Fx = H.F[f]; if (!Fx.tech.includes('fis')) Fx.tech.push('fis'); H.bld[Fx.capI].push('nuc', 'sil'); Fx.gold += 60; }
+      await S.loop();
+      if (!H.over) bad.push('partida com a bomba não terminou');
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v109: programa nuclear' + (r === true ? '' : ' [' + r + ']'));
     await p.click('#modal [data-m="0"]').catch(() => { }); await p.waitForTimeout(150);
   }
   // tela inicial com abas

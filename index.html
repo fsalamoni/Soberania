@@ -69,8 +69,8 @@ p{margin:.35em 0}
 .ldc small{color:var(--mute);font-size:12px}
 .ldc .pw,.ab.pw{color:var(--brass)}
 .startrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-#diff,#len,#nvm,#cons{display:flex;gap:4px;flex-wrap:wrap}
-#len .on,#nvm .on,#cons .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+#diff,#len,#nvm,#cons,#nuk{display:flex;gap:4px;flex-wrap:wrap}
+#len .on,#nvm .on,#cons .on,#nuk .on{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
 label.file{cursor:pointer;border:1px solid var(--line);background:var(--deck2);border-radius:6px;padding:7px 11px;font-size:14px}
 ul.q{list-style:none;margin:4px 0;padding:0;font-size:12.5px}
 ul.q li{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:3px 0}
@@ -394,7 +394,7 @@ details.pw summary{cursor:pointer;font-size:12.5px;color:var(--brass);margin-top
     <h3 class="stp"><i>1</i> Escolha sua facção <span class="hint">as outras são controladas pelo computador</span></h3>
     <div id="facsPick"></div>
     <h3 class="stp"><i>2</i> Escolha o líder <span class="hint">vale a partida toda</span></h3><div id="lds"></div><h3 class="stp"><i>3</i> Ajuste a partida</h3>
-    <div class="startrow"><div><span class="hint">Dificuldade</span><div id="diff"></div></div><div><span class="hint">Duração</span><div id="len"></div></div><div><span class="hint">Guerra naval</span><div id="nvm"></div></div><div><span class="hint">Líderes rivais</span><div id="cons"></div></div></div><p id="setSum" class="hint adv" aria-live="polite"></p><div class="row end"><button data-a="rules">Como jogar</button><button class="pri" data-a="start">Começar partida</button></div>
+    <div class="startrow"><div><span class="hint">Dificuldade</span><div id="diff"></div></div><div><span class="hint">Duração</span><div id="len"></div></div><div><span class="hint">Guerra naval</span><div id="nvm"></div></div><div><span class="hint">Líderes rivais</span><div id="cons"></div></div><div><span class="hint">Armas nucleares</span><div id="nuk"></div></div></div><p id="setSum" class="hint adv" aria-live="polite"></p><div class="row end"><button data-a="rules">Como jogar</button><button class="pri" data-a="start">Começar partida</button></div>
   </section>
   <p class="note">Os cenários de fantasia são mundos originais criados para o jogo, inspirados no gênero da fantasia épica. Fronteiras históricas são aproximadas a partir de mapas atuais.</p>
 </div>
@@ -431,7 +431,7 @@ const ERA = {
   pol: { n: 'Era da Pólvora', g: 'Moderna', cards: 'xix', wall: 0, tech: ['Artilharia de campanha ataca à distância por carta.', 'Marinha: atravessar o mar exige frota, com no máximo 2 dados no desembarque.', 'Sede do governo: capitais somam +1 ao maior dado de defesa.'] },
   w1: { n: 'Grande Guerra', g: 'Moderna', cards: 'xx', wall: 0, air: { n: 'Biplanos', r: 2, hit: 5, aa: 6, per: 1 }, tech: ['Aviação nascente: 1 biplano por capital, alcance 2, acerta com 5 ou 6.', 'Trincheiras: a carta de fortificação vale ouro.', 'Couraçados: atravessar o mar exige frota.'] },
   w2: { n: 'Segunda Guerra', g: 'Moderna', cards: 'xx', wall: 0, air: { n: 'Esquadrilhas', r: 3, hit: 4, aa: 6, per: 1 }, tech: ['Aviação: 1 esquadrilha por capital, alcance 3, acerta com 4 ou mais.', 'Antiaéreo derruba com 6.', 'Desembarques anfíbios exigem frota.'] },
-  gf: { n: 'Guerra Fria', g: 'Moderna', cards: 'xx', wall: 0, air: { n: 'Jatos', r: 9, hit: 4, aa: 5, per: 1 }, tech: ['Jatos: alcance global, acertam com 4 ou mais.', 'Mísseis antiaéreos derrubam com 5 ou 6.', 'Armas nucleares ficam de fora: a dissuasão é o próprio jogo.'] },
+  gf: { n: 'Guerra Fria', g: 'Moderna', cards: 'xx', wall: 0, air: { n: 'Jatos', r: 9, hit: 4, aa: 5, per: 1 }, tech: ['Jatos: alcance global, acertam com 4 ou mais.', 'Mísseis antiaéreos derrubam com 5 ou 6.', 'Armas nucleares vêm desligadas; ligadas na criação da partida, a bomba vale pelo medo que gera.'] },
   fan: { n: 'Fantasia', g: 'Fantasia', cards: 'fan', wall: 1, tech: ['Fortalezas mágicas: capitais +1 no maior dado de defesa.', 'Frotas: atravessar o mar exige navios.', 'Criaturas voadoras atacam à distância, como aviões.'] },
 };
 const CARDS = {
@@ -964,7 +964,7 @@ TECH.push(
   T7('ideo', 4, 19, ['edp', 'rad'], 'Ideologias', 'K-90: polícia e guarda civil; governos modernos pela árvore cívica.'),
   T7('avi', 5, 21, ['voo'], 'Aviação', 'K-100: aeroporto e porta-aviões.'),
   T7('radr', 5, 21, ['rad', 'avi'], 'Radar', 'K-101: antiaéreo.'),
-  T7('fis', 5, 22, ['ele', 'cie'], 'Fissão', 'K-102: usina nuclear. Armas nucleares ficam fora do jogo.'),
+  T7('fis', 5, 22, ['ele', 'cie'], 'Fissão', 'K-102: usina nuclear. Com a opção Armas nucleares ligada, abre o programa nuclear (v109).'),
   T7('fog', 5, 22, ['avi', 'qui'], 'Foguetes', 'K-103: programa espacial e zona aeroespacial.'),
   T7('tv', 5, 20, ['rad'], 'Televisão', 'K-104: o rádio vira TV (+1 cultura).'),
   T7('pla', 5, 21, ['ref', 'qui'], 'Plásticos', 'K-105: plataforma marítima e fábrica de bens de consumo.'),
@@ -2271,7 +2271,7 @@ function objOf(d, m, relics) {
 const eraOf = sc => ERA[sc.tech];
 const airOf = sc => sc.air || eraOf(sc).air || null;
 const NVM = { trv: ['Travessias', 'Qualquer costa de um mar ataca ou remaneja para qualquer outra costa do mesmo mar, gastando 1 travessia (portos e navegação dão mais).'], esq: ['Esquadras', 'Seus navios ficam nos mares: navegam 1 mar por turno, combatem as esquadras inimigas, bloqueiam o litoral e cada navio leva 1 desembarque por turno a uma costa do seu mar.'] }; // v89
-function newGame(sc, player, diff, len, nv) {
+function newGame(sc, player, diff, len, nv, nk) {
   const m = MAPS[sc.map], ix = idxOf(m), N = m.terr.length;
   const need = n => { if (!(n in ix)) throw Error(sc.id + ': território desconhecido ' + n); return ix[n]; };
   const L = LEN[len] || LEN.c;
@@ -2283,7 +2283,7 @@ function newGame(sc, player, diff, len, nv) {
   g.mz = m.zones || []; g.zc = Array.from({ length: N }, () => []); g.mz.forEach((z, k) => z.t.forEach(i => g.zc[i].push(k)));
   // v89: nos dois modos navais, duas costas do mesmo mar ficam ligadas pelo mar. Essas ligações valem só para atacar e
   // remanejar (g.AZ); fé, névoa, diplomacia e o resto seguem a vizinhança do mapa (g.A)
-  g.nvM = NVM[nv] ? nv : 'trv'; g.zUse = {}; g.AZ = g.A.map(a => [...a]);
+  g.nvM = NVM[nv] ? nv : 'trv'; g.nuk = !!nk; g.zUse = {}; g.AZ = g.A.map(a => [...a]);
   for (const z of g.mz) for (const a of z.t) for (const b of z.t) if (a < b && !g.AZ[a].includes(b)) { g.AZ[a].push(b); g.AZ[b].push(a); g.seaK.add(a * 1e4 + b); g.seaK.add(b * 1e4 + a); }
   g.regT = m.regions.map((_, r) => m.terr.map((t, i) => t.r === r ? i : -1).filter(i => i >= 0));
   for (const [n, v] of Object.entries(sc.neuT || {})) g.tr[need(n)] = v;
@@ -2403,7 +2403,7 @@ function aiFleet(f) {
 const cqMax = f => Infinity; // v24: ataques ilimitados enquanto houver tropas (escolha do Flavio)
 const openR = () => Math.min(8, Math.ceil(G.rounds / 15)); // D-18
 const warOn = f => { const F = Fa(f); if (!F.camp) { F.camp = true; F.nC = (F.nC || 0) + 1; log(f, `${fname(f)} parte para o ataque.`); } }; // D-19: campanha automática no primeiro ataque do turno
-const canAtk = (f, i, j, probe) => (probe || Fa(f).camp || f === G.player) && (!real(f) || Fa(f).cq < cqMax(f)) && G.own[i] === f && G.tr[i] > 1 && G.AZ[i].includes(j) && hostile(f, j) && seaOk(f, i, j) && !(G.round <= openR() && real(G.own[j]) && Fa(G.own[j]).capI === j); // D-18: capitais protegidas na abertura
+const canAtk = (f, i, j, probe) => (probe || Fa(f).camp || f === G.player) && (!real(f) || Fa(f).cq < cqMax(f)) && G.own[i] === f && G.tr[i] > 1 && G.AZ[i].includes(j) && hostile(f, j) && seaOk(f, i, j) && !(G.round <= openR() && real(G.own[j]) && Fa(G.own[j]).capI === j) && !(G.nuk && !(f === G.player && !G.auto) && real(f) && nkDeter(f, G.own[j])); // D-18; v109: dissuasão nuclear contra a IA: capitais protegidas na abertura
 // conjunto refeito quando a lista de tecnologias muda (push ou troca); a lista fica longa nos cenários modernos
 const has = (f, k) => { const F = Fa(f), t = F && F.tech; if (!t) return false; if (F.tS !== t || F.tN !== t.length) { F.tS = t; F.tN = t.length; F.tSet = new Set(t); } return F.tSet.has(k); };
 // nb: construção ativa (desativada por falta de ouro não conta); built: existe no território
@@ -2930,12 +2930,13 @@ const SPY = {
   // v104 (FN-03): intriga de corte, só nos cenários de casas nobres (sc = campo do cenário)
   jur: { n: 'Comprar juramento', r: 2, sc: 'throne', fx: 'por 8 turnos a casa reconhece você para o Trono' },
   car: { n: 'Forjar carta', r: 2, sc: 'wed', fx: 'rompe o casamento ou a aliança da casa com outra, e as duas passam a se odiar' },
+  vig: { n: 'Vigiar programa nuclear', r: 2, nk: 1, fx: 'descobre se o dono enriquece urânio em segredo; se sim, o mundo todo fica sabendo' }, // v109 (R-45)
   her: { n: 'Envenenar herdeiro', r: 3, sc: 'heirs', fx: 'o líder da casa morre e a sucessão começa (só na capital da casa)' },
 };
 // v87: efeitos que duram alguns turnos no território (greve, defesas, base, apagão, veneno)
 const spf = i => (G.spf || (G.spf = {}))[i] || (G.spf[i] = {});
 const spOff = (i, k) => { const s = G.spf && G.spf[i]; return !!s && (s.sdf >= G.round && !!STRUCT[k].def || s.sba >= G.round && ['aer', 'bae', 'sil'].includes(k) || s.cib >= G.round && !!STRUCT[k].up); };
-const spyReq = (f, S) => S.sc && !G.sc[S.sc] ? 'só em cenários de casas nobres' : S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
+const spyReq = (f, S) => S.nk && !G.nuk ? 'só com armas nucleares ligadas' : S.sc && !G.sc[S.sc] ? 'só em cenários de casas nobres' : S.t && !has(f, S.t) ? 'exige ' + tName(S.t) : S.c && !civ(f, S.c) ? 'exige ' + CK[S.c].n : '';
 const spyDef = i => { const o = G.own[i]; return (pol(o, 'pol') ? 2 : 0) + (pol(o, 'sin') ? 2 : 0) + (nb(i, 'tri') ? 1 : 0) + (G.gvr[i] && govrAt(i) === 'pre' ? 1 : 0) + (nb(i, 'plc') ? 2 : 0) + ([i, ...G.A[i], ...G.A[i].flatMap(j => G.A[j])].some(j => G.own[j] === o && nb(j, 'cri')) ? 1 : 0); }; // F-37, C-152
 // v86 (F-40 a F-48): agentes. Cada um vai a um território, monta uma rede de 1 a 3 pontos e faz missões que pedem rede
 const agMax = f => has(f, 'esc') ? 1 + Math.floor((Fa(f).civ || []).length / 6) + (has(f, 'imp') ? 1 : 0) + Math.min(2, countB(f, 'agn')) : 0; // F-40, F-62, C-151
@@ -3026,6 +3027,7 @@ function spy(f, i, k) {
   else if (k === 'jur') { (Fa(o).jurB = Fa(o).jurB || {})[f] = G.round + 8; r = `${fname(o)} reconhece ${fname(f)} para o Trono até a rodada ${G.round + 8}.`; }
   else if (k === 'car') { const p = G.pacts.find(p => p.k === 'cas' && (p.a === o || p.b === o) && p.a !== f && p.b !== f), x = p ? (p.a === o ? p.b : p.a) : G.order.find(x => x !== o && x !== f && allied(o, x));
     if (!x) r = 'A casa não tinha casamento nem aliança com outra.'; else { G.pacts = G.pacts.filter(q => !(q.k === 'cas' && tk(q.a, q.b) === tk(o, x))); G.ally.delete(tk(o, x)); remember(o, x, 'carta insultuosa', -30); remember(x, o, 'carta insultuosa', -30); r = `Uma carta forjada separa ${fname(o)} e ${fname(x)}.`; log(o, `Uma carta insultuosa rompe os laços entre ${fname(o)} e ${fname(x)}.`); } }
+  else if (k === 'vig') { const q = nkOf(o); if (q && q.sec) { nkFound(o, f); r = `${fname(o)} enriquece urânio em segredo. O mundo agora sabe.`; } else r = q ? `${fname(o)} tem programa público: ${q.p < NK.enr ? 'enriquecimento ' + q.p + '/' + NK.enr : q.w + ' ogiva(s)'}.` : `${fname(o)} não tem programa nuclear.`; }
   else if (k === 'her') { leaderDies(o, 'envenenado'); r = 'O veneno fez efeito.'; }
   else if (k === 'vaz') { const L = (Fa(o).ags || []).filter(a => a.at != null).map(a => tname(a.at)); r = L.length ? `Agentes de ${fname(o)}: ${L.join(', ')}.` : `${fname(o)} não tem agentes em campo.`; }
   log(f, `Espião de ${fname(f)} em ${tname(i)}: ${S.n.toLowerCase()}.`); return r;
@@ -3036,7 +3038,7 @@ function agHtml(i) {
   if (o === me) return a ? `<p class="hint">🕵 Um agente seu protege este território e os vizinhos. <button class="mini pri" data-a="agh" data-i="${i}" ${Fa(me).gold >= 3 ? '' : 'disabled'} title="Chance de capturar cada agente rival aqui e nos vizinhos: ${50 + 10 * agLv(a)}%">Caçar espiões (3💰)</button> <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>` : n >= 0 ? `<p class="hint">🕵 <button class="mini" data-a="ags" data-n="${n}" data-i="${i}">Proteger com agente</button> +2 contra espiões aqui e nos vizinhos (1💰 por turno)</p>` : '';
   if (!a) return `<p class="hint">🕵 Espionagem: ${n >= 0 ? `<button class="mini pri" data-a="ags" data-n="${n}" data-i="${i}">Enviar agente</button> chega em ${pact(me, o, 'com') && i === Fa(o).capI ? '0 turno (embaixada)' : Math.max(1, 1 + (hops(Fa(me).capI, i) > 4 ? 1 : 0) + (hops(Fa(me).capI, i) > 8 ? 1 : 0) - (Fa(me).ab === 'espiao' ? 1 : 0)) + ' turno(s)'} · 1💰 por turno` : 'todos os seus agentes estão em campo; chame um de volta em Personagens, Espiões.'}</p>`;
   if (G.round < a.rdy) return `<p class="hint">🕵 Seu agente ${AGL[agLv(a)]} se instala aqui: faltam ${a.rdy - G.round} turno(s). <button class="mini" data-a="agr" data-n="${A.indexOf(a)}">Chamar de volta</button></p>`;
-  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s) && !(s.sc && !G.sc[s.sc])).length, off = [], btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
+  const net = agNet(me, a), lock = Object.values(SPY).filter(s => spyReq(me, s) && !(s.sc && !G.sc[s.sc]) && !(s.nk && !G.nuk)).length, off = [], btn = Object.entries(SPY).filter(([, s]) => !spyReq(me, s)).map(([k, s]) => { const P = spyOdds(me, i, k), why = net < s.r ? `pede rede ${s.r}` : Fa(me).gold < 3 ? 'ouro insuficiente' : k === 'tec' && !nb(i, 'aca') && !nb(i, 'uni') ? 'sem biblioteca ou universidade aqui' : '';
     const b = `<button class="mini" data-a="spy" data-i="${i}" data-k="${k}" title="${esc(s.fx)}${why ? ' · ' + why : ''}" ${why ? 'disabled' : ''}>${s.n} <span class="hint">${why ? why : P.ok + '% · pego ' + P.caught + '%'}</span></button>`;
     if (why) { off.push(b); return ''; } return b; }).filter(Boolean).join(' ');
   const P = spyOdds(me, i, 'ver');
@@ -3241,6 +3243,80 @@ function missile(f, j, lv) {
 }
 const msR = f => (has(f, 'sat') ? 8 : 4) + (countB(f, 'ccm') ? 1 : 0);
 const msTargs = f => countB(f, 'sil') && G.banMis < G.round ? [...Array(G.N).keys()].filter(j => hostile(f, j) && real(G.own[j]) && airInfo(f, j, 'm').ok) : [];
+// v109 (K-102, C-113, E-35, R-45): programa nuclear, só com a opção Armas nucleares ligada ao criar a partida.
+// Exige Fissão e uma Usina Nuclear. Enriquecimento secreto (8 turnos, 2 ouro por turno, 6% por turno de ser descoberto),
+// teste público, uma ogiva a cada 6 turnos (até 3). Dissuasão: a IA não ataca quem tem a bomba, a menos que também tenha
+// ou tenha perdido terra para ele há pouco. O uso, por silo, arrasa o território e une o mundo contra quem usou
+const NK = { cost: 12, enr: 8, run: 2, find: .06, every: 6, max: 3, up: 3 };
+const nkOf = f => G.nuk && real(f) && Fa(f).nk || null;
+const nkArmed = f => { const k = nkOf(f); return !!k && k.w > 0; };
+const nkDeter = (f, o) => nkArmed(o) && !nkArmed(f) && !((Fa(f).hitBy || {})[o] >= G.round - 3);
+function nkWhy(f) {
+  const F = Fa(f);
+  if (!G.nuk) return 'Armas nucleares estão desligadas nesta partida.';
+  if (F.nk) return 'O programa já existe.';
+  if (!has(f, 'fis')) return 'Exige ' + tName('fis') + '.';
+  if (!countB(f, 'nuc')) return 'Exige uma ' + sName('nuc') + ' pronta.';
+  if (F.gold < NK.cost) return `Falta ouro: custa ${NK.cost} e você tem ${F.gold}.`;
+  return '';
+}
+function nkStart(f) {
+  const w = nkWhy(f); if (w) return w;
+  Fa(f).gold -= NK.cost; Fa(f).nk = { p: 0, w: 0, sec: true, t: 0 };
+  if (f === G.player) log(f, `${fname(f)} começa em segredo a enriquecer urânio.`);
+  return '';
+}
+function nkFound(f, by) {
+  const F = Fa(f), k = F.nk; if (!k || !k.sec) return;
+  k.sec = false; F.stab = Math.max(0, F.stab - 10);
+  G.order.forEach(o => { if (o !== f && real(o) && Fa(o).alive) { remember(o, f, 'programa nuclear secreto', -40); G.cb.add(o + '>' + f); } });
+  log(null, `${by ? 'Espiões de ' + fname(by) + ' revelam' : 'O mundo descobre'} o programa nuclear secreto de ${fname(f)}: todos ganham motivo de guerra contra ela.`);
+}
+function nkTurn(f) {
+  const F = Fa(f), k = nkOf(f); if (!k) return;
+  if (k.p < NK.enr) {
+    if (F.gold >= NK.run) { F.gold -= NK.run; k.p++; }
+    if (k.sec && rnd() < NK.find) nkFound(f);
+    if (k.p >= NK.enr) {
+      k.w = 1; k.t = G.round; k.sec = false;
+      G.order.forEach(o => { if (o !== f && real(o) && Fa(o).alive) remember(o, f, 'testou uma bomba atômica', -20); });
+      log(null, `${fname(f)} testa a sua primeira bomba atômica. O mundo agora a teme.`);
+    }
+    return;
+  }
+  if (F.gold >= NK.up) F.gold -= NK.up; else if (k.w > 0) { k.w--; k.t = G.round; log(f, `Sem ouro, ${fname(f)} desmonta uma ogiva.`); }
+  F.stab = Math.max(0, F.stab - 1);
+  if (k.w < NK.max && G.round - k.t >= NK.every) { k.w++; k.t = G.round; }
+}
+function nkFire(f, j) {
+  const F = Fa(f), k = nkOf(f), o = G.own[j];
+  if (!k || k.w < 1) return 'Nenhuma ogiva pronta.';
+  if (!hostile(f, j) || !real(o)) return 'Escolha um alvo inimigo.';
+  if (G.banMis >= G.round) return 'O Congresso Mundial proibiu os mísseis.';
+  if (!countB(f, 'sil') || !airInfo(f, j, 'm').ok) return 'Nenhum silo seu alcança o alvo.';
+  k.w--; k.used = (k.used || 0) + 1; warOn(f); G.nkUse = (G.nkUse || 0) + 1;
+  G.tr[j] = 1; G.lv[j] = Math.max(1, G.lv[j] - 2); G.bld[j] = G.bld[j].filter(x => STRUCT[x].wonder); G.q[j] = []; G.occ[j] = 20; G.food[j] = 0;
+  for (const i of G.A[j]) if (G.tr[i] > 1) G.tr[i] = Math.max(1, Math.ceil(G.tr[i] / 2));
+  F.stab = Math.max(0, F.stab - 20);
+  G.order.forEach(x => { if (x === f || !real(x) || !Fa(x).alive) return; Fa(x).stab = Math.max(0, Fa(x).stab - 5); remember(x, f, 'usou a bomba atômica', -100); G.cb.add(x + '>' + f); });
+  checkRoutes();
+  log(null, `☢ ${fname(f)} lança uma bomba atômica sobre ${tname(j)}. A cidade é arrasada, a poeira cobre o mundo e todos se voltam contra ${fname(f)}.`);
+  return '';
+}
+function aiNuke(f) {
+  const F = Fa(f), k = nkOf(f);
+  if (!k) { if (G.nuk && !nkWhy(f) && F.gold >= NK.cost + 8 && G.order.some(o => o !== f && real(o) && Fa(o).alive && !peace(f, o) && (nkArmed(o) || power(o) > power(f) * 1.2)) && rnd() < .15) nkStart(f); return; }
+  if (k.w < 1 || G.own[F.capI] === f) return; // só no desespero: perdeu a capital
+  const t = msTargs(f).sort((a, b) => (G.own[b] === G.own[F.capI]) - (G.own[a] === G.own[F.capI]) || G.tr[b] - G.tr[a])[0];
+  if (t != null) nkFire(f, t);
+}
+const nkState = f => { const k = nkOf(f); return !k ? 'Sem programa. Com Fissão e uma Usina Nuclear, dá para começar.' : k.p < NK.enr ? `Enriquecendo urânio: ${k.p}/${NK.enr}${k.sec ? ', em segredo' : ', já descoberto'}.` : `${k.w} ogiva(s) de ${NK.max}.`; };
+function nkModal() {
+  const f = G.player, F = Fa(f), k = nkOf(f), w = nkWhy(f), my = G.turnF === f && !G.over;
+  const rule = `<p class="hint">Enriquecer leva ${NK.enr} turnos e ${NK.run}💰 por turno, com ${Math.round(NK.find * 100)}% de chance por turno de o mundo descobrir (espiões com a missão Vigiar programa nuclear também descobrem). Descoberto: todas as facções perdem 40 de relação com você e ganham motivo de guerra, e você perde 10 de estabilidade. Pronto o teste, nasce 1 ogiva a cada ${NK.every} turnos, até ${NK.max}; o arsenal custa ${NK.up}💰 e 1 de estabilidade por turno. A IA evita atacar quem tem a bomba, a menos que também tenha ou tenha perdido terra para você há pouco. Para usar: escolha um território inimigo ao alcance de um silo e use ☢ no painel dele.</p>`;
+  const now = k ? `<p><b>${esc(nkState(f))}</b>${k.p >= NK.enr && k.w < NK.max ? ` Próxima ogiva em ${Math.max(0, NK.every - (G.round - k.t))} turno(s).` : ''}</p>` : `<p>${w ? esc(w) : 'Tudo pronto para começar: custa ' + NK.cost + '💰.'}</p>`;
+  modal(`<h2>☢ Programa nuclear</h2>${now}${rule}`, !k && !w && my ? [['Começar em segredo (' + NK.cost + '💰)', () => { toast(nkStart(f) || 'O enriquecimento começou em segredo.'); render(); }], ['Fechar', null, 1]] : [['Fechar', null, 1]]);
+}
 // DP-40 a DP-42: Congresso Mundial
 const votes = f => 1 + Object.keys(G.cs).filter(i => suz(+i) === f).length + (hasW(f, 'sdn') ? 2 : 0);
 const CRES = {
@@ -3294,6 +3370,7 @@ function era12Turn(f) {
   // filiais (T-22): +2 ouro cada; a filial fecha sem paz ou sem mercado
   G.corp = G.corp.filter(c => real(G.own[c.i]) && G.own[c.i] !== c.f && peace(c.f, G.own[c.i]) && nb(c.i, 'mer'));
   F.gold += corpsOf(f).length * (2 + (gov(f) === 'tcn' ? 1 : 0));
+  nkTurn(f); // v109
 }
 // E-25: mudança climática com muita poluição no mundo
 function climate() {
@@ -3306,6 +3383,7 @@ function aiEra12(f) {
   const F = Fa(f);
   if (corpsOf(f).length < corpMax(f) && F.gold >= 10 && F.pa > 0) { const i = G.own.map((o, i) => i).find(i => real(G.own[i]) && G.own[i] !== f && peace(f, G.own[i]) && nb(i, 'mer') && !G.corp.some(c => c.f === f && c.i === i)); if (i != null) openCorp(f, i); }
   if (countB(f, 'sil') && F.gold >= 8 && F.mslT !== G.round) { const j = msTargs(f).filter(j => G.tr[j] >= 3).sort((a, b) => G.tr[b] - G.tr[a])[0]; if (j != null) missile(f, j); }
+  aiNuke(f); // v109
 }
 // ---------- parte 13: vitórias completas (V-01 a V-08, V-10, aviso de ameaça) ----------
 // cada vitória dá o progresso de 0 a 1; o cenário pode limitar as vitórias com sc.vic
@@ -4395,7 +4473,7 @@ function conquer(i, j, n) {
   if (real(a)) for (const r of G.routes) if ((r.a === j || r.b === j) && r.f !== a && r.o !== a && RT[r.k].g) { Fa(a).gold += 2 * RT[r.k].g; log(a, `${fname(a)} pilha a ${RT[r.k].n.toLowerCase()} em ${tname(j)} (+${2 * RT[r.k].g} ouro).`); }
   checkRoutes();
   if (real(a) && G.sc.civ) civTake(a, j, d);
-  if (real(d) && real(a)) { remember(d, a, 'tomou nossa terra', -30); callDefense(a, d); }
+  if (real(d) && real(a)) { remember(d, a, 'tomou nossa terra', -30); callDefense(a, d); (Fa(d).hitBy || (Fa(d).hitBy = {}))[a] = G.round; }
   if (real(d)) {
     const D = Fa(d); D.stab = Math.max(0, D.stab - 2); if (D.hit !== G.round) D.ww = Math.min(30, D.ww + 2); D.hit = G.round; // v43: guerra defensiva; v46 (D-15): o cansaço por perda conta uma vez por rodada
     if (D.capI === j) era(a, 2, `tomou a capital de ${fname(d)}`);
@@ -4747,14 +4825,14 @@ function endGame(w, why) {
 const SLOT = n => SAVE + '-' + n;
 function snapshot() {
   const F = {}; G.order.forEach(f => { const X = Fa(f); F[f] = Object.fromEntries(Object.entries(X).filter(([k]) => !['tS', 'tN', 'tSet'].includes(k))); });
-  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
+  return JSON.stringify({ v: 5, sc: G.sc.id, player: G.player, diff: G.diff, len: G.lenK, nv: G.nvM, nk: G.nuk, own: G.own, tr: G.tr, fort: G.fort, bld: G.bld, q: G.q, occ: G.occ, lv: G.lv, food: G.food, gvr: G.gvr, gfc: G.gfc, genA: G.genA, fai: G.fai, shd: G.shd, fld: G.fld, faiths: G.faiths, pacts: G.pacts, ally: [...G.ally], mem: G.mem, cb: [...G.cb], truceT: G.truceT, dem: G.dem, cs: G.cs, cul: G.cul, asm: G.asm, win: G.win, dug: G.dug, foc: G.foc || {}, corp: G.corp, cong: G.cong, banMis: G.banMis, polLim: G.polLim, green: G.green || 0, civ: G.sc.civ || null, hist: G.hist || [], crise: G.crise || null, ruin: [...(G.ruin || [])], seen: G.seen ? [...G.seen] : null, routes: G.routes, sub: G.sub || null, emb: [...G.emb], rl: G.rl, F, cur: G.cur, round: G.round, truce: [...G.truce], cool: G.cool, log: G.log.slice(0, 30), trades: G.trades, at: Date.now() });
 }
 function save() { try { G.snap = snapshot(); localStorage.setItem(SAVE, G.snap); } catch (e) { } }
 function loadSave(k = SAVE) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function restore(s) {
   if (s && s.civ) civSetup(s.civ); // MC-08: o mundo volta pela semente
   const sc = s && s.v === 5 && SCEN.find(x => x.id === s.sc); if (!sc) return false;
-  startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv);
+  startScenario(sc.id, s.player, s.diff, true, s.len, 0, false, s.nv, s.nk);
   Object.assign(G, { own: s.own, tr: s.tr, fort: s.fort, bld: s.bld, q: s.q, occ: s.occ, lv: s.lv || G.lv, food: s.food || G.food, gvr: s.gvr || {}, gfc: s.gfc || {}, genA: s.genA || {}, evq: [], fai: s.fai || G.fai, shd: s.shd || G.shd, fld: s.fld || G.fld, faiths: s.faiths || {}, pacts: s.pacts || [], ally: new Set(s.ally || []), mem: s.mem || {}, cb: new Set(s.cb || []), truceT: s.truceT || {}, dem: s.dem || null, cs: s.cs || {}, offers: [], cul: s.cul || G.cul, asm: s.asm || G.asm, win: s.win || G.win, dug: s.dug || G.dug, foc: s.foc || {}, corp: s.corp || [], cong: s.cong || { on: false, res: [], pv: {} }, banMis: s.banMis || 0, polLim: s.polLim || 0, green: s.green || 0, ruin: new Set(s.ruin || []), hist: s.hist || [], crise: s.crise || null, seen: s.seen ? new Set(s.seen) : G.seen, routes: s.routes || [], emb: new Set(s.emb || []), rl: s.rl, cur: s.cur, round: s.round, truce: new Set(s.truce), cool: s.cool, log: s.log, trades: s.trades });
   for (const [f, v] of Object.entries(s.F)) Object.assign(G.F[f], v);
   G.sub = s.sub || G.sub;
@@ -6158,6 +6236,7 @@ function renderSide() {
     if (G.nvM === 'esq' && G.zc[i].length) fro += '<p class="hint">⚓ ' + G.zc[i].map(k => `<button class="lnk" data-a="zona" data-zk="${k}" title="Abrir o mar: esquadras e ordens">${esc(G.mz[k].n)}${sqN(me, k) ? ' · seus ' + sqN(me, k) : ''}${sqFoe(me, k) ? ' · inimigos ' + sqFoe(me, k) : ''}</button>`).join(' · ') + (blk(i) ? ' · <b>bloqueado: metade do ouro</b>' : '') + '</p>'; // v89
     if (my && has(me, 'esc') && (o === me || real(o))) fro += agHtml(i); // v86
     if (my && real(o) && o !== me && corpMax(me)) fro += `<p class="hint">Filiais ${corpsOf(me).length}/${corpMax(me)} <button class="mini" data-a="corp" data-i="${i}" ${Fa(me).pa > 0 && Fa(me).gold >= 5 ? '' : 'disabled'}>Abrir filial (5💰)</button></p>`;
+    if (my && nkArmed(me) && countB(me, 'sil') && hostile(me, i) && real(o) && airInfo(me, i, 'm').ok) fro += `<p class="hint"><button class="mini" data-a="nkf" data-i="${i}">☢ Bomba atômica</button> arrasa o território e põe o mundo contra você.</p>`; // v109
     if (my && countB(me, 'sil') && hostile(me, i) && real(o)) { const I = airInfo(me, i, 'm'); fro += I.ok || I.viaBan ? `<p class="hint"><button class="mini" data-a="msl" data-i="${i}" ${Fa(me).gold >= 5 && Fa(me).mslT !== G.round ? '' : 'disabled'}>Lançar mísseis (5💰)</button> ${I.d} de ${I.R} passos: ${I.red ? 'metade final, −1 tropa' : '−2 tropas'}${I.icp ? ` · ${I.icp} radar(es) podem derrubar (1 em 6 cada)` : ''}${I.bad.length ? ` · <b class="warn">passa sobre ${I.bad.map(o => esc(fname(o))).join(', ')} sem acordo: motivo de guerra e −30 de opinião</b>` : ''}</p>` : `<p class="hint">Mísseis: fora do alcance (${I.R} passos dos silos).</p>`; }
     for (const a of (G.sc.arts || []).filter(a => G.ix[a.t] === i)) fro += `<p class="hint">◆ <b>${esc(a.n)}</b>: ${esc(a.d)} Quem controla este território tem o poder.</p>`; // v97
     if (shaded(i)) fro += `<p class="hint">☁ Na Sombra: −1 comida e −1 estabilidade${G.own[i] === G.sc.shadow.f ? ' (para quem tomar)' : ''}. Santuário da Luz e conquista limpam; com até 2 tropas, vizinho da ${esc(fname(G.sc.shadow.f))}, pode ceder a ela.</p>`;
@@ -6274,6 +6353,7 @@ function rules() {
   <p><b>Combate.</b> Como nos jogos clássicos de conquista: ataque e defesa rolam até 3 dados, compara-se do maior para o menor e o empate fica com a defesa. Ao vencer, você move até o número de dados da última rolagem. Fortificações, capitais, colinas, montanhas e florestas com 3+ tropas somam +1 ao maior dado da defesa; em montanha o empate é sempre da defesa, e quem ataca um pântano usa 1 dado a menos. Cada facção conquista no máximo 1 território por turno (2 com a doutrina militar).</p>
   <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
+  <p><b>Armas nucleares (opcional).</b> Vêm desligadas; ligue-as na criação da partida. Com Fissão e uma Usina Nuclear, o Programa nuclear (Militar, Ordens) enriquece urânio em segredo por 8 turnos, 2 ouro por turno, com 6% de chance por turno de ser descoberto (espiões também descobrem). Descoberto, o mundo ganha motivo de guerra contra você. Pronta a bomba, nasce uma ogiva a cada 6 turnos, até 3, por 3 ouro e 1 de estabilidade por turno. A IA evita atacar quem tem a bomba. Usada por um silo, ela arrasa o território alvo, corta pela metade as tropas vizinhas e põe todas as facções contra quem usou.</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
   <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão. <b>Juramento:</b> uma coroa fraca (estabilidade abaixo de 40 ou até 5 territórios) pode jurar à Sombra pela Diplomacia. Vira aliada da Hoste, as outras coroas rompem com ela, ganha +4 tropas na capital e +1 reforço por turno, e a Sombra não pesa nas suas terras. Não tem volta.</p>
   <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15. <b>Intriga:</b> com um agente instalado, há três missões de corte: Comprar juramento (a casa reconhece você para o Trono por 8 turnos), Forjar carta (rompe o casamento ou a aliança da casa com outra) e Envenenar herdeiro (na capital da casa, o líder morre e a sucessão começa).</p>
@@ -6293,7 +6373,7 @@ function rules() {
 }
 
 // ---------- tela inicial ----------
-let pickSc = null, pickF = null, pickD = 1, pickL = 'c', pickR = false, pickLd = 0, pickN = 'trv';
+let pickSc = null, pickF = null, pickD = 1, pickL = 'c', pickR = false, pickLd = 0, pickN = 'trv', pickK = false;
 function thumb(sc) {
   const m = MAPS[sc.map], own = {};
   sc.f.forEach(f => expand(m, f.t).forEach(n => own[n] = f.c));
@@ -6320,14 +6400,15 @@ function showSetup() {
     $('#lds').innerHTML = ldPickHtml(sc);
     $('#cons').innerHTML = ['Históricos', 'Sorteados'].map((t, k) => `<button class="${+pickR === k ? 'on' : ''}" data-a="cons" data-c="${k}" title="Históricos: cada rival usa o primeiro líder da lista. Sorteados: cada rival sorteia entre os seus.">${t}</button>`).join('');
     { const f = sc.f.find(x => x.id === pickF), Ls = leadersOf(sc.id, f), L = LEN[pickL] || Object.values(LEN)[0], ld = pickLd === -1 && myLd ? lcLeader(myLd) : Ls[pickLd] || Ls[0];
-      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno, atacam com menos vantagem e aproveitam em comida a produção das regiões sem obra'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Guerra naval, ${NVM[pickN][0]}:</b> ${esc(NVM[pickN][1])} <b>Líderes rivais, ${+pickR ? 'sorteados' : 'históricos'}:</b> ${+pickR ? 'cada rival sorteia um líder entre os seus, com outros traços e poderes, e cada partida fica diferente' : 'cada rival usa o seu líder histórico principal'}.`; }
+      $('#setSum').innerHTML = `<b>Resumo.</b> Você comanda ${esc(f.n)}${ld ? ' com ' + esc(ld.n) : ''}. <b>${['Fácil', 'Normal', 'Difícil'][pickD]}:</b> ${['os rivais recebem 1 reforço a menos por turno', 'sem ajustes para os rivais', 'os rivais recebem 2 reforços a mais por turno, atacam com menos vantagem e aproveitam em comida a produção das regiões sem obra'][pickD]}. <b>${L.n}:</b> ${L.r} rodadas, obras e tecnologias custam ×${L.k}, o objetivo precisa ser mantido por ${L.hold} turnos e ${L.leg} de legado vence. <b>Guerra naval, ${NVM[pickN][0]}:</b> ${esc(NVM[pickN][1])} <b>Líderes rivais, ${+pickR ? 'sorteados' : 'históricos'}:</b> ${+pickR ? 'cada rival sorteia um líder entre os seus, com outros traços e poderes, e cada partida fica diferente' : 'cada rival usa o seu líder histórico principal'}. <b>Armas nucleares, ${pickK ? 'ligadas' : 'desligadas'}:</b> ${pickK ? 'com Fissão e uma Usina Nuclear, qualquer um pode enriquecer urânio em segredo (pode ser descoberto) e ter até 3 ogivas; a bomba afasta os ataques da IA, custa caro por turno e, se usada, arrasa o alvo e põe o mundo inteiro contra quem usou' : 'a usina nuclear só dá energia, como no padrão'}.`; }
+    $('#nuk').innerHTML = ['Desligadas', 'Ligadas'].map((t, k) => `<button class="${+pickK === k ? 'on' : ''}" data-a="nuk" data-k="${k}" title="${k ? 'Com Fissão e uma Usina Nuclear, dá para montar um programa nuclear e ter a bomba.' : 'A usina nuclear só dá energia.'}">${t}</button>`).join(''); // v109
     $('#nvm').innerHTML = Object.entries(NVM).map(([k, [n, d]]) => `<button class="${pickN === k ? 'on' : ''}" data-a="nvm" data-n="${k}" title="${esc(d)}">${n}</button>`).join(''); // v89
     $('#len').innerHTML = Object.entries(LEN).map(([k, L]) => `<button class="${pickL === k ? 'on' : ''}" data-a="len" data-l="${k}" title="Obras e tecnologias custam ×${L.k}; objetivo mantido por ${L.hold} turnos; ${L.leg} de legado vence.">${L.n} · ${L.r} rodadas</button>`).join('');
   }
 }
-function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false, nv = 'trv') {
+function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false, nv = 'trv', nk = false) {
   const sc = SCEN.find(s => s.id === id);
-  G = newGame(sc, fid, diff, len, nv); ldSetup(ld, rl); G.order.forEach(sqTurn); // v89: as frotas iniciais de todos já no começo // v40: líderes da partida
+  G = newGame(sc, fid, diff, len, nv, nk); ldSetup(ld, rl); G.order.forEach(sqTurn); // v89: as frotas iniciais de todos já no começo // v40: líderes da partida
   $('#setup').hidden = true; $('#game').hidden = false; $('#game').classList.add('noside'); bt().hidden = true; $('#toast').hidden = true;
   $('#scT').textContent = `${sc.n} · ${sc.y}`;
   $('#credit').textContent = MAPS[sc.map].credit;
@@ -6361,6 +6442,7 @@ function cmdGroups() {
       A('rec', '🪖', F.recOn ? 'Comprar tropas' : 'Recrutar', tc + '💰 por tropa', `Compre tropas na capital ou num ${sName('qua')}. Elas chegam no início do próximo turno.`, F.recOn ? '' : pa || gold(tc), G.mode === 'rec'),
       A('', '🗡', 'Mercenários', 2 * tc + '💰', 'Uma tropa já na capital, na hora. Uma vez por turno.', F.merc === G.round ? 'Já contratados neste turno.' : gold(2 * tc), false, 'merc'),
       { a: 'cardsGo', k: '', ic: '🃏', n: `Cartas ${F.cards.length}/5`, cost: 'grátis', d: 'Vantagens pontuais: cartas de guerra ao conquistar, cartas de gestão ao adotar uma cívica ou concluir uma maravilha. Usar uma carta não gasta ação. Abre a sua mão no painel do turno.', why: F.cards.length ? '' : 'Nenhuma carta na mão: conquiste um território, adote uma cívica ou conclua uma maravilha.', on: false },
+      ...(G.nuk ? [M('nkm', '☢', 'Programa nuclear', nkState(me), false)] : []), // v109
       ...(G.air && F.planes ? [A('', '✈', `${G.air.n} (${F.planes})`, 'grátis', 'Bombardeie um alvo ao alcance. Não conquista território.', mil, G.mode === 'air', 'air')] : [])], null, pend(['sel']), F.camp ? 'atacando' : T.reduce((s, i) => s + G.tr[i], 0) + ' tropas', ['sel'], 'M'],
     ['obr', '🏗', 'Obras', null, 'cmdObr', pend(['works']), nq ? nq + ' na fila' : 'só produzindo', ['works'], 'O', 'Filas de construção e tudo o que dá para erguer em cada território.'],
     ['tec', '🔬', 'Pesquisa', null, 'techs', pend(['techs']), rt ? `${F.sci}/${techCost(rt, me)}` : 'escolher', ['techs'], 'T', 'Árvore de tecnologias: escolha o que pesquisar.'],
@@ -6517,13 +6599,14 @@ document.addEventListener('click', e => {
   else if (a === 'diff') { pickD = +el.dataset.d; showSetup(); }
   else if (a === 'len') { pickL = el.dataset.l; showSetup(); }
   else if (a === 'nvm') { pickN = el.dataset.n; showSetup(); }
+  else if (a === 'nuk') { pickK = el.dataset.k === '1'; showSetup(); } // v109
   else if (a === 'sqmv') { const b = +el.dataset.b; toast(sqMove(G.player, +el.dataset.z, b)); render(); zoneModal(b); }
   else if (a === 'zona') zoneModal(+el.dataset.zk);
   else if (a === 'frota') fleetModal();
   else if (a === 'cons') { pickR = !!+el.dataset.c; showSetup(); }
   else if (a === 'civo') { civSetup({ [el.dataset.k]: el.dataset.v }); showSetup(); }
   else if (a === 'civs' || a === 'civr') { const v = a === 'civr' ? Math.floor(Math.random() * 1e6) : Math.abs(parseInt($('#civSeed').value, 10)) || 1; civSetup({ seed: v }); showSetup(); }
-  else if (a === 'start') startScenario(pickSc, pickF, pickD, false, pickL, pickLd, pickR, pickN);
+  else if (a === 'start') startScenario(pickSc, pickF, pickD, false, pickL, pickLd, pickR, pickN, pickK);
   else if (a === 'resume') resume(el.dataset.n ? SLOT(el.dataset.n) : SAVE);
   else if (a === 'rules') rules(); else if (a === 'keys') keysModal();
   else if (a === 'tut') tutStart(); else if (a === 'tutn') tutGo(1); else if (a === 'tutp') tutGo(-1); else if (a === 'tutx') tutEnd();
@@ -6579,6 +6662,8 @@ document.addEventListener('click', e => {
   else if (a === 'roll1') doRoll(false); else if (a === 'blitz') doRoll(true);
   else if (a === 'bclose') { hideBattle(); render(); }
   else if (a === 'govm') govModal();
+  else if (a === 'nkm') nkModal(); // v109
+  else if (a === 'nkf') { const j = +el.dataset.i; if (G.turnF !== G.player) return; modal(`<h2>☢ Bomba atômica sobre ${esc(tname(j))}?</h2><p>O território fica com 1 tropa, perde 2 níveis, todas as construções (menos maravilhas) e fica inutilizável por 20 turnos. Os vizinhos perdem metade das tropas. Todas as facções passam a odiar você e ganham motivo de guerra; você perde 20 de estabilidade e o mundo todo perde 5.</p>`, [['Lançar', () => { toast(nkFire(G.player, j) || 'A bomba caiu.'); render(); }], ['Cancelar', null, 1]]); }
   else if (a === 'figm') figModal();
   else if (a === 'fig') { const e = useFig(G.player, +el.dataset.n); if (e) toast(e); render(); figModal(); }
   else if (a === 'gvr') { const e = placeGovr(G.player, +el.dataset.i, el.dataset.k); toast(e || 'Governador nomeado.'); render(); if (el.closest('#modal')) figModal(); }

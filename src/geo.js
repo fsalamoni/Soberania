@@ -226,7 +226,7 @@ TECH.push(
   T7('ideo', 4, 19, ['edp', 'rad'], 'Ideologias', 'K-90: polícia e guarda civil; governos modernos pela árvore cívica.'),
   T7('avi', 5, 21, ['voo'], 'Aviação', 'K-100: aeroporto e porta-aviões.'),
   T7('radr', 5, 21, ['rad', 'avi'], 'Radar', 'K-101: antiaéreo.'),
-  T7('fis', 5, 22, ['ele', 'cie'], 'Fissão', 'K-102: usina nuclear. Armas nucleares ficam fora do jogo.'),
+  T7('fis', 5, 22, ['ele', 'cie'], 'Fissão', 'K-102: usina nuclear. Com a opção Armas nucleares ligada, abre o programa nuclear (v109).'),
   T7('fog', 5, 22, ['avi', 'qui'], 'Foguetes', 'K-103: programa espacial e zona aeroespacial.'),
   T7('tv', 5, 20, ['rad'], 'Televisão', 'K-104: o rádio vira TV (+1 cultura).'),
   T7('pla', 5, 21, ['ref', 'qui'], 'Plásticos', 'K-105: plataforma marítima e fábrica de bens de consumo.'),

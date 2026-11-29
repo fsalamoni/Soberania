@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## v109 — 29/11/2026 · Programa nuclear, desligado por padrão (A-68 a A-71)
+
+- **Nova opção na criação da partida:** Armas nucleares, Desligadas (padrão) ou Ligadas, com explicação no resumo. Desligadas, nada muda: a usina nuclear só dá energia.
+- **Programa nuclear** (A-68, K-102, C-113): com Fissão e uma Usina Nuclear, o item ☢ Programa nuclear em Militar, Ordens começa o enriquecimento em segredo (12 ouro, depois 2 por turno, 8 turnos).
+  - A cada turno há 6% de chance de o mundo descobrir. Descoberto, todas as facções perdem 40 de relação com quem enriquece e ganham motivo de guerra contra ele.
+- **Arsenal e dissuasão** (A-69): o teste é público; depois nasce uma ogiva a cada 6 turnos, até 3, por 3 ouro e 1 de estabilidade por turno. A IA evita atacar quem tem a bomba, a menos que também tenha ou tenha acabado de perder terra para ele.
+- **Bomba atômica** (A-70): pelo silo, no alcance dos mísseis, com confirmação. Arrasa o território (1 tropa, −2 níveis, obras perdidas, 20 turnos inutilizável) e corta pela metade as tropas vizinhas. Todas as facções passam a odiar quem usou e ganham motivo de guerra; o mundo todo perde estabilidade. A IA só usa depois de perder a capital.
+- **Espionagem** (A-71, R-45): nova missão Vigiar programa nuclear, que revela um programa secreto.
+- Textos de Fissão, da era Guerra Fria e das regras atualizados. Teste novo cobre o padrão desligado, o enriquecimento, a dissuasão, a bomba, a descoberta e uma partida inteira da IA com a bomba; `NK=1` em `test3.js` roda as partidas simuladas com as armas ligadas.
+
 ## v108 — 29/11/2026 · App instalável e sem internet (UI-64)
 
 - **Instalar o jogo** (UI-64, plataformas do escopo):
