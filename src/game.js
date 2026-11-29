@@ -195,6 +195,7 @@ function reinfOf(f) {
   const q = countB(f, 'qua'); if (q) { r += q; parts.push([sName('qua'), q]); }
   if (has(f, 'log')) { r += 2; parts.push([tName('log'), 2]); }
   if (has(f, 'mrc')) { r += 2; parts.push([tName('mrc'), 2]); } // v96
+  if (sworn(f)) { r += 1; parts.push(['Juramento à Sombra', 1]); } // v103
   if (G.sc.shadow && f === G.sc.shadow.f) { const k = Math.floor(G.own.filter((o, i) => o !== f && G.shd[i] && o !== 'off').length / 4); if (k) { r += k; parts.push(['Sombra sobre terras alheias', k]); } } // v97: a Sombra alimenta a Hoste
   G.regT.forEach((ts, k) => { if (ts.length && ts.every(i => G.own[i] === f)) { const b = Math.max(1, Math.round(ts.length * .5)); r += b; parts.push([G.m.regions[k], b]); } });
   const c = capsHeld(f); if (c) { r += c; parts.push(['capitais', c]); }
@@ -289,7 +290,7 @@ function yieldOf(i, L) {
   A('gold', (lv >= 2 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN); A('sci', (lv >= 3 ? 1 : 0) + (lv >= 4 ? 1 : 0), LN);
   if (subOf(i)) { const n = 'Porte: ' + pName(i).toLowerCase(); A('prod', 1, n); A('gold', 1, n); if (lv >= 4) A('sci', 1, n); }
   if (real(f)) A('gold', -jobless(i), 'Desemprego');
-  if (G.shd[i] && G.sc.shadow && f !== G.sc.shadow.f) { A('food', -1, 'Sombra'); A('stab', -1, 'Sombra'); } // v97
+  if (G.shd[i] && G.sc.shadow && f !== G.sc.shadow.f && !sworn(f)) { A('food', -1, 'Sombra'); A('stab', -1, 'Sombra'); } // v97
   if (G.sc.seasons) { const se = season(); if (se.k === 'inv') { A('food', G.sc.seasons.cold.includes(G.ter[i]) ? -2 : -1, 'Inverno'); if (nb(i, 'cel')) A('gold', 1, 'Celeiro no inverno'); } else if (se.k === 'ver') A('food', 1, 'Verão'); } // v100
   if (G.fld && G.fld[i] > 0) A('food', -2, 'Alagado'); // v100
   for (const k of G.bld[i]) {
@@ -525,6 +526,7 @@ function govTurn(f) {
     for (const r of G.routes) if (rLive(r) && G.fai[r.a] === f && G.fai[r.b] !== f && !shut(r.b) && rnd() < ch) G.fai[r.b] = f;
   }
   if (G.sc.shadow) shadowTurn(f); // v97 (FN-02)
+  if (G.sc.oath) oathTurn(f); // v103
   if (G.sc.heirs || G.sc.wed) houseTurn(f); // v99 (FN-03)
   if (G.sc.seasons) seasonTurn(f); // v100 (FN-03)
   // G-41: cultura muito maior puxa a lealdade de territórios vizinhos de outras facções
@@ -1081,10 +1083,41 @@ function shadowTurn(f) {
     for (const i of src) for (const j of G.A[i]) if (G.own[j] !== 'off' && !shaded(j) && rnd() < S.ch * (nb(j, 'slz') ? .3 : 1)) G.shd[j] = 1;
     if (!Fa(f).alive) return;
     for (let j = 0; j < G.N; j++) {
-      const o = G.own[j]; if (!G.shd[j] || o === f || o === 'off' || (real(o) && Fa(o).capI === j) || G.tr[j] > 2 || nb(j, 'slz') || !G.A[j].some(i => G.own[i] === f) || rnd() > S.flip) continue;
+      const o = G.own[j]; if (!G.shd[j] || o === f || o === 'off' || (real(o) && (Fa(o).capI === j || sworn(o))) || G.tr[j] > 2 || nb(j, 'slz') || !G.A[j].some(i => G.own[i] === f) || rnd() > S.flip) continue;
       G.own[j] = f; G.tr[j] = 2; G.q[j] = []; log(f, `${tname(j)} cede à Sombra e passa para ${fname(f)}.`);
     }
   } else for (const i of owned(f)) if (G.shd[i] && (nb(i, 'slz') || (has(f, 'mal') && rnd() < .2))) G.shd[i] = 0; // Santuário da Luz limpa; com Luz Sagrada, 20% por turno
+}
+// v103 (FN-02): Juramento (sc.oath). Uma coroa fraca pode jurar à Sombra: vira aliada da Hoste, rompe com as outras coroas,
+// ganha tropas e +1 reforço por turno, não sofre a Sombra e deixa de ter Escarnegra no objetivo. Não tem volta.
+const sworn = f => !!(G.sc.oath && real(f) && Fa(f).oath);
+function oathWhy(f) {
+  const S = G.sc.shadow, F = Fa(f);
+  if (!G.sc.oath || !S) return 'só em A Era da Sombra';
+  if (f === S.f) return 'a Hoste não jura a si mesma';
+  if (F.oath) return 'já jurou à Sombra';
+  if (!Fa(S.f).alive) return 'a Hoste caiu';
+  if (F.stab >= 40 && owned(f).length > 5) return 'só coroas fracas juram: estabilidade abaixo de 40 ou até 5 territórios';
+  return '';
+}
+function swear(f) {
+  const F = Fa(f), h = G.sc.shadow.f;
+  F.oath = 1; G.ally.add(tk(f, h)); G.truce.add(tk(f, h)); remember(h, f, 'jurou à Sombra', 40);
+  for (const o of G.order) if (o !== f && o !== h && real(o)) {
+    G.pacts = G.pacts.filter(p => tk(p.a, p.b) !== tk(f, o)); G.ally.delete(tk(f, o)); G.truce.delete(tk(f, o));
+    remember(o, f, 'jurou à Sombra', -40);
+  }
+  if (F.obj && F.obj.hold) { F.obj = { ...F.obj }; delete F.obj.hold; }
+  for (const i of owned(f)) G.shd[i] = 1;
+  if (F.capI != null && G.own[F.capI] === f) G.tr[F.capI] += 4;
+  F.stab = Math.min(100, F.stab + 15);
+  log(f, `Juramento à Sombra: ${fname(f)} agora serve ao Rei de Brasa, e as outras coroas rompem os tratados.`);
+}
+function oathTurn(f) { // a IA jura quando está fraca e a Hoste é forte
+  if (f === G.player || oathWhy(f)) return;
+  const h = G.sc.shadow.f, F = Fa(f);
+  if (owned(h).length < 1.5 * owned(f).length || !owned(f).some(i => G.A[i].some(j => G.own[j] === h || G.shd[j]))) return;
+  if (rnd() < (F.stab < 25 ? .25 : .1)) swear(f);
 }
 // v97: artefatos (sc.arts): quem controla o território tem o poder, no formato dos poderes de líder
 // v99 (FN-03): casas nobres. sc.throne = { cap, n }: vitória do Trono; sc.heirs: idade, morte e herdeiro; sc.wed: casamentos (pacto 'cas')
@@ -2813,7 +2846,7 @@ function diploModal() {
     const btn = (k, rep) => { const [ok, why] = accept(o, me, k, rep), lb = k === 'truce' ? (rep ? 'Trégua + 5 ouro' : 'Propor trégua') : k === 'gift' ? 'Presente 5💰' : PACT[k].n; notes.push(`<li class="${ok ? 'ok' : ''}"><b>${lb}</b>${PACT[k] ? ': ' + esc(PACT[k].fx) : k === 'gift' ? ': melhora a relação' : ': encerra a guerra entre vocês'}. ${ok ? '✓ Deve aceitar.' : '✗ Deve recusar: ' + esc(why)}</li>`); return `<button class="mini ${ok ? 'pri' : ''}" data-a="dprop" data-f="${o}" data-k="${k}" data-r="${rep ? 1 : 0}" title="${esc(ok ? 'Deve aceitar.' : 'Deve recusar: ' + why)}" ${my && !cool ? '' : 'disabled'}>${lb}${ok ? ' ✓' : ''}</button>`; };
     const opts = st === 'guerra' ? [btn('truce'), btn('truce', 1)] : st === 'trégua' ? Object.keys(PACT).filter(k => !pact(me, o, k) && (k !== 'cas' || G.sc.wed)).map(k => btn(k)) : [];
     return `<div class="tech"><div><b><i class="dot" style="background:${Fa(o).c}"></i>${esc(fname(o))}</b> <span class="hint">${st} · relação ${R.v}${ps.length ? ' · ' + esc(ps.join(', ')) : ''}</span>
-      <p class="hint">${R.why.map(([t, v]) => `${esc(t)} (${v > 0 ? '+' : ''}${v})`).join(' · ') || 'sem histórico'}</p><p>${opts.join(' ')} ${btn('gift')}${cool ? ' <span class="hint">recusou há pouco: aguarde</span>' : ''}</p><details class="rdet"><summary>O que cada proposta faz e se ${esc(fname(o))} aceita</summary><ul class="bl dn">${notes.join('')}</ul></details></div></div>`;
+      <p class="hint">${R.why.map(([t, v]) => `${esc(t)} (${v > 0 ? '+' : ''}${v})`).join(' · ') || 'sem histórico'}</p><p>${opts.join(' ')} ${btn('gift')}${G.sc.oath && G.sc.shadow && o === G.sc.shadow.f && !Fa(me).oath ? ` <button class="mini" data-a="oath" ${my && !oathWhy(me) ? '' : 'disabled'} title="${esc(oathWhy(me) || 'Aliança com a Hoste; as outras coroas rompem com você.')}">Jurar à Sombra</button>` : ''}${cool ? ' <span class="hint">recusou há pouco: aguarde</span>' : ''}</p><details class="rdet"><summary>O que cada proposta faz e se ${esc(fname(o))} aceita</summary><ul class="bl dn">${notes.join('')}</ul></details></div></div>`;
   }).join('');
   const off = G.offers.map((x, n) => `<p>${esc(fname(x.f))} propõe <b>${x.k === 'truce' ? 'trégua' : PACT[x.k].n}</b>. <button class="mini pri" data-a="doff" data-n="${n}" ${my ? '' : 'disabled'}>Aceitar</button></p>`).join('');
   const dem = G.dem && G.dem.to === me ? `<p>${esc(fname(G.dem.f))} exige <b>${G.dem.g} ouro</b> de tributo. Recusar dá a ela motivo de guerra. <button class="mini" data-a="ddem" ${my && Fa(me).gold >= G.dem.g ? '' : 'disabled'}>Pagar</button></p>` : '';
@@ -3846,7 +3879,7 @@ function rules() {
   <p><b>Ar por alcance.</b> O alcance conta passos, e um passo é um território ou um mar: 2 na Grande Guerra, 4 na Segunda Guerra, 6 na Guerra Fria. As bases são as capitais que você controla, aeródromos e bases aéreas (com porta-aviões, também os portos). Na metade final do alcance o ataque acerta com 1 a menos no dado. O caminho evita quem está em paz com você sem acordo de passagem; se só houver esse caminho, o jogo avisa, e o sobrevoado ganha motivo de guerra e perde 30 de opinião. Antiaéreo, aeródromo e base aérea inimigos no caminho e patrulhas inimigas rolam interceptação. Clique no alvo e escolha a missão: Bombardear tropas, Bombardeio estratégico (atrasa a obra da fila ou desliga as defesas por 2 turnos) ou Apoio aéreo (+1 no maior dado contra o alvo neste turno). Patrulha põe aviões em alerta até o seu próximo turno.</p>
   <p><b>Mísseis.</b> Um silo alcança 4 passos (8 com Satélites), pelo mesmo caminho dos aviões: mata 2 tropas, 1 na metade final do alcance, uma vez por turno, por 5 ouro. Cada radar inimigo no caminho ou no alvo derruba com 6 no dado. Passar sobre quem não autorizou custa o mesmo que no ar. Obras ligadas: Hangar (+1 avião e +1 passo saindo dali), Centro de comando (+1 passo para todos os aviões e mísseis), Base naval (+1 navio e +1 no maior dado das suas esquadras defendendo nos mares da costa) e Campo minado (desembarque inimigo perde 1 tropa).</p>
   <p><b>Magia.</b> Nos cenários com magia (A Era da Sombra), a janela de tecnologias ganha a seção Magia: doze artes em três círculos de quatro, cada uma exigindo a anterior. Runas: golens de pedra (+1 na defesa), Forja Rúnica (+1 produção por oficina), Runas de Guarda (+1 na defesa onde há bastião) e Runa da Coroa (+2 reforços). Natureza: Círculo de Pedra (+2 comida e +1 produção), Cura dos Bosques (+1 comida por fazenda), arqueiros da floresta (+1 no ataque) e Bênção da Colheita (+2 comida por celeiro). Arcano: Torre de Magos (+2 saber), Santuário da Luz (+2 estabilidade e +1 prestígio), Biblioteca Astral (+1 saber por torre) e dragões de brasa (+2 no ataque).</p>
-  <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão.</p>
+  <p><b>Sombra e artefatos.</b> Em A Era da Sombra, as terras da Hoste de Escarnegra estão na Sombra, que se espalha a cada turno (lente Sombra, ícone ☁). Território na Sombra que não é da Hoste perde 1 de comida e 1 de estabilidade, e se for vizinho da Hoste e tiver 2 tropas ou menos pode passar para ela. O Santuário da Luz freia e limpa a Sombra, a Luz Sagrada limpa aos poucos e tomar um território da Hoste o limpa. A cada 4 territórios alheios na Sombra a Hoste ganha +1 tropa de reforço, e ela vence se a Sombra cobrir metade do mundo. Seis artefatos (◆) dão poder a quem controla o território onde estão. <b>Juramento:</b> uma coroa fraca (estabilidade abaixo de 40 ou até 5 territórios) pode jurar à Sombra pela Diplomacia. Vira aliada da Hoste, as outras coroas rompem com ela, ganha +4 tropas na capital e +1 reforço por turno, e a Sombra não pesa nas suas terras. Não tem volta.</p>
   <p><b>Casas nobres.</b> Em A Maré de Sal vale a vitória do <b>Trono</b>: segurar Vasteira e ser reconhecido por 3 casas rivais. Uma casa reconhece a outra se forem aliadas, casadas, ou estiverem em trégua com relação de 20 ou mais; se restarem menos de 3 casas, basta o reconhecimento de todas as que sobraram. O <b>Casamento</b> é um acordo de diplomacia (até 2 por casa): as duas casas se reconhecem, ganham +1 estabilidade por turno e têm a sucessão garantida; romper um casamento custa relação com todas as casas. Os líderes envelhecem: a partir dos 55 anos podem morrer a cada rodada, com chance maior quanto mais velhos. O primeiro herdeiro é o outro líder da casa; depois disso, sem casamento, pretendentes rivais tomam um território e a estabilidade cai 15.</p>
   <p><b>Estações e Diques.</b> Em A Maré de Sal o ano tem verão (4 rodadas, +1 comida), outono (2), inverno (3) e primavera (2); a estação aparece ao lado da rodada. No inverno cada território perde 1 de comida (2 na tundra e nas montanhas), o celeiro rende +1 ouro e tropas acima de 4 acampadas no frio perdem 1 por turno. No começo de cada outono vem a tempestade: cada um dos três Grandes Diques com menos tropas que o necessário (4 no primeiro ano, +1 a cada ano) pode romper; o mar alaga a costa baixa por 3 rodadas (−2 comida) e o Povo das Marés desembarca como rebeldes. Quem guarnece um dique com tropas suficientes ganha +1 prestígio por turno.</p>
   <p><b>Mar e ar.</b> Atravessar uma linha tracejada gasta uma travessia da frota; o desembarque usa no máximo 2 dados, ou 3 saindo de um porto. Nas eras com aviação, cada capital e aeródromo dá uma unidade aérea que bombardeia depois dos reforços distribuídos: o antiaéreo pode derrubá-la, e ela não conquista.</p>
@@ -4031,7 +4064,7 @@ function tutEnd() {
 }
 // v101 (FN-02, FN-03): um passo a mais, antes de "Como vencer", nos cenários com regras próprias
 function tutSteps() {
-  const sc = G && G.sc, x = !sc ? null : sc.shadow ? ['[data-l="sha"]', 'A Era da Sombra', 'Este cenário tem três regras próprias. A <b>Sombra</b> parte das terras da Hoste e se espalha a cada turno: território coberto (☁) perde comida e estabilidade, e o que estiver fraco ao lado da Hoste pode passar para ela; a lente Sombra, aqui, mostra o avanço. O Santuário da Luz contém e limpa. A <b>Magia</b> é uma seção própria em Pesquisa, com doze artes em três círculos. Os seis <b>artefatos</b> (◆) dão poder a quem controla o território onde estão.']
+  const sc = G && G.sc, x = !sc ? null : sc.shadow ? ['[data-l="sha"]', 'A Era da Sombra', 'Este cenário tem três regras próprias. A <b>Sombra</b> parte das terras da Hoste e se espalha a cada turno: território coberto (☁) perde comida e estabilidade, e o que estiver fraco ao lado da Hoste pode passar para ela; a lente Sombra, aqui, mostra o avanço. O Santuário da Luz contém e limpa. A <b>Magia</b> é uma seção própria em Pesquisa, com doze artes em três círculos. Os seis <b>artefatos</b> (◆) dão poder a quem controla o território onde estão. Uma coroa fraca pode ainda fazer o <b>Juramento</b> à Sombra, pela Diplomacia.']
     : sc.throne ? ['#round', 'A Maré de Sal', 'A estação do ano aparece aqui, ao lado da rodada: o verão dá comida, o inverno tira, e no começo de cada outono a tempestade testa os <b>Grandes Diques</b> a oeste; dique sem guarnição rompe, alaga a costa baixa e solta o Povo das Marés. Para vencer pelo <b>Trono</b>, segure Vasteira e seja reconhecido por 3 casas (aliança, casamento, ou trégua amistosa). O <b>Casamento</b> fica na Diplomacia e garante a sucessão quando o seu líder morrer de velho.'] : null;
   return x ? [...TUT.slice(0, -2), x, ...TUT.slice(-2)] : TUT;
 }
@@ -4155,6 +4188,7 @@ document.addEventListener('click', e => {
   else if (a === 'dipl') diploModal();
   else if (a === 'vicm') vicModal();
   else if (a === 'dprop') { const e = propose(G.player, el.dataset.f, el.dataset.k, +el.dataset.r); toast(e || 'Proposta aceita.'); render(); diploModal(); }
+  else if (a === 'oath') { const w = oathWhy(G.player); if (!w) modal('<h2>Jurar à Sombra</h2><p>Sua facção passa a ser aliada da Hoste de Escarnegra, e não há volta.</p><ul><li>As outras coroas rompem tratados e entram em guerra com você.</li><li>+4 tropas na capital, +15 de estabilidade e +1 reforço por turno.</li><li>A Sombra cobre as suas terras, mas não tira comida nem as vira para a Hoste.</li><li>Escarnegra sai do seu objetivo.</li></ul>', [['Jurar', () => { swear(G.player); render(); }], ['Cancelar', null, 1]]); }
   else if (a === 'doff') { const x = G.offers.splice(+el.dataset.n, 1)[0]; if (x) { if (x.k === 'truce') { G.truce.add(tk(G.player, x.f)); log(G.player, `Você aceita a trégua de ${fname(x.f)}.`); } else sign(G.player, x.f, x.k); } render(); diploModal(); }
   else if (a === 'ddem') { const d = G.dem; if (d && Fa(G.player).gold >= d.g) { Fa(G.player).gold -= d.g; Fa(d.f).gold += d.g; remember(d.f, G.player, 'pagou nosso tributo', 10); remember(G.player, d.f, 'nos cobrou tributo', -15); log(G.player, `Você paga ${d.g} ouro de tributo a ${fname(d.f)}.`); G.dem = null; } render(); diploModal(); }
   else if (a === 'fund' || a === 'post') { if (G.turnF !== G.player) return; toast(civFound(G.player, +el.dataset.i, a === 'post') || (a === 'post' ? 'Posto avançado erguido.' : 'Aldeia fundada.')); render(); }

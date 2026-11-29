@@ -584,6 +584,29 @@ const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1
     });
     ok(r === true, 'v100: estações e Grandes Diques' + (r === true ? '' : ' [' + r + ']'));
   }
+  { // v103 (FN-02): Juramento à Sombra (montado sobre a partida em curso e desfeito no fim)
+    const r = await p.evaluate(() => {
+      const G = window.__sob.G, me = G.player, F = G.F[me], bad = [];
+      const [h, x] = G.order.filter(o => o !== me && G.F[o].alive && G.F[o].real);
+      const sv = { sh: G.sc.shadow, oa: G.sc.oath, shd: [...G.shd], ally: [...G.ally], truce: [...G.truce], pacts: G.pacts.slice(), mem: JSON.stringify(G.mem), tr: [...G.tr], stab: F.stab, obj: F.obj, oath: F.oath };
+      try {
+        if (!window.__sob.SCEN.find(s => s.id === 'ondaril').oath) bad.push('cenário');
+        if (!oathWhy(me)) bad.push('juramento fora de Ondaril');
+        G.sc.shadow = { f: h, ch: 0, flip: 0, win: .5 }; G.sc.oath = 1;
+        F.stab = 90; if (owned(me).length > 5 && !oathWhy(me)) bad.push('coroa forte pôde jurar');
+        F.stab = 30; if (oathWhy(me)) bad.push('coroa fraca não pôde jurar: ' + oathWhy(me));
+        G.truce.add(tk(me, x)); F.obj = { ...F.obj, hold: ['X'] };
+        const i = F.capI, t0 = G.tr[i], r0 = reinfOf(me).r; G.shd[i] = 0; const y0 = yieldOf(i);
+        swear(me);
+        if (!F.oath || !allied(me, h) || G.truce.has(tk(me, x)) || F.obj.hold) bad.push('efeito do juramento');
+        if (G.tr[i] !== t0 + 4 || reinfOf(me).r !== r0 + 1) bad.push('tropas do juramento');
+        const y1 = yieldOf(i); if (!G.shd[i] || y1.food !== y0.food) bad.push('a Sombra pesou em quem jurou');
+        if (!oathWhy(me)) bad.push('jurou duas vezes');
+      } finally { G.sc.shadow = sv.sh; G.sc.oath = sv.oa; G.shd = sv.shd; G.ally = new Set(sv.ally); G.truce = new Set(sv.truce); G.pacts = sv.pacts; G.mem = JSON.parse(sv.mem); G.tr = sv.tr; F.stab = sv.stab; F.obj = sv.obj; F.oath = sv.oath; }
+      return bad.join(', ') || true;
+    });
+    ok(r === true, 'v103: Juramento à Sombra' + (r === true ? '' : ' [' + r + ']'));
+  }
   await p.mouse.move(560, 300); for (let k = 0; k < 6; k++) await p.mouse.wheel(0, -200);
   await p.waitForTimeout(200);
   await p.screenshot({ path: shot('mundo-zoom') });

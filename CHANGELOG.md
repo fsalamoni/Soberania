@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## v103 — 29/11/2026 · O Juramento à Sombra (FN-02)
+
+- **Juramento** (FN-02, `sc.oath`): em A Era da Sombra, uma coroa fraca pode jurar à Sombra. Fraca quer dizer estabilidade abaixo de 40 ou até 5 territórios.
+  - Quem jura vira aliada da Hoste, ganha +4 tropas na capital, +15 de estabilidade e +1 reforço por turno.
+  - As outras coroas rompem os tratados com ela e entram em guerra.
+  - A Sombra cobre as terras de quem jurou (e conta para a vitória da Hoste), mas não tira comida e estabilidade nem as vira para a Hoste.
+  - Escarnegra sai do objetivo de quem jurou. Não tem volta.
+- O jogador jura pelo botão "Jurar à Sombra" na linha da Hoste, na Diplomacia, com uma janela que diz as consequências. O botão explica por que está desligado quando a coroa ainda é forte.
+- A IA jura quando está fraca, encosta na Sombra e a Hoste tem pelo menos uma vez e meia o seu tamanho (10% por turno, 25% com estabilidade abaixo de 25).
+- Regras e o passo do tutorial da Era da Sombra mencionam o Juramento. Teste novo cobre quem pode jurar, os efeitos e a Sombra sem peso para quem jurou.
+- Em 72 partidas simuladas (semente 65), a Hoste passou de 5 para 13 vitórias, com as coroas que juram ao seu lado. Ribamar 23, Elarion 17, Grannhal 9, Alvenor 7, Sarn 3.
+
 ## v102 — 29/11/2026 · Fantasia sem programa espacial e equilíbrio final (FN-02, FN-03)
 
 - **Vitória por Ciência fora da fantasia**: o programa espacial não faz sentido nos quatro cenários de fantasia (O Trono de Cinzas, Crônicas das Runas, A Era da Sombra e A Maré de Sal). Ali a vitória por Ciência deixa de existir e some da janela de vitórias. Nos demais cenários, nada muda.
