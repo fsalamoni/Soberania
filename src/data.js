@@ -186,10 +186,10 @@ const SCEN = [
       { n: 'Olho da Estrela', t: 'Campo de Vidro', d: '+15% de saber.', fx: [['SB', 'all', 15]] },
     ],
     f: [
-      { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 3, st: 65, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 14 } },
-      { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 75, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
+      { id: 'al', n: 'Reino de Alvenor', c: '#4f7fd6', L: 'Rainha Isaura de Alvenor', ab: 'carisma', cap: 'Alvenor', tr: 4, st: 70, t: ['@Reino de Alvenor'], obj: { hold: ['Escarnegra'], n: 12 } },
+      { id: 'el', n: 'Elarion', c: '#5fae6a', L: 'Tecelã Ithriel', ab: 'espiao', cap: 'Elarion', tr: 3, st: 65, t: ['@Bosques de Elarion'], obj: { hold: ['Escarnegra'], n: 13 } },
       { id: 'gr', n: 'Fortalezas de Grannhal', c: '#9c7448', L: 'Mestre-Forja Bram Duroferro', ab: 'tenaz', cap: 'Grannhal', tr: 3, st: 70, t: ['@Cordilheira de Grannhal'], obj: { hold: ['Escarnegra'], n: 14 } },
-      { id: 'rb', nav: 2, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 60, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 14 } },
+      { id: 'rb', nav: 1, n: 'Liga de Ribamar', c: '#d9b23a', L: 'Doge Aurelio Vasto', ab: 'almirante', cap: 'Ribamar', tr: 3, st: 45, t: ['@Liga de Ribamar'], obj: { hold: ['Escarnegra'], n: 18 } },
       { id: 'sa', n: 'Cavaleiros de Sarn', c: '#d0453a', L: 'Khagan Toruk', ab: 'tatico', cap: 'Sarn', tr: 3, st: 50, t: ['@Estepes de Sarn'], obj: { n: 16 } },
       { id: 'hs', n: 'Hoste de Escarnegra', c: '#8a2d9c', L: 'Rei de Brasa', ab: 'recrutador', cap: 'Escarnegra', tr: 4, st: 45, t: ['@Terras de Escarnegra'], obj: { n: 20 } },
     ],
@@ -213,10 +213,10 @@ const SCEN = [
     f: [
       { id: 'va', n: 'Casa Varn', c: '#4f7fd6', L: 'Senhora Ingra Varn', ab: 'tenaz', cap: 'Invernal', tr: 3, st: 70, t: ['@Norte de Varn'], obj: { hold: ['Vasteira'], n: 14 } },
       { id: 'os', n: 'Casa Ostrel', c: '#5fae6a', L: 'Senhor Aldo Ostrel', ab: 'carisma', cap: 'Ostrelha', tr: 3, st: 65, t: ['@Vales de Ostrel'], obj: { hold: ['Vasteira'], n: 14 } },
-      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 3, st: 60, t: ['@Colinas de Calder'], obj: { hold: ['Vasteira'], n: 14 } },
-      { id: 'so', n: 'Casa Solenne', c: '#d0453a', L: 'Senhora Ilária Solenne', ab: 'tatico', cap: 'Solenne', tr: 3, st: 55, t: ['@Sul de Solenne'], obj: { hold: ['Vasteira'], n: 14 } },
-      { id: 'dr', nav: 2, n: 'Casa Draemar', c: '#2f8f9a', L: 'Capitão Oren Draemar', ab: 'almirante', cap: 'Draemar', tr: 3, st: 60, t: ['@Ilhas de Draemar'], obj: { hold: ['Vasteira'], n: 12 } },
-      { id: 've', n: 'Regentes de Vasteira', c: '#8a2d9c', L: 'Regente Teodora Valcourt', ab: 'espiao', cap: 'Vasteira', tr: 4, st: 55, t: ['@Vasteira'], obj: { n: 12 } },
+      { id: 'ca', n: 'Casa Calder', c: '#d9b23a', L: 'Senhor Matias Calder', ab: 'recrutador', cap: 'Pedra Dourada', tr: 5, st: 70, t: ['@Colinas de Calder'], obj: { n: 12 } },
+      { id: 'so', n: 'Casa Solenne', c: '#d0453a', L: 'Senhora Ilária Solenne', ab: 'tatico', cap: 'Solenne', tr: 2, st: 45, t: ['@Sul de Solenne'], obj: { hold: ['Vasteira'], n: 14 } },
+      { id: 'dr', nav: 3, n: 'Casa Draemar', c: '#2f8f9a', L: 'Capitão Oren Draemar', ab: 'almirante', cap: 'Draemar', tr: 5, st: 70, t: ['@Ilhas de Draemar'], obj: { n: 9 } },
+      { id: 've', n: 'Regentes de Vasteira', c: '#8a2d9c', L: 'Regente Teodora Valcourt', ab: 'espiao', cap: 'Vasteira', tr: 4, st: 45, t: ['@Vasteira'], obj: { n: 12 } },
     ],
     ev: [
       { t: 2, n: 'O Rei Morto', d: 'O rei Aldemar morre sem herdeiro. O conselho de regência fecha os portões de Vasteira e as casas afiam as pretensões.', fx: [['stab', '*', -5], ['addcap', 've', 3]] },

@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## v101 — 29/11/2026 · Equilíbrio dos cenários de fantasia e tutorial (FN-02, FN-03)
+
+- **Tutorial**: em A Era da Sombra e em A Maré de Sal, o tutorial ganha um passo próprio antes de "Como vencer", que explica as regras do cenário (Sombra, magia e artefatos; estações, diques, Trono e casamento).
+- **Equilíbrio de Halvorn** (72 partidas simuladas, semente 65). Antes, Solenne e Vasteira venciam quase metade, e Draemar quase nunca.
+  - Calder ficou com mais tropas e estabilidade (5 e 70), e o objetivo virou só território, sem exigir Vasteira.
+  - Draemar ficou com mais tropas, frota e estabilidade (5, 3 e 70), e o objetivo virou só território.
+  - Solenne começa com 2 tropas e Vasteira com 45 de estabilidade.
+  - Vitórias por casa: Solenne 21, Ostrel 15, Vasteira 14, Velmar 11, Draemar 7, Calder 4. Antes era 23, 10, 14, 22, 1 e 2.
+- **Equilíbrio de Ondaril**: Ribamar perde frota (1) e estabilidade (45); Alvenor ganha tropas e estabilidade (4 e 70). Ribamar caiu de 39 para 25 vitórias em 72; Elarion 20, Hoste 11, Grimm 6, Sarn 6, Alvenor 4.
+- **Revisão de usabilidade** (jogada no PC, 1366×768, e no celular, 390×844):
+  - Esc na tela de abertura agora começa a partida. Antes ele apertava o último botão, "Como jogar", e abria as regras.
+  - A abertura diz "Líder: …" em vez de "liderado por …", que saía no gênero errado para casas e ligas.
+  - Em A Maré de Sal e em A Era da Sombra, a abertura explica em uma linha a vitória própria do cenário (Trono ou Sombra) e aponta o tutorial.
+  - Na janela de vitórias, as vitórias próprias do cenário (Trono, Sombra) aparecem primeiro, e não no fim da lista.
+- Observação: o número de territórios do objetivo tem um piso (o território inicial mais 20% do mapa), por isso baixar esse número quase não muda nada. Ribamar segue o mais forte de Ondaril, e Calder o mais fraco de Halvorn.
+
 ## v100 — 29/11/2026 · Estações e os Grandes Diques (FN-03)
 
 - **Estações** (FN-03, `sc.seasons`): em A Maré de Sal o ano tem verão (4 rodadas), outono (2), inverno (3) e primavera (2). A estação aparece ao lado da rodada, e o registro avisa quando uma começa.

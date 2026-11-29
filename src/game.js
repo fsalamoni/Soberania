@@ -1163,7 +1163,7 @@ function vicRound() {
 const threatOf = f => Fa(f).hold > 0 || Object.keys(Fa(f).thr || {}).length > 0;
 function vicModal() {
   const me = G.player, fs = G.order.filter(f => Fa(f).alive && Fa(f).entered);
-  const rows = Object.entries(VIC).filter(([k]) => vicOn(k)).map(([k, V]) => {
+  const rows = Object.entries(VIC).filter(([k]) => vicOn(k)).sort(([a], [b]) => (b === 'sha' || b === 'tro') - (a === 'sha' || a === 'tro')).map(([k, V]) => {
     const lead = fs.slice().sort((a, b) => V.p(b) - V.p(a))[0], pm = V.p(me), pl = lead ? V.p(lead) : 0;
     return `<div class="tech"><div><b>${esc(V.n)}</b> <span class="hint">${esc(V.fx)}</span><p>Você ${pbar(pm, 1)} ${Math.round(100 * pm)}%${lead && lead !== me ? ` · líder ${esc(fname(lead))} ${Math.round(100 * pl)}%` : ''}</p></div></div>`;
   }).join('');
@@ -3810,7 +3810,7 @@ function fleetModal() {
 function modal(html, btns) {
   return new Promise(res => {
     const m = $('#modal'); m.hidden = false;
-    m.querySelector('.mbox').innerHTML = html + '<div class="row end">' + btns.map((b, k) => `<button class="${k ? '' : 'pri'}" data-m="${k}">${esc(b[0])}</button>`).join('') + '</div>';
+    m.querySelector('.mbox').innerHTML = html + '<div class="row end">' + btns.map((b, k) => `<button class="${k ? '' : 'pri'}" data-m="${k}"${b[2] ? ' data-esc' : ''}>${esc(b[0])}</button>`).join('') + '</div>';
     m.querySelectorAll('[data-m]').forEach(el => el.onclick = () => { m.hidden = true; const f = btns[+el.dataset.m][1]; res(); f && f(); });
   });
 }
@@ -3905,7 +3905,7 @@ function startScenario(id, fid, diff, quiet, len, ld = 0, rl = false, nv = 'trv'
   buildMap(); render();
   if (quiet) return;
   const F = Fa(fid);
-  modal(`<p class="kick">${esc(ERA[sc.tech].n)} · ${esc(sc.y)}</p><h2>${esc(sc.n)}</h2><p>${esc(sc.d)}</p><p>Você comanda <b style="color:${lc(F.c)}">${esc(F.n)}</b>, liderado por ${esc(F.L)}${F.Ly ? ' (' + esc(F.Ly) + ')' : ''}. ${ABIL[F.ab][0]}: ${esc(ABIL[F.ab][1])}${F.fx && F.fx.length ? ' Poder do líder: ' + esc(ldText(F.fx)) + '.' : ''}</p><p><b>Objetivo:</b> ${esc(objText(F))}</p><p class="hint">Partida ${G.len.n.toLowerCase()}: ${G.rounds} rodadas. Cada turno: reforços, depois as ações que o seu ouro, tropas e prestígio permitirem (guerra, obras, sociedade e economia), e por fim o remanejamento. As obras e a pesquisa andam sozinhas de um turno para o outro. Também dá para vencer por legado: ${legWin()} pontos em tecnologias e construções. Objetivo e legado só valem a partir da rodada ${minWin()}.</p>`, [['Começar', () => loop()], ['Tutorial guiado', () => { loop(); tutOffer(); }], ['Como jogar', () => { rules(); loop(); }]]);
+  modal(`<p class="kick">${esc(ERA[sc.tech].n)} · ${esc(sc.y)}</p><h2>${esc(sc.n)}</h2><p>${esc(sc.d)}</p><p>Você comanda <b style="color:${lc(F.c)}">${esc(F.n)}</b>. Líder: ${esc(F.L)}${F.Ly ? ' (' + esc(F.Ly) + ')' : ''}. ${ABIL[F.ab][0]}: ${esc(ABIL[F.ab][1])}${F.fx && F.fx.length ? ' Poder do líder: ' + esc(ldText(F.fx)) + '.' : ''}</p><p><b>Objetivo:</b> ${esc(objText(F))}</p>${sc.throne ? `<p><b>Trono:</b> também vence quem segura ${esc(sc.throne.cap)} e é reconhecido por ${sc.throne.n} casas (aliança, casamento ou trégua amistosa). O tutorial guiado mostra as estações e os diques.</p>` : sc.shadow ? '<p><b>A Sombra:</b> a Hoste espalha a Sombra a cada turno e vence se ela cobrir metade do mapa. O tutorial guiado mostra a Sombra, a magia e os artefatos.</p>' : ''}<p class="hint">Partida ${G.len.n.toLowerCase()}: ${G.rounds} rodadas. Cada turno: reforços, depois as ações que o seu ouro, tropas e prestígio permitirem (guerra, obras, sociedade e economia), e por fim o remanejamento. As obras e a pesquisa andam sozinhas de um turno para o outro. Também dá para vencer por legado: ${legWin()} pontos em tecnologias e construções. Objetivo e legado só valem a partir da rodada ${minWin()}.</p>`, [['Começar', () => loop(), 1], ['Tutorial guiado', () => { loop(); tutOffer(); }], ['Como jogar', () => { rules(); loop(); }]]);
 }
 
 // ---------- cliques ----------
@@ -4029,15 +4029,21 @@ function tutEnd() {
   try { localStorage.setItem('sob-tut', '1'); } catch (e) { /* armazenamento bloqueado: o tutorial só não fica marcado como visto */ }
   if (t.foc && t.foc.focus) t.foc.focus();
 }
-function tutGo(d) { if (!tut) return; const n = tut.i + d; if (n >= TUT.length) return tutEnd(); if (n >= 0) { tut.i = n; tutShow(); } }
+// v101 (FN-02, FN-03): um passo a mais, antes de "Como vencer", nos cenários com regras próprias
+function tutSteps() {
+  const sc = G && G.sc, x = !sc ? null : sc.shadow ? ['[data-l="sha"]', 'A Era da Sombra', 'Este cenário tem três regras próprias. A <b>Sombra</b> parte das terras da Hoste e se espalha a cada turno: território coberto (☁) perde comida e estabilidade, e o que estiver fraco ao lado da Hoste pode passar para ela; a lente Sombra, aqui, mostra o avanço. O Santuário da Luz contém e limpa. A <b>Magia</b> é uma seção própria em Pesquisa, com doze artes em três círculos. Os seis <b>artefatos</b> (◆) dão poder a quem controla o território onde estão.']
+    : sc.throne ? ['#round', 'A Maré de Sal', 'A estação do ano aparece aqui, ao lado da rodada: o verão dá comida, o inverno tira, e no começo de cada outono a tempestade testa os <b>Grandes Diques</b> a oeste; dique sem guarnição rompe, alaga a costa baixa e solta o Povo das Marés. Para vencer pelo <b>Trono</b>, segure Vasteira e seja reconhecido por 3 casas (aliança, casamento, ou trégua amistosa). O <b>Casamento</b> fica na Diplomacia e garante a sucessão quando o seu líder morrer de velho.'] : null;
+  return x ? [...TUT.slice(0, -2), x, ...TUT.slice(-2)] : TUT;
+}
+function tutGo(d) { if (!tut) return; const n = tut.i + d; if (n >= tutSteps().length) return tutEnd(); if (n >= 0) { tut.i = n; tutShow(); } }
 function tutShow() {
-  const [sel, title, text, pre] = TUT[tut.i], box = $('#tut'), hole = box.firstElementChild, card = box.lastElementChild;
+  const T = tutSteps(), [sel, title, text, pre] = T[tut.i], box = $('#tut'), hole = box.firstElementChild, card = box.lastElementChild;
   if (pre) pre();
   let el = sel ? document.querySelector(typeof sel === 'function' ? sel() : sel) : null;
   if (el && !el.getClientRects().length) el = null; // alvo que não existe agora (por exemplo, o relatório na 1ª rodada): explica com a tela toda escurecida
   if (el && !el.closest('svg')) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const d = el.closest('#side') ? stickB() + 10 - el.getBoundingClientRect().top : 0; if (d > 0) scrollBy(0, -d); }
-  const last = tut.i === TUT.length - 1, miss = sel && !el;
-  card.innerHTML = `<p class="kick">Tutorial · passo ${tut.i + 1} de ${TUT.length}</p><h3 id="tutT">${title}</h3><p>${text}</p>${miss ? '<p class="hint">Esta parte não está na tela agora; ela aparece quando houver o que mostrar.</p>' : ''}<div class="tutp" aria-hidden="true"><i style="width:${(tut.i + 1) / TUT.length * 100}%"></i></div><div class="row"><button data-a="tutx">Sair</button><span class="sp"></span><button data-a="tutp"${tut.i ? '' : ' disabled'}>← Voltar</button><button class="pri" data-a="tutn">${last ? 'Concluir' : 'Avançar →'}</button></div>`;
+  const last = tut.i === T.length - 1, miss = sel && !el;
+  card.innerHTML = `<p class="kick">Tutorial · passo ${tut.i + 1} de ${T.length}</p><h3 id="tutT">${title}</h3><p>${text}</p>${miss ? '<p class="hint">Esta parte não está na tela agora; ela aparece quando houver o que mostrar.</p>' : ''}<div class="tutp" aria-hidden="true"><i style="width:${(tut.i + 1) / TUT.length * 100}%"></i></div><div class="row"><button data-a="tutx">Sair</button><span class="sp"></span><button data-a="tutp"${tut.i ? '' : ' disabled'}>← Voltar</button><button class="pri" data-a="tutn">${last ? 'Concluir' : 'Avançar →'}</button></div>`;
   tutPlace(el); card.querySelector('[data-a=tutn]').focus({ preventScroll: true });
 }
 const stickB = () => innerWidth <= 820 ? $('#mapw').getBoundingClientRect().bottom : 0; // base do mapa preso no alto (celular)
@@ -4184,7 +4190,7 @@ document.addEventListener('keydown', e => {
     if (inp && e.key === 'Enter') { const b = $('#cmr .cmi:not([aria-disabled])'); if (b) b.click(); return; }
   }
   if (inp) return;
-  if (e.key === 'Escape') { if (mo) { const b = $('#modal [data-m]:last-of-type'); if (b) b.click(); return; } if (G && !G.busy && !G.pend) { hideBattle(); G.sel = null; G.card = null; G.mode = null; G.tab = 'imp'; $('#game').classList.add('noside'); render(); } return; }
+  if (e.key === 'Escape') { if (mo) { const b = $('#modal [data-esc]') || $('#modal [data-m]:last-of-type'); if (b) b.click(); return; } if (G && !G.busy && !G.pend) { hideBattle(); G.sel = null; G.card = null; G.mode = null; G.tab = 'imp'; $('#game').classList.add('noside'); render(); } return; }
   if (mo || !G || $('#game').hidden) return;
   if (e.key.toLowerCase() === 'i') { G.tab = G.tab === 'reg' ? 'imp' : 'reg'; sideOpen(); return render(); } // v49: alterna Império e Região
   const k = e.key.toLowerCase();
